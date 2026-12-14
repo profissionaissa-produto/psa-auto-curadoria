@@ -2,9 +2,10 @@ import { lerCorpo, cors, redis, hs } from './_lib.js';
 import { waitUntil } from '@vercel/functions';
 import { avisarIndicados } from './_aviso-indicacao.js';
 // pop-up "Antes de ver seus palestrantes" (gratis.html): o que a pessoa aceita. Mudou o texto do pop-up? Mude aqui e a versão.
-const TEXTO_ACEITE = 'Li e confirmo que a contratação dos palestrantes desta curadoria será feita pela PSA, conforme os termos de uso.';
-const TERMOS_URL = 'https://psapublicfiles.blob.core.windows.net/psapublicfilescontainer/termos-de-uso/Pol%C3%ADtica%20de%20Privacidade%20e%20Termos%20de%20Uso%20de%20Dados-%20PSA.pdf';
-const VERSAO_ACEITE = '2026-12-10';
+// (14/12/2026) Termos de Uso e Aceite próprios da Auto Curadoria (termos.html); a caixinha repete o texto dos termos.
+const TEXTO_ACEITE = 'Li e concordo com os Termos de Uso e Aceite – Auto Curadoria PSA.';
+const TERMOS_URL = 'https://psa-auto-curadoria.vercel.app/termos-auto-curadoria';
+const VERSAO_ACEITE = '2026-12-14';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 // (Márcio, 10/12/2026) e-mail de confirmação do aceite. Sai pelo workflow 1919351143 do HubSpot (o mesmo do link de
 // acesso): ele inscreve quando auto_curadoria_link muda e o ramo "Aceite" pega o tipo 'aceite'. Se o link de acesso

@@ -9,6 +9,7 @@
     { "source": "/auto-curadoria", "destination": "/completa" },
     { "source": "/auto-curadoria-essencial", "destination": "/essencial" },
     { "source": "/auto-curadoria-gratis", "destination": "/gratis" },
+    { "source": "/termos-auto-curadoria", "destination": "/termos" },
     { "source": "/auto-curadoria-audio", "destination": "/ferramenta" }
   ],
   "headers": [
