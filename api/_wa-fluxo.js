@@ -497,10 +497,10 @@ async function responderMesa(s, valor, id, deps) {
     const r = await deps.trocar(m.id, s.conta && s.conta.sessao, ind.nome).catch(() => null);
     if (r && r.ok && r.indicacao) {
       m.lista[m.idx] = pequeno(r.indicacao);
-      await deps.enviar({ tipo: 'texto', texto: `Troquei ${ind.nome}. No lugar dele:` });
+      await deps.enviar({ tipo: 'texto', texto: `Troquei ${nomeBonito(ind.nome)}. No lugar dele:` });
       return mostrarCartao(s, deps);
     }
-    if (r && r.semReserva) await deps.enviar({ tipo: 'texto', texto: `Não tenho mais nomes na reserva para trocar ${ind.nome}, então ele fica de fora da sua seleção. Se quiser outro nome, a nossa equipe busca para você.` });
+    if (r && r.semReserva) await deps.enviar({ tipo: 'texto', texto: `Não tenho mais nomes na reserva para trocar ${nomeBonito(ind.nome)}, então ele fica de fora da sua seleção. Se quiser outro nome, a nossa equipe busca para você.` });
     else return deps.enviar({ tipo: 'botoes', texto: (r && r.erro) || 'Não consegui trocar agora. Tenta de novo?', botoes: [{ id: 'trocar', titulo: '✕ Trocar' }, { id: 'fica', titulo: '✓ Fica' }] });
   } else if (acao === 'fica' && !m.manter.includes(ind.nome)) m.manter.push(ind.nome);
   m.idx++;
@@ -510,7 +510,7 @@ async function responderMesa(s, valor, id, deps) {
 async function fimMesa(s, deps) {
   s.fase = 'mesa-fim';
   const m = s.mesa;
-  const lista = m.manter.length ? m.manter.map((n) => `• ${n}`).join('\n') : '(nenhum nome ficou)';
+  const lista = m.manter.length ? m.manter.map((n) => `• ${nomeBonito(n)}`).join('\n') : '(nenhum nome ficou)';
   return deps.enviar({ tipo: 'botoes', texto: `Sua seleção:\n${lista}\n\nA curadoria completa, com o porquê de cada nome: ${linkCuradoria(m.id)}`,
     botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'rever', titulo: 'Rever a seleção' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
 }
@@ -724,7 +724,7 @@ async function queroContratar(s, nome, deps) {
   const r = await deps.escolher(id, s.conta.sessao, nome).catch(() => null);
   if (!r || !r.ok) return deps.enviar({ tipo: 'botoes', texto: (r && r.erro) || 'Não consegui registrar agora.', botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
   const q = await deps.equipe(id).catch(() => null);
-  await deps.enviar({ tipo: 'texto', texto: `Anotado! ${q && q.nome && q.nome !== 'equipe' ? `A ${q.nome}, da PSA,` : 'A nossa equipe'} vai seguir com a proposta de ${nome}. Se preferir adiantar, o WhatsApp é este:` });
+  await deps.enviar({ tipo: 'texto', texto: `Anotado! ${q && q.nome && q.nome !== 'equipe' ? `A ${q.nome}, da PSA,` : 'A nossa equipe'} vai seguir com a proposta de ${nomeBonito(nome)}. Se preferir adiantar, o WhatsApp é este:` });
   if (q && q.fone) await deps.enviar({ tipo: 'contato', nome: `${q.nome || 'Equipe'} · PSA`, fone: q.fone });
 }
 

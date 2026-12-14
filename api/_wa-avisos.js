@@ -8,6 +8,7 @@
 // {{2}} a resposta; o botão de resposta rápida do modelo leva o payload "qc|<nome>". Sem modelo: só o e-mail.
 import { redis } from './_lib.js';
 import { cfgWA, saidaMeta, graphEnviarModelo } from './_wa.js';
+import { nomeBonito } from './_wa-fluxo.js';
 
 const LINK = (id) => `https://psa-auto-curadoria.vercel.app/ferramenta?id=${id}`;
 const resposta = (r) => (r.disponivel === true ? `tem agenda na data do seu evento${r.valor ? `. Valor: ${r.valor}` : ''}`
@@ -27,12 +28,12 @@ export async function avisarRespostaNoWhats(id, novas) {
     for (const n of novas) {
       const disp = n.r.disponivel === true;
       if (naJanela) {
-        const texto = `${disp ? 'Boa notícia! ' : ''}${n.nome} ${resposta(n.r)}.${n.r.obs ? `\nObs.: ${n.r.obs}` : ''}\n\nA curadoria completa: ${LINK(id)}`;
+        const texto = `${disp ? 'Boa notícia! ' : ''}${nomeBonito(n.nome)} ${resposta(n.r)}.${n.r.obs ? `\nObs.: ${n.r.obs}` : ''}\n\nA curadoria completa: ${LINK(id)}`;
         if (disp) await saida.enviar({ tipo: 'botoes', texto, botoes: [{ id: `qc|${n.nome}`.slice(0, 256), titulo: 'Quero contratar' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
         else await saida.enviar({ tipo: 'texto', texto });
         enviados++;
       } else if (cfg.tplResposta) {
-        await graphEnviarModelo(para, cfg.tplResposta, cfg.tplIdioma || 'pt_BR', [n.nome, resposta(n.r)], disp ? `qc|${n.nome}` : '');
+        await graphEnviarModelo(para, cfg.tplResposta, cfg.tplIdioma || 'pt_BR', [nomeBonito(n.nome), resposta(n.r)], disp ? `qc|${n.nome}` : '');
         enviados++;
       }
     }
