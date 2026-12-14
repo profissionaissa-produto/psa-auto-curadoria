@@ -338,14 +338,21 @@ t('embeds estão em sincronia com ferramenta.html e index.html', () => {
 // A tentativa de página única quebrou o rodapé: o CSS da LP é escopado na raiz dela,
 // então mover só o <footer> para outra raiz o deixava sem estilo nenhum.
 t('markup e escopo do CSS moram na mesma raiz — o rodapé não sai da LP', () => {
-  const lp = fs.readFileSync('embed-lp.js', 'utf8');
+  const lp = fs.readFileSync('embed-lp-essencial.js', 'utf8');
   assert.ok(lp.includes('<footer'), 'o rodapé tem de ficar dentro da LP');
   assert.ok(lp.includes('#psa-auto-curadoria-lp .footer{'), 'CSS do rodapé tem de estar no escopo da LP');
   assert.ok(!lp.includes('psa-auto-curadoria-rodape'), 'não montar o rodapé fora da raiz da LP');
 });
 
+// (14/12/2026) a LP paga virou completa.html; a casca do HubSpot só redireciona. A LP embutida que sobra é a da Essencial.
+t('casca do HubSpot da LP paga leva para a completa na Vercel', () => {
+  const casca = fs.readFileSync('embed-lp.js', 'utf8');
+  assert.ok(casca.includes('location.replace(') && casca.includes('/auto-curadoria"'), 'embed-lp.js redireciona para /auto-curadoria');
+  assert.ok(fs.readFileSync('completa.html', 'utf8').includes('Auto Curadoria <b>Completa</b>'), 'completa.html gerada');
+});
+
 t('LP e ferramenta são páginas separadas e se linkam', () => {
-  const lp = fs.readFileSync('embed-lp.js', 'utf8');
+  const lp = fs.readFileSync('embed-lp-essencial.js', 'utf8');
   const fer = fs.readFileSync('embed.js', 'utf8');
   assert.ok(lp.includes('/auto-curadoria-briefing'), 'CTAs da LP levam para a ferramenta');
   assert.ok(!lp.includes('href=\\"/ferramenta\\"'), 'não sobrou link para a rota antiga');

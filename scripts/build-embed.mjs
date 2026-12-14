@@ -160,8 +160,6 @@ ${js ? `
 // inline e o tema claro dependem do <html> e dos caminhos da Vercel, então a casca do HubSpot só
 // redireciona para lá, levando a query (UTMs) e o #.
 const DESTINO_LP = API + '/auto-curadoria';
-fs.writeFileSync('embed-lp.js', `// GERADO por scripts/build-embed.mjs. Não editar à mão.
-// Casca do HubSpot (lps.profissionaissa.com/auto-curadoria): leva para a LP paga na Vercel.
-(function () { location.replace(${JSON.stringify(DESTINO_LP)} + location.search + location.hash); })();
-`);
+// uma linha só, sem quebra: com core.autocrlf o checkout grava CRLF e a checagem de sincronia acusaria diferença
+fs.writeFileSync('embed-lp.js', `/* GERADO por scripts/build-embed.mjs: casca do HubSpot (lps.profissionaissa.com/auto-curadoria) leva para a LP paga na Vercel */ (function () { location.replace(${JSON.stringify(DESTINO_LP)} + location.search + location.hash); })();`);
 console.log('embed-lp.js: redireciona para', DESTINO_LP);
