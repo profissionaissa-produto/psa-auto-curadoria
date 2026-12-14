@@ -640,8 +640,9 @@ select.campo{flex:0 1 130px;cursor:pointer}
   .chat.capa .log::before,.chat.chat--mesa .log::before{display:none}
 }
 /* (Renato, 08/12/2026) no computador a LP fica como o navegador em 90%: tudo 10% menor, cabe mais na tela.
-   As alturas em vh são divididas por .9 para ocupar a mesma fração da janela de antes. */
-@media(min-width:1100px){
+   As alturas em vh são divididas por .9 para ocupar a mesma fração da janela de antes.
+   (Renato, 14/12/2026) vale a partir de 901px: notebook com escala do Windows em 125%/150% fica abaixo de 1100px e via em 100%. */
+@media(min-width:901px){
   html{zoom:.9}
   .chat{height:min(660px,calc(86vh / .9))}
   .hero::before{height:calc(80vh / .9)}
