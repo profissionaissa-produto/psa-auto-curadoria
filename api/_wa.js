@@ -116,17 +116,33 @@ export function tipoDaImagem(buf) {
   if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
   return '';
 }
+// O WhatsApp dá ao cartão a largura da foto do topo: foto vertical ou quadrada vira um balão
+// estreito (teste de 14/12). Encaixa a foto inteira numa moldura 1200x628 com o fundo dela mesma
+// desfocado. Sem o sharp (ou com erro), segue com a foto original.
+export async function emMolduraLarga(buf) {
+  try {
+    const sharp = (await import('sharp')).default;
+    const W = 1200, H = 628;
+    const meta = await sharp(buf).rotate().metadata();
+    if (meta.width && meta.height && meta.width / meta.height >= 1.6) return null;   // já é larga
+    const fundo = await sharp(buf).rotate().resize(W, H, { fit: 'cover' }).blur(40).modulate({ brightness: 0.55 }).toBuffer();
+    const frente = await sharp(buf).rotate().resize(W, H, { fit: 'inside' }).toBuffer();
+    return await sharp(fundo).composite([{ input: frente, gravity: 'center' }]).jpeg({ quality: 85 }).toBuffer();
+  } catch (e) { return null; }
+}
 async function idDaFoto(url) {
-  const chave = `ac:wa:midia:${crypto.createHash('sha1').update(url).digest('hex')}`;
+  const chave = `ac:wa:midia2:${crypto.createHash('sha1').update(url).digest('hex')}`;
   const r = redis();
   const salvo = await r.get(chave).catch(() => null);
   if (salvo) return salvo;
   const f = await fetch(url, { signal: AbortSignal.timeout(10000) });
   if (!f.ok) throw new Error(`foto ${f.status}`);
-  const buf = Buffer.from(await f.arrayBuffer());
+  let buf = Buffer.from(await f.arrayBuffer());
   if (buf.length > 5 * 1024 * 1024) throw new Error('foto maior que 5 MB');
-  const tipo = tipoDaImagem(buf);
+  let tipo = tipoDaImagem(buf);
   if (!tipo) throw new Error('foto em formato que o WhatsApp não aceita');
+  const larga = await emMolduraLarga(buf);
+  if (larga) { buf = larga; tipo = 'image/jpeg'; }
   const c = await cfgWA();
   const fd = new FormData();
   fd.append('messaging_product', 'whatsapp');
