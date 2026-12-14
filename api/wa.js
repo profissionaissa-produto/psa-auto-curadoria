@@ -9,14 +9,15 @@
 // fila e trava no Redis: duas mensagens seguidas são tratadas em ordem, sem atropelar a conversa.
 import { waitUntil } from '@vercel/functions';
 import { redis, whatsDaDona, lerCorpo } from './_lib.js';
-import { lerSessao, sessaoDoWhats } from './_auth.js';
+import { lerSessao, sessaoDoWhats, usuarioPorEmail, enviarCodigoWhats } from './_auth.js';
+import crypto from 'node:crypto';
 import { criarPreviaCuradoria } from './_previa.js';
 import chatHandler from './chat.js';
 import curarHandler from './curar.js';
 import contaHandler from './conta.js';
 import resultadoHandler from './resultado.js';
 import { cfgWA, K_CFG_WA, assinaturaOk, saidaMeta, saidaSimulada, marcarLido, transcrever } from './_wa.js';
-import { localizarPessoa, canonFone } from './_wa-pessoa.js';
+import { localizarPessoa, canonFone, vincularFone } from './_wa-pessoa.js';
 import { processar, novaSessao, TTL_SESSAO_S } from './_wa-fluxo.js';
 import { FORMATOS, DURACOES, ESTADOS, CIDADES } from './_enums.js';
 
@@ -53,6 +54,8 @@ function depsSimuladas() {
     escolher: async () => ({ ok: true }),
     curador: async () => ({ ok: true }),
     vincular: async () => {},
+    pedirCodigo: async () => ({ ok: true }),
+    conferirCodigo: async (cod) => (cod === '123456' ? { ok: true, pessoa: { fonte: 'ferramenta', nome: 'Assinante Teste', email: 'teste@psa', doc: 'sim', produto: 'completa' } } : { ok: false, restam: 2 }),
   };
 }
 
@@ -75,6 +78,7 @@ function depsReais(saida, fone, simulado = false) {
       vincular: async (id) => { await redis().set(`ac:wa:cur:${id}`, fone, 'EX', 90 * 86400); },
     }),
     enums: { FORMATOS, DURACOES, ESTADOS, CIDADES },
+    ...(simulado ? {} : codigoPorEmail(fone)),
     enviar: (m) => saida.enviar(m),
     chat: async (corpo) => { const r = await chamar(chatHandler, corpo); if (r.status !== 200 || !r.j) throw new Error('chat ' + r.status); return r.j; },
     previa: simulado ? async () => ({ ok: true, id: 'simulada-' + Date.now() }) : (corpo) => criarPreviaCuradoria(corpo, 'wa:' + fone),
@@ -87,6 +91,39 @@ function depsReais(saida, fone, simulado = false) {
     localizar: (f) => localizarPessoa(f),
     transcrever: (mediaId, pergunta) => transcrever(mediaId, pergunta),
     equipe: async (curadoriaId = '') => { const d = await whatsDaDona(simulado ? '' : curadoriaId); return { fone: d.fone, nome: NOMES_DONAS[d.dono] || 'equipe' }; },
+  };
+}
+
+// "Sou assinante" por e-mail: código de 6 números, 15 min, 5 tentativas; até 3 envios por hora por
+// número e por e-mail. Só o hash do código fica no Redis.
+const hashCod = (c) => crypto.createHash('sha256').update(String(c)).digest('hex');
+function codigoPorEmail(fone) {
+  const k = `ac:wa:cod:${fone}`;
+  const conta = async (chave) => { const r = redis(); const n = await r.incr(chave); if (n === 1) await r.expire(chave, 3600); return n; };
+  return {
+    pedirCodigo: async (email) => {
+      if ((await conta(`ac:wa:codn:${fone}`)) > 3 || (await conta(`ac:wa:codn:${email}`)) > 3) return { limite: true };
+      const u = await usuarioPorEmail(email);
+      if (!u) { await redis().del(k); return { ok: true }; }   // mesma resposta: não revela quem é assinante
+      const cod = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+      await redis().set(k, JSON.stringify({ email: u.email, doc: u.doc, nome: u.nome, lp: u.lp, produtoLP: u.produtoLP, h: hashCod(cod), tent: 0 }), 'EX', 900);
+      await enviarCodigoWhats(u.email, u.nome, cod);
+      return { ok: true };
+    },
+    conferirCodigo: async (cod) => {
+      const v = JSON.parse((await redis().get(k)) || 'null');
+      if (!v) return { ok: false, restam: 0 };
+      if (v.h !== hashCod(cod)) {
+        v.tent++;
+        if (v.tent >= 5) { await redis().del(k); return { ok: false, restam: 0 }; }
+        await redis().set(k, JSON.stringify(v), 'KEEPTTL');
+        return { ok: false, restam: 5 - v.tent };
+      }
+      await redis().del(k);
+      const item = { doc: v.doc, email: v.email, nome: v.nome, lp: v.lp, produtoLP: v.produtoLP };
+      await vincularFone(fone, item);
+      return { ok: true, pessoa: await localizarPessoa(fone) };
+    },
   };
 }
 

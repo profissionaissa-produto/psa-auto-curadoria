@@ -153,7 +153,8 @@ export async function processar(s, e, deps) {
   if (r.id === 'outro') return deps.enviar({ tipo: 'texto', texto: 'Pode escrever com as suas palavras.' });
 
   if (s.fase === 'produto') return escolherProduto(s, r.valor, r.id, deps);
-  if (s.fase === 'assinante') return deps.enviar({ tipo: 'botoes', texto: 'Ainda estou terminando a ligação dos assinantes por aqui. Enquanto isso, entre pela ferramenta: https://lps.profissionaissa.com/auto-curadoria-briefing\n\nSe quiser, monte uma curadoria comigo agora:', botoes: [{ id: 'p:gratis', titulo: 'Curadoria Grátis' }, { id: 'p:essencial', titulo: 'Essencial até 10 mil' }] }).then(() => { s.fase = 'produto'; });
+  if (s.fase === 'assinante') return pedirCodigo(s, r.valor, deps);
+  if (s.fase === 'assinante-codigo') return conferirCodigo(s, r.valor, r.id, deps);
   if (s.fase === 'conversa') return responder(s, r.valor, r.id, deps);
   if (s.fase === 'cadastro' && r.id === 'cadastro') return cadastrar(s, deps);
   if (s.fase === 'montando' || s.fase === 'cadastro') return responder(s, r.valor, r.id, deps);
@@ -706,4 +707,35 @@ async function queroContratar(s, nome, deps) {
   const q = await deps.equipe(id).catch(() => null);
   await deps.enviar({ tipo: 'texto', texto: `Anotado! ${q && q.nome && q.nome !== 'equipe' ? `A ${q.nome}, da PSA,` : 'A nossa equipe'} vai seguir com a proposta de ${nome}. Se preferir adiantar, o WhatsApp é este:` });
   if (q && q.fone) await deps.enviar({ tipo: 'contato', nome: `${q.nome || 'Equipe'} · PSA`, fone: q.fone });
+}
+
+// ── "Sou assinante" de um número que não está na conta: código de 6 números no e-mail da conta ──
+// A resposta é a mesma exista ou não o e-mail (não revela quem é assinante). Confirmado, o número
+// fica ligado à conta (ac:wa:vinculos) e a conversa segue igual à de quem foi achado pelo celular.
+const EMAIL_RX = /[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/i;
+async function pedirCodigo(s, valor, deps) {
+  const email = (String(valor || '').match(EMAIL_RX) || [''])[0].toLowerCase();
+  if (!email) return deps.enviar({ tipo: 'texto', texto: 'Não achei um e-mail nessa mensagem. Qual o e-mail que você usa para entrar na Auto Curadoria?' });
+  const r = await deps.pedirCodigo(email).catch(() => null);
+  if (r && r.limite) return deps.enviar({ tipo: 'botoes', texto: 'Já mandei códigos demais por agora. Tenta de novo daqui a pouco, ou fale com a nossa equipe.', botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
+  s.fase = 'assinante-codigo'; s.emailCodigo = email;
+  return deps.enviar({ tipo: 'botoes', texto: `Se ${email} for o e-mail de um assinante, acabei de mandar para ele um código de 6 números (confira também o spam). Me manda o código aqui.`,
+    botoes: [{ id: 'outro-email', titulo: 'Usar outro e-mail' }, { id: 'p:gratis', titulo: 'Fazer a grátis' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
+}
+async function conferirCodigo(s, valor, id, deps) {
+  if (id === 'outro-email') { s.fase = 'assinante'; return deps.enviar({ tipo: 'texto', texto: 'Qual o e-mail?' }); }
+  if (id === 'p:gratis' || id === 'p:essencial') { s.fase = 'produto'; return escolherProduto(s, valor, id, deps); }
+  const cod = String(valor || '').replace(/\D/g, '');
+  if (EMAIL_RX.test(String(valor || ''))) return pedirCodigo(s, valor, deps);   // mandou outro e-mail direto
+  if (cod.length !== 6) return deps.enviar({ tipo: 'texto', texto: 'O código tem 6 números. Pode mandar só ele?' });
+  const r = await deps.conferirCodigo(cod).catch(() => null);
+  if (r && r.ok && r.pessoa) {
+    delete s.emailCodigo;
+    s.pessoa = r.pessoa; s.fase = 'inicio';
+    await deps.enviar({ tipo: 'texto', texto: 'Pronto, número confirmado! Da próxima vez eu já te reconheço por aqui.' });
+    return inicio(s, { tipo: 'outro' }, deps);
+  }
+  if (r && r.restam > 0) return deps.enviar({ tipo: 'texto', texto: `Esse código não confere. Confere no e-mail e manda de novo (mais ${r.restam} ${r.restam === 1 ? 'tentativa' : 'tentativas'}).` });
+  s.fase = 'assinante';
+  return deps.enviar({ tipo: 'texto', texto: 'Esse código não vale mais. Me manda o e-mail de novo que eu gero outro.' });
 }

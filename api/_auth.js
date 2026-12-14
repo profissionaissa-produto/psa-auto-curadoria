@@ -821,6 +821,20 @@ async function abrirSessao(doc, email) {
 // curadoria com a sessão dele (o /api/curar confere assinatura e produto como na ferramenta).
 export const sessaoDoWhats = (doc, email) => abrirSessao(doc, normEmail(email));
 
+// "Sou assinante" de um número que não está na conta: acha o usuário pelo e-mail (só ativo/pendente)
+export async function usuarioPorEmail(emailBruto) {
+  const email = normEmail(emailBruto);
+  if (!emailValido(email)) return null;
+  const doc = await redis().get(kUsuario(email));
+  if (!doc) return null;
+  const u = await lerUsuario(doc, email);
+  if (!u || u.status === 'removido' || u.status === 'inativo') return null;
+  return { doc, email, nome: u.nome || '', lp: !!(u.provisoria || u.origem === 'lp-gratis'), produtoLP: u.produtoLP || '' };
+}
+// O código sai pelo mesmo caminho dos e-mails de acesso: propriedade no contato + workflow do HubSpot
+// (tipo "codigo_whatsapp"; o código vai no lugar do link). Nunca lança.
+export const enviarCodigoWhats = (email, nome, codigo) => enviarLinkPorEmail({ email, nome, url: codigo, tipo: 'codigo_whatsapp' });
+
 // Valida a sessão e devolve { doc, email, nome, papel } — ou null. Usuário removido perde
 // o acesso na hora (a sessão aponta pra um e-mail que não está mais na empresa).
 export async function lerSessao(t) {

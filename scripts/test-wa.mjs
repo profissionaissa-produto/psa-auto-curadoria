@@ -308,6 +308,40 @@ await t('Assinante: curadoria pronta chega pela Mesa, com "Agora não" no lugar 
   assert.equal(s.fase, 'mesa-fim'); assert.deepEqual(s.mesa.manter, ['Y']);
 });
 
+await t('Sou assinante com número novo: código no e-mail, 6 números, tentativas e conversa da ferramenta', async () => {
+  const d = dubles({ roteiro: [{ mensagem: 'Qual o tema?' }] });
+  const pedidos = []; let tent = 0;
+  d.deps.pedirCodigo = async (email) => { pedidos.push(email); return { ok: true }; };
+  d.deps.conferirCodigo = async (cod) => (cod === '654321' ? { ok: true, pessoa: { fonte: 'ferramenta', nome: 'Bia Reis', email: 'bia@x.com.br', doc: '7', produto: 'essencial' } } : { ok: false, restam: 4 - tent++ });
+  const s = novaSessao('5541988887777');
+  await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);
+  await processar(s, { tipo: 'botao', id: 'p:assinante' }, d.deps);
+  assert.match(txt(ultima(d)), /e-mail que você usa/);
+  await processar(s, { tipo: 'texto', texto: 'meu email é Bia@X.com.br' }, d.deps);
+  assert.deepEqual(pedidos, ['bia@x.com.br']);
+  assert.match(txt(ultima(d)), /Se bia@x\.com\.br for o e-mail de um assinante/);
+  await processar(s, { tipo: 'texto', texto: '12' }, d.deps);
+  assert.match(txt(ultima(d)), /6 números/);
+  await processar(s, { tipo: 'texto', texto: '111 111' }, d.deps);
+  assert.match(txt(ultima(d)), /não confere.*4 tentativas/);
+  await processar(s, { tipo: 'texto', texto: '654 321' }, d.deps);
+  assert.ok(d.enviadas.some((m) => /número confirmado/.test(txt(m))));
+  assert.equal(s.modo, 'ferramenta'); assert.equal(s.produto, 'essencial');
+  assert.ok(d.enviadas.some((m) => /assinante da Auto Curadoria Essencial/.test(txt(m))));
+  assert.equal(d.chamadas[0].continuacao, true);
+});
+
+await t('Sou assinante: código esgotado volta a pedir o e-mail; limite de envios chama a equipe', async () => {
+  const d = dubles();
+  d.deps.conferirCodigo = async () => ({ ok: false, restam: 0 });
+  d.deps.pedirCodigo = async () => ({ limite: true });
+  const s = Object.assign(novaSessao('5541988887777'), { fase: 'assinante-codigo', modo: 'lp' });
+  await processar(s, { tipo: 'texto', texto: '000000' }, d.deps);
+  assert.equal(s.fase, 'assinante');
+  await processar(s, { tipo: 'texto', texto: 'a@b.com.br' }, d.deps);
+  assert.match(txt(ultima(d)), /códigos demais/);
+});
+
 await t('Datas e horas em português', () => {
   const a = new Date().getFullYear() + 1;
   assert.equal(lerData(`5/3/${a}`), `${a}-03-05`);

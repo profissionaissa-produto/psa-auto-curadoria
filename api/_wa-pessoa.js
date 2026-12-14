@@ -61,6 +61,13 @@ async function reconstruirIndice() {
   return mapa;
 }
 
+// número confirmado por código ("Sou assinante"): não some quando o índice é refeito
+const K_VINC = 'ac:wa:vinculos';
+export async function vincularFone(fone, item) {
+  const f = canonFone(fone);
+  if (f) await redis().hset(K_VINC, f, JSON.stringify({ ...item, em: new Date().toISOString() }));
+}
+
 export async function indexarFone(fone, item) {
   const f = canonFone(fone);
   if (f) await redis().hset(K_IDX, f, JSON.stringify({ ...item, em: new Date().toISOString() })).catch(() => {});
@@ -102,7 +109,8 @@ export async function localizarPessoa(fone) {
   const f = canonFone(fone);
   if (!f) return { fonte: 'nenhuma' };
   try {
-    const u = await noIndice(f);
+    const v = await redis().hget(K_VINC, f).catch(() => null);
+    const u = v ? JSON.parse(v) : await noIndice(f);
     if (u) {
       if (u.lp) return { fonte: 'lp', nome: u.nome, email: u.email, doc: u.doc, produto: u.produtoLP === 'essencial' ? 'essencial' : 'gratis' };
       const produto = await produtoDaEmpresa(u.doc).catch(() => 'completa');
