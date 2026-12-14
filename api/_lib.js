@@ -647,14 +647,17 @@ async function stageIdPorNome(nome) {
 // 03/12/2026). Lista no Redis (`ac:donos`, ids separados por vírgula) para trocar sem deploy;
 // sem ela, vale a padrão. Contador `ac:donos:vez` alterna um por um.
 export const CHAVE_DONOS_AC = 'ac:donos';
-const DONOS_AC_PADRAO = ['80454582', '89632472'];   // Katyeli Ceroni Madril, Maria Eduarda Porto Guimaraes
+// (14/12/2026) Maria Eduarda (89632472) saiu da PSA: tudo com a Katyeli. DONOS_FORA vale acima do
+// Redis/env, para nenhuma lista antiga voltar a mandar negócio ou WhatsApp para quem saiu.
+const DONOS_AC_PADRAO = ['80454582'];   // Katyeli Ceroni Madril
+export const DONOS_FORA = new Set(['89632472']);   // Maria Eduarda Porto Guimaraes (saiu 14/12/2026)
 export async function proximoDonoAC() {
   try {
-    const cfg = String((await redis().get(CHAVE_DONOS_AC)) || process.env.DONOS_AC || '').split(',').map(x => x.trim()).filter(x => /^\d+$/.test(x));
+    const cfg = String((await redis().get(CHAVE_DONOS_AC)) || process.env.DONOS_AC || '').split(',').map(x => x.trim()).filter(x => /^\d+$/.test(x) && !DONOS_FORA.has(x));
     const donos = cfg.length ? cfg : DONOS_AC_PADRAO;
     const vez = await redis().incr(`${CHAVE_DONOS_AC}:vez`);
     return donos[(vez - 1) % donos.length];
-  } catch (e) { console.error('revezamento de dono falhou:', e.message); return DONOS_AC_PADRAO[Date.now() % 2]; }
+  } catch (e) { console.error('revezamento de dono falhou:', e.message); return DONOS_AC_PADRAO[Date.now() % DONOS_AC_PADRAO.length]; }
 }
 
 export async function criarNegocioCuradoria(contatoId, briefing, id, notaExtra = '', usuario = null) {
@@ -2397,7 +2400,7 @@ export async function clienteEhSetorPublico(negocioId) {
 // vai para a dona do negócio; sem curadoria (LP), reveza entre as donas. Números por id de
 // dono no Redis (`ac:whats`, hash dono -> telefone só dígitos) para trocar sem deploy.
 export const WHATS_PSA_FIXO = '5511941610237';
-const WHATS_DONAS_PADRAO = { '80454582': '5511971279021', '89632472': '555196478321' };   // Katyeli, Maria Eduarda
+const WHATS_DONAS_PADRAO = { '80454582': '5511971279021' };   // Katyeli (Maria Eduarda saiu em 14/12/2026)
 const TEXTO_WHATS = 'Olá, vim pela Auto Curadoria e gostaria de mais informações';
 export const linkWhats = (fone, texto = TEXTO_WHATS) =>
   `https://api.whatsapp.com/send/?phone=${fone}&text=${encodeURIComponent(texto)}&type=phone_number&app_absent=0`;
@@ -2407,6 +2410,7 @@ async function _whatsDasDonas() {
   try { cfg = (await redis().hgetall('ac:whats')) || {}; } catch (e) {}
   const mapa = { ...WHATS_DONAS_PADRAO };
   for (const [k, v] of Object.entries(cfg)) { const d = String(v || '').replace(/\D/g, ''); if (/^\d+$/.test(k) && d.length >= 12) mapa[k] = d; }
+  for (const k of DONOS_FORA) delete mapa[k];   // negócio antigo de quem saiu cai no revezamento (Katyeli)
   return mapa;
 }
 
