@@ -155,7 +155,7 @@ async function tratar(fone, entrada, saida, prefixo = 'ac:wa:', simulado = false
         if (simulado) s.teste = true;
         try { await processar(s, e, depsReais(saida, fone, simulado)); }
         catch (err) {
-          console.error('WA_FLUXO_FALHOU', fone.slice(-4), err.message);
+          console.error('WA_FLUXO_FALHOU', fone.slice(-4), err.message); await diario('fluxo-falhou', { f: fone.slice(-4), msg: String(err.message).slice(0, 300) });
           try { await saida.enviar({ tipo: 'texto', texto: 'Tive um probleminha aqui do meu lado. Pode repetir, por favor?' }); } catch (x) {}
         }
         await r.set(kS, JSON.stringify(s), 'EX', TTL_SESSAO_S);
@@ -280,7 +280,7 @@ export default async function handler(req, res) {
       // a WABA pode ter outros números (ex.: os dos Farmers no HubSpot): o webhook recebe todos,
       // mas o Márcio só responde ao número da Auto Curadoria. Sem phoneId configurado, não responde nada.
       if (String(v.metadata?.phone_number_id || '') !== String(cfg.phoneId || '')) continue;
-      for (const st of v.statuses || []) if (st.status === 'failed') console.error('WA_ENVIO_FALHOU', String(st.recipient_id || '').slice(-4), JSON.stringify(st.errors || []).slice(0, 300));
+      for (const st of v.statuses || []) if (st.status === 'failed') { console.error('WA_ENVIO_FALHOU', String(st.recipient_id || '').slice(-4), JSON.stringify(st.errors || []).slice(0, 300)); trabalhos.push(diario('envio-falhou', { f: String(st.recipient_id || '').slice(-4), msg: JSON.stringify(st.errors || []).slice(0, 300) })); }
       for (const m of v.messages || []) {
         trabalhos.push((async () => {
           const r = redis();
