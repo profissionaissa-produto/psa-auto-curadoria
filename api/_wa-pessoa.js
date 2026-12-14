@@ -68,6 +68,12 @@ export async function vincularFone(fone, item) {
   if (f) await redis().hset(K_VINC, f, JSON.stringify({ ...item, em: new Date().toISOString() }));
 }
 
+// desfaz o vínculo (número de teste, pessoa trocou de celular). Devolve se havia vínculo.
+export async function desvincularFone(fone) {
+  const f = canonFone(fone);
+  return f ? (await redis().hdel(K_VINC, f)) > 0 : false;
+}
+
 export async function indexarFone(fone, item) {
   const f = canonFone(fone);
   if (f) await redis().hset(K_IDX, f, JSON.stringify({ ...item, em: new Date().toISOString() })).catch(() => {});

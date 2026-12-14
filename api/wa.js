@@ -17,7 +17,7 @@ import curarHandler from './curar.js';
 import contaHandler from './conta.js';
 import resultadoHandler from './resultado.js';
 import { cfgWA, K_CFG_WA, assinaturaOk, saidaMeta, saidaSimulada, marcarLido, transcrever } from './_wa.js';
-import { localizarPessoa, canonFone, vincularFone } from './_wa-pessoa.js';
+import { localizarPessoa, canonFone, vincularFone, desvincularFone } from './_wa-pessoa.js';
 import { processar, novaSessao, TTL_SESSAO_S } from './_wa-fluxo.js';
 import { FORMATOS, DURACOES, ESTADOS, CIDADES } from './_enums.js';
 
@@ -227,9 +227,16 @@ export default async function handler(req, res) {
   try { b = cru ? JSON.parse(cru) : (await lerCorpo(req)); } catch (e) { return res.status(400).json({ erro: 'json' }); }
 
   // ── painel: configurar e simular (super admin) ──
-  if (b.acao === 'config' || b.acao === 'simular') {
+  if (b.acao === 'config' || b.acao === 'simular' || b.acao === 'desvincular') {
     const sess = await superAdmin(b.sessao);
     if (!sess) return res.status(403).json({ erro: 'só super admin' });
+    if (b.acao === 'desvincular') {
+      const f = canonFone(b.fone || '').replace(/^\+/, '');
+      if (!f) return res.status(400).json({ erro: 'fone: telefone' });
+      const havia = await desvincularFone(f);
+      await redis().del(`ac:wa:sim:s:${f}`, `ac:wa:s:${f}`);
+      return res.status(200).json({ ok: true, havia });
+    }
     if (b.acao === 'config') {
       const campos = {};
       for (const k of ['token', 'phoneId', 'verify', 'appSecret', 'transcricao', 'ligado']) if (typeof b[k] === 'string') campos[k] = b[k].trim();
