@@ -530,7 +530,9 @@ async function turnoAssinante(s, deps) {
   s.slots = j.slots || s.slots;
   if (!s.slots.telefone) s.slots.telefone = s.fone;
   if (j.completo) {
-    if (j.mensagem) { s.hist.push({ role: 'santiago', content: j.mensagem }); await deps.enviar({ tipo: 'texto', texto: j.mensagem }); }
+    // a despedida do chat ("é só isso que eu precisava") não vai: o finalizarAssinante já avisa, e na
+    // Essencial ainda falta o teto. Mandar as duas saía duplicado no WhatsApp (teste de 14/12).
+    if (j.mensagem) s.hist.push({ role: 'santiago', content: j.mensagem });
     if (s.produto === 'essencial' && !s.teto) return perguntarTeto(s, deps);
     return finalizarAssinante(s, deps);
   }
