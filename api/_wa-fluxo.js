@@ -181,6 +181,15 @@ async function inicio(s, e, deps, recomeco = false) {
   //  - conta da LP: o produto da conta (Grátis ou Essencial), sem perguntar de novo;
   //  - ninguém: escolhe Grátis ou Essencial, como na LP.
   if (p.fonte === 'ferramenta') {
+    // igual ao /api/acesso da ferramenta: assinatura sem curadoria disponível não abre conversa nova,
+    // e a empresa vem do comprador (o Márcio não pergunta de novo)
+    const ac = deps.acessoAssinante ? await deps.acessoAssinante(p).catch(() => null) : null;
+    if (ac && !ac.podeNova) {
+      s.fase = 'lp-conta';
+      return deps.enviar({ tipo: 'botoes', texto: `Oi, ${nome || 'tudo bem'}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. ${ac.erro || 'Não encontrei uma assinatura ativa para a sua empresa.'}${ac.assinar ? `\n\nPara assinar: ${ac.assinar}` : ''}`,
+        botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
+    }
+    if (ac && ac.empresa && !p.empresa) p.empresa = ac.empresa;
     s.modo = 'ferramenta';
     s.produto = p.produto === 'essencial' ? 'essencial' : 'completa';
     const nomeProd = s.produto === 'essencial' ? 'Auto Curadoria Essencial' : 'Auto Curadoria';

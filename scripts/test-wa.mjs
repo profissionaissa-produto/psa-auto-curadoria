@@ -342,6 +342,18 @@ await t('Sou assinante: código esgotado volta a pedir o e-mail; limite de envio
   assert.match(txt(ultima(d)), /códigos demais/);
 });
 
+await t('Assinante: sem assinatura ativa não abre conversa; com assinatura a empresa já vem da conta', async () => {
+  const d = dubles({ pessoa: { fonte: 'ferramenta', nome: 'Rui', email: 'r@x.com.br', doc: '5', produto: 'completa' } });
+  d.deps.acessoAssinante = async () => ({ podeNova: false, erro: 'A assinatura da sua empresa expirou. Fale com a PSA para renovar.' });
+  const s = novaSessao('5511966665555');
+  await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);
+  assert.match(txt(ultima(d)), /expirou/); assert.equal(d.chamadas.length, 0);
+  const d2 = dubles({ pessoa: { fonte: 'ferramenta', nome: 'Rui', email: 'r@x.com.br', doc: '5', produto: 'completa' }, roteiro: [{ mensagem: 'Qual o tema?' }] });
+  d2.deps.acessoAssinante = async () => ({ podeNova: true, empresa: 'ACME' });
+  await processar(novaSessao('5511966665555'), { tipo: 'texto', texto: 'oi' }, d2.deps);
+  assert.equal(d2.chamadas[0].slots.empresa, 'ACME');
+});
+
 await t('Datas e horas em português', () => {
   const a = new Date().getFullYear() + 1;
   assert.equal(lerData(`5/3/${a}`), `${a}-03-05`);

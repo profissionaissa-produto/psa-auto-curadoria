@@ -8,8 +8,8 @@
 // A resposta para a Meta sai na hora (200); o trabalho roda depois (waitUntil). Cada telefone tem
 // fila e trava no Redis: duas mensagens seguidas são tratadas em ordem, sem atropelar a conversa.
 import { waitUntil } from '@vercel/functions';
-import { redis, whatsDaDona, lerCorpo } from './_lib.js';
-import { lerSessao, sessaoDoWhats, usuarioPorEmail, enviarCodigoWhats } from './_auth.js';
+import { redis, whatsDaDona, lerCorpo, decidirAcesso, dadosContato } from './_lib.js';
+import { lerSessao, sessaoDoWhats, usuarioPorEmail, enviarCodigoWhats, testeDaEmpresa, MSG_TESTE_FIM, CHECKOUT_ESSENCIAL } from './_auth.js';
 import crypto from 'node:crypto';
 import { criarPreviaCuradoria } from './_previa.js';
 import chatHandler from './chat.js';
@@ -89,6 +89,17 @@ function depsReais(saida, fone, simulado = false) {
       return r.status === 200 && r.j && r.j.id ? { ok: true, id: r.j.id, sessao } : { ok: false, erro: (r.j && r.j.erro) || 'falhou' };
     },
     localizar: (f) => localizarPessoa(f),
+    // a mesma decisão do /api/acesso: pode montar curadoria nova? e a empresa do comprador
+    acessoAssinante: simulado ? async () => ({ podeNova: true, empresa: 'Empresa Teste' }) : async (p) => {
+      const dec = await decidirAcesso(p.doc);
+      const podeNova = dec.modo === 'novo' || !!dec.podeNova;
+      if (!podeNova) {
+        const fimTeste = await testeDaEmpresa(p.doc).catch(() => false);
+        return { podeNova, erro: fimTeste ? MSG_TESTE_FIM : dec.modo === 'esgotado' ? 'A assinatura da sua empresa expirou. Fale com a PSA para renovar.' : 'Não encontrei uma assinatura ativa para a sua empresa.', assinar: fimTeste ? CHECKOUT_ESSENCIAL : '' };
+      }
+      const c = await dadosContato(dec.contatoId).catch(() => ({}));
+      return { podeNova, empresa: (c && c.empresa) || '' };
+    },
     transcrever: (mediaId, pergunta) => transcrever(mediaId, pergunta),
     equipe: async (curadoriaId = '') => { const d = await whatsDaDona(simulado ? '' : curadoriaId); return { fone: d.fone, nome: NOMES_DONAS[d.dono] || 'equipe' }; },
   };
