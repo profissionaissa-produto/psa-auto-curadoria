@@ -18,8 +18,7 @@ const ALVOS = [
   { fonte: 'ferramenta.html', saida: 'embed.js', raiz: '#psa-auto-curadoria', voltarPara: '/auto-curadoria' },
   // a LP paga (lps.profissionaissa.com/auto-curadoria) não é mais embutida: embed-lp.js leva para a
   // completa.html na Vercel (ver o fim deste arquivo). O chat dela não roda dentro da casca do HubSpot.
-  // LP da Essencial (gerada de index.html por build-essencial.mjs); mesma ferramenta
-  { fonte: 'essencial.html', saida: 'embed-lp-essencial.js', raiz: '#psa-auto-curadoria-lp', destinoCta: URL_FERRAMENTA },
+  // (14/12/2026) a LP da Essencial também é gerada da grátis (chat inline): não é mais embutida
 ];
 
 /**
