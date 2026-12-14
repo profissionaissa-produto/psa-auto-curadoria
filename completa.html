@@ -1,0 +1,2268 @@
+<!doctype html>
+<html lang="pt-BR">
+<!-- GERADO por scripts/build-completa.mjs a partir de gratis.html. Não editar à mão. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Curadoria | PSA Palestras</title>
+<meta name="description" content="Assinatura da Auto Curadoria da PSA: curadorias ilimitadas com o Márcio, a SuperInteligência de curadoria da PSA, mais o Oráculo PSA e as Palestras gratuitas.">
+<link rel="canonical" href="https://psa-auto-curadoria.vercel.app/auto-curadoria">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="PSA Palestras">
+<meta property="og:url" content="https://psa-auto-curadoria.vercel.app/auto-curadoria">
+<meta property="og:title" content="Conte o seu evento e saia com 5 palestrantes | PSA Palestras">
+<meta property="og:description" content="Curadorias ilimitadas numa conversa com o Márcio, a SuperInteligência de curadoria da PSA, mais o Oráculo PSA e as Palestras gratuitas.">
+<meta property="og:image" content="https://psa-auto-curadoria.vercel.app/og-gratis.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* fontes do site da PSA (arquivos em /fonts) */
+@font-face{font-family:brutaCompressed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCompressed_Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:brutaCompressed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCompressed_ExtraBold.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:brutaCondensed;src:url(https://psa-auto-curadoria.vercel.app/fonts/BrutaProCondensed_ExtraBold.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:satoshi;src:url(https://psa-auto-curadoria.vercel.app/fonts/Satoshi_Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:satoshi;src:url(https://psa-auto-curadoria.vercel.app/fonts/Satoshi_Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+
+:root{
+  --psa-blue:#0038b0;--psa-blue-deep:#00257a;--psa-blue-hi:#1e54d6;
+  --psa-orange:#f85000;--psa-orange-hi:#ff6e22;--psa-yellow:#f8d71b;
+  --psa-deep:#02060f;--psa-navy:#001a4d;--psa-ink:#0e1116;--psa-graphite:#2a2e36;
+  --psa-stone:#6b6e76;--psa-mist:#b7b9bd;--psa-bone:#f4f2ee;--psa-white:#fff;
+  --bg:var(--psa-deep);--fg-1:#fff;--fg-2:#ffffffb8;--fg-3:#ffffff7a;--fg-4:#ffffff3d;
+  --border:#ffffff2e;--border-strong:#ffffff6b;--border-subtle:#ffffff14;--border-section:#1e2028;
+  --bg-bone:var(--psa-bone);--fg-bone-1:var(--psa-ink);--fg-bone-2:#3a3e46;--fg-bone-3:var(--psa-stone);--border-light:#e2e0d8;
+  --font-display:brutaCompressed,"Oswald","Barlow Condensed",system-ui,sans-serif;
+  --font-display-wide:brutaCondensed,"Oswald",system-ui,sans-serif;
+  --font-body:satoshi,-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",Arial,sans-serif;
+  --font-mono:ui-monospace,"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;
+  --t-display-xl:clamp(46px,9.6vw,156px);--t-display-lg:clamp(36px,6.4vw,102px);
+  --t-display-md:clamp(27px,4vw,68px);--t-display-sm:clamp(21px,3.2vw,27px);
+  --t-h1:clamp(24px,3.2vw,33px);--t-h2:clamp(18px,2.4vw,23px);--t-h3:clamp(16px,2vw,19px);
+  --t-body-lg:clamp(15px,1.8vw,18px);--t-body:16px;--t-body-sm:14px;--t-caption:12px;--t-eyebrow:11px;
+  --s-4:14px;--s-5:20px;--s-6:26px;--s-7:38px;--s-8:52px;--s-9:64px;--s-10:78px;--s-11:90px;
+  --r-sm:8px;--r-md:12px;--r-pill:9999px;
+  --glow-orange:0 0 64px #f8500052;--glow-blue:0 0 96px #0038b07a;
+  --ease-stage:cubic-bezier(.2,.7,.2,1);--dur-base:.28s;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg-1);font-family:var(--font-body);font-size:var(--t-body);line-height:1.6;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1360px,94vw);margin-inline:auto}
+.eyebrow{font-family:var(--font-body);font-size:var(--t-eyebrow);font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--psa-orange)}
+.eyebrow--mute{color:var(--fg-3)}
+.display{font-family:var(--font-display);font-weight:800;text-transform:uppercase;line-height:.86;letter-spacing:-.01em}
+.sec{padding:var(--s-10) 0;border-top:1px solid var(--border-section)}
+.sec--bone{background:var(--bg-bone);color:var(--fg-bone-1);border-top:0}
+.sec--bone .eyebrow--mute{color:var(--fg-bone-3)}
+.lead{font-size:var(--t-body-lg);color:var(--fg-2);max-width:62ch}
+.sec--bone .lead{color:var(--fg-bone-2)}
+
+/* ---------- nav ---------- */
+.header{position:sticky;top:0;z-index:50;background:#02060fd9;backdrop-filter:blur(14px);border-bottom:1px solid var(--border-subtle)}
+.nav{display:flex;align-items:center;gap:var(--s-6);height:64px;width:min(1200px,92vw);margin-inline:auto}
+.sec,.cta{scroll-margin-top:80px}
+.nav__logo img{height:28px;width:auto}
+.nav__links{display:flex;gap:var(--s-5);margin-left:auto;font-size:var(--t-body-sm);color:var(--fg-2)}
+.nav__links a:hover{color:var(--fg-1)}
+.nav__links a[aria-current]{color:var(--psa-orange)}
+.nav__cta{font-family:var(--font-body);font-weight:700;font-size:var(--t-caption);letter-spacing:.08em;text-transform:uppercase;background:var(--psa-orange);color:#fff;padding:10px 18px;border-radius:var(--r-pill)}
+.nav__cta:hover{background:var(--psa-orange-hi)}
+@media(max-width:860px){.nav__links{display:none}}
+
+/* ---------- botões ---------- */
+.btn{display:inline-flex;align-items:center;gap:10px;font-family:var(--font-body);font-weight:700;font-size:var(--t-body-sm);letter-spacing:.06em;text-transform:uppercase;padding:16px 28px;border-radius:var(--r-pill);transition:all var(--dur-base) var(--ease-stage)}
+.btn--primary{background:var(--psa-orange);color:#fff;box-shadow:var(--glow-orange)}
+.btn--primary:hover{background:var(--psa-orange-hi);transform:translateY(-2px)}
+.btn--ghost{border:1px solid var(--border-strong);color:var(--fg-1)}
+.btn--ghost:hover{background:#ffffff0f}
+.btn--dark{background:var(--psa-ink);color:#fff}
+.btn--dark:hover{background:var(--psa-blue)}
+
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;overflow:clip;padding:var(--s-10) 0 var(--s-9)}   /* clip: com hidden, focar o chat rolava o hero para o lado e cortava o título */
+.hero::before{content:"";position:absolute;inset:-30% -10% auto -10%;height:80vh;background:radial-gradient(50% 45% at 85% 6%,#f8500018,transparent 70%);pointer-events:none}
+.hero__inner{position:relative}
+.hero h1{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-display-lg);line-height:.84;letter-spacing:-.015em;margin:var(--s-5) 0 var(--s-5);max-width:16ch}
+.hero h1 em{font-style:normal;color:var(--psa-orange)}
+.hero__actions{display:flex;flex-wrap:wrap;gap:var(--s-4);margin-top:var(--s-7)}
+.hero__note{margin-top:var(--s-5);font-size:var(--t-body-sm);color:var(--fg-3)}
+.hero__track{overflow:hidden}
+.hero__rail{display:flex;width:200%;transition:transform .55s ease}
+.hero__slide{flex:0 0 50%;width:50%}
+.hero__dots{display:flex;gap:9px;margin-top:var(--s-6)}
+.hero__dot{width:34px;height:5px;border-radius:3px;background:#ffffff2b;border:0;padding:0;cursor:pointer;transition:background .2s}
+.hero__dot:hover{background:#ffffff5c}
+.hero__dot.is-active{background:var(--psa-orange)}
+@media(prefers-reduced-motion:reduce){.hero__rail{transition:none}}
+.hero__img{position:absolute;top:0;right:0;bottom:0;width:60%;z-index:0;background:url(https://psa-auto-curadoria.vercel.app/hero-curadoria-4.webp) center center/cover no-repeat;pointer-events:none}
+.hero__img::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#02060f 0%,rgba(2,6,15,.95) 17%,rgba(2,6,15,.44) 50%,rgba(2,6,15,.46) 100%),linear-gradient(180deg,rgba(2,6,15,.2),rgba(2,6,15,.1))}
+.hero__track,.hero__dots{position:relative;z-index:1}
+.hero .lead{max-width:33ch}
+@media(max-width:860px){.hero__img{display:none}.hero .lead{max-width:none}}
+.wa-float{position:fixed;right:22px;bottom:22px;z-index:9999;width:60px;height:60px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 22px #00000066}
+.wa-float:hover{transform:scale(1.06)}
+.wa-float svg{width:34px;height:34px;fill:#fff}
+@media(max-width:600px){.wa-float{right:16px;bottom:16px;width:54px;height:54px}.wa-float svg{width:30px;height:30px}}
+/* celular: o botão flutuante cobria o microfone/enviar do chat. Some enquanto o chat está na tela */
+.wa-float{transition:opacity .2s,transform .2s}
+@media(max-width:1080px){.wa-float.fora{opacity:0;transform:scale(.6);pointer-events:none}}
+
+/* ---------- stats ---------- */
+/* a faixa sangra de ponta a ponta, o conteúdo respeita a mesma coluna do resto
+   da página, sem isso a seção parece colada de outro lugar */
+.stats{border-block:1px solid var(--border-section);background:#ffffff04}
+.stats__grid{display:grid;grid-template-columns:repeat(4,1fr);width:min(1360px,94vw);margin-inline:auto}
+.stat{padding:var(--s-8) var(--s-4);text-align:center;position:relative}
+.stat+.stat::before{content:"";position:absolute;left:0;top:24%;bottom:24%;width:1px;background:var(--border-section)}
+.stat__e{display:block;font-size:var(--t-eyebrow);font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--psa-orange);margin-bottom:14px}
+.stat__k{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:clamp(25px,3.2vw,40px);line-height:.9;letter-spacing:-.01em}
+.stat__l{font-size:var(--t-body-sm);color:var(--fg-3);margin:10px auto 0;max-width:20ch}
+@media(max-width:760px){
+  .stats__grid{grid-template-columns:repeat(2,1fr)}
+  .stat{padding:var(--s-7) var(--s-4)}
+  /* em 2 colunas a divisória à esquerda só faz sentido na coluna da direita */
+  .stat+.stat::before{display:none}
+  .stat:nth-child(even)::before{display:block}
+  .stat:nth-child(n+3)::after{content:"";position:absolute;top:0;left:var(--s-4);right:var(--s-4);height:1px;background:var(--border-section)}
+}
+
+/* ---------- grid genérico ---------- */
+.sechead{display:flex;flex-direction:column;gap:var(--s-4);margin-bottom:var(--s-8);max-width:70ch}
+.sechead h2{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-display-md);line-height:.88;letter-spacing:-.01em}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-5)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--s-6)}
+@media(max-width:900px){.grid3,.grid2{grid-template-columns:1fr}}
+.card{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--s-6);background:#ffffff05}
+.sec--bone .card{border-color:var(--border-light);background:#fff}
+.card h3{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h3);margin:12px 0 8px;letter-spacing:.01em}
+.card p{color:var(--fg-2);font-size:var(--t-body-sm)}
+.sec--bone .card p{color:var(--fg-bone-2)}
+.card__num{font-family:var(--font-mono);font-size:var(--t-caption);color:var(--psa-orange);letter-spacing:.1em}
+
+/* ---------- passos (timeline) ---------- */
+.steps{display:grid;gap:1px;background:var(--border-section);border:1px solid var(--border-section);border-radius:var(--r-md);overflow:hidden}
+.step{background:var(--bg);padding:var(--s-6);display:grid;grid-template-columns:88px 1fr;gap:var(--s-5);align-items:start}
+.step__n{font-family:var(--font-display);font-weight:800;font-size:clamp(31px,4vw,52px);line-height:.8;color:var(--fg-4)}
+.step h3{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h3);margin-bottom:6px}
+.step p{color:var(--fg-2);font-size:var(--t-body-sm);max-width:70ch}
+.step--hi .step__n{color:var(--psa-orange)}
+@media(max-width:640px){.step{grid-template-columns:1fr;gap:8px}}
+
+/* ---------- mock do resultado ---------- */
+.mock{border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;background:#070b16}
+.mock__bar{display:flex;align-items:center;gap:10px;padding:12px var(--s-5);border-bottom:1px solid var(--border-subtle);font-family:var(--font-mono);font-size:var(--t-caption);color:var(--fg-3)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--fg-4)}
+.dot--on{background:var(--psa-orange)}
+.mock__body{padding:var(--s-6);display:grid;gap:var(--s-5)}
+.pick{border:1px solid var(--border-subtle);border-radius:var(--r-sm);padding:var(--s-5);display:flex;gap:var(--s-5);align-items:stretch}
+.pick__corpo{flex:1;min-width:0;display:grid;gap:12px}
+.pick__foto{flex:none;width:112px;position:relative;border-radius:12px;overflow:hidden;background:#ffffff0d;border:1px solid var(--border-subtle)}
+.pick__foto::before{content:"";display:block;padding-top:120%}
+.pick__silhueta{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--fg-4)}
+.pick__silhueta svg{width:52%;height:auto}
+.pick__redes{display:inline-flex;align-items:center;gap:7px;font-size:20px}
+.pick__rede{display:inline-flex}
+.pick__rede svg{width:.9em;height:.9em;display:block}
+@media(max-width:560px){.pick{flex-direction:column-reverse}.pick__foto{width:112px;align-self:flex-start}}
+.pick__top{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px}
+.pick__rank{font-family:var(--font-mono);font-size:var(--t-caption);color:var(--psa-orange)}
+.pick__name{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h3)}
+.pick__fit{margin-left:auto;font-family:var(--font-mono);font-size:var(--t-caption);color:var(--fg-2);border:1px solid var(--border);border-radius:var(--r-pill);padding:4px 12px}
+.pick ul{list-style:none;display:grid;gap:8px}
+.pick li{font-size:var(--t-body-sm);color:var(--fg-2);padding-left:20px;position:relative}
+.pick li::before{content:"";position:absolute;left:0;top:9px;width:8px;height:2px;background:var(--psa-orange)}
+.pick__acts{display:flex;flex-wrap:wrap;gap:10px;padding-top:4px}
+.chip{font-size:var(--t-caption);font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--border-strong);border-radius:var(--r-pill);padding:8px 14px;color:var(--fg-1)}
+.chip--solid{background:var(--psa-orange);border-color:var(--psa-orange)}
+
+/* ---------- comparativo ---------- */
+/* comparativo: dois cards lado a lado */
+.ccards{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:stretch}
+@media(max-width:680px){.ccards{grid-template-columns:1fr}}
+.ccard{background:#fff;border:1px solid var(--border-light);border-radius:16px;padding:30px 28px;position:relative;display:flex;flex-direction:column}
+.ccard--auto{background:#edf1fb;border:1.5px solid #0038b030;box-shadow:0 18px 40px #0038b016}
+.ccard__badge{position:absolute;top:-13px;left:28px;background:var(--psa-orange);color:#fff;font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;padding:6px 14px;border-radius:var(--r-pill)}
+.ccard__k{font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-bone-3)}
+.ccard--auto .ccard__k{color:var(--psa-blue)}
+.ccard__title{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:30px;line-height:.95;margin:6px 0 6px;color:var(--fg-bone-1)}
+.ccard__tag{font-size:13.5px;color:var(--fg-bone-2);min-height:40px}
+.ccard .rows{list-style:none;margin:20px 0 24px;border-top:1px solid var(--border-light);flex:1}
+.ccard--auto .rows{border-top-color:#0038b030}
+.ccard .row{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--border-light);align-items:flex-start}
+.ccard--auto .row{border-bottom-color:#0038b030}
+.ccard .row__ic{flex:none;margin-top:1px}
+.ccard .chk{width:18px;height:18px;color:var(--psa-blue)}
+.ccard .dot{width:16px;height:16px;color:var(--fg-bone-3)}
+.ccard .row__lbl{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-bone-3);margin-bottom:3px}
+.ccard .row__v{font-size:14px;color:var(--fg-bone-1);font-weight:500}
+.ccard:not(.ccard--auto) .row__v{font-weight:400;color:var(--fg-bone-2)}
+.ccard .btn{width:100%;justify-content:center}
+.ccard .btn--ghost{border-color:var(--fg-bone-1);color:var(--fg-bone-1)}
+
+/* ---------- preço ---------- */
+/* um plano só: "Prioridade" era redundante, a Auto Curadoria já É o caminho rápido */
+.price{display:grid;grid-template-columns:repeat(2,minmax(0,440px));gap:var(--s-5);justify-content:center;align-items:start}
+.plan__credito{font-size:var(--t-body-sm);font-weight:700;color:var(--psa-orange);margin-top:-6px}
+.plan__tag{display:inline-block;font-family:var(--font-body);font-size:var(--t-caption);font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 9px;border-radius:20px;background:var(--psa-orange);color:#fff;margin-left:8px;vertical-align:2px}
+@media(max-width:900px){.price{grid-template-columns:1fr}}
+.plan{border:1px solid var(--border-light);border-radius:var(--r-md);padding:var(--s-7);background:#fff;display:grid;gap:14px;align-content:start}
+.plan--hi{border-color:var(--psa-orange);box-shadow:0 8px 32px #f8500017}
+.plan__v{font-family:var(--font-display);font-weight:800;font-size:clamp(33px,5vw,58px);line-height:.9;color:var(--fg-bone-1)}
+.plan__v small{font-family:var(--font-body);font-size:var(--t-body-sm);font-weight:700;color:var(--fg-bone-3);letter-spacing:.04em}
+.plan ul{list-style:none;display:grid;gap:10px;margin-top:6px}
+.plan li{font-size:var(--t-body-sm);color:var(--fg-bone-2);padding-left:22px;position:relative}
+.plan li::before{content:"→";position:absolute;left:0;color:var(--psa-orange);font-weight:700}
+
+/* ---------- faq ---------- */
+.faq{display:grid;gap:0;border-top:1px solid var(--border-light)}
+.faq details{border-bottom:1px solid var(--border-light)}
+.faq summary{cursor:pointer;list-style:none;padding:22px 40px 22px 0;font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h3);position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:4px;top:20px;color:var(--psa-orange);font-family:var(--font-body);font-size:24px}
+.faq details[open] summary::after{content:"–"}
+.faq p{padding:0 0 22px;color:var(--fg-bone-2);font-size:var(--t-body-sm);max-width:80ch}
+
+/* ---------- cta final ---------- */
+.cta{background:var(--psa-blue);color:#fff;padding:var(--s-11) 0;text-align:center}
+.cta h2{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-display-md);line-height:.86;margin-bottom:var(--s-5)}
+.cta p{color:#ffffffcc;max-width:56ch;margin:0 auto var(--s-7)}
+
+/* ---------- footer ---------- */
+.footer{background:var(--psa-deep);border-top:1px solid var(--border-section);padding:var(--s-9) 0 var(--s-6)}
+.footer__grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:var(--s-6)}
+@media(max-width:860px){.footer__grid{grid-template-columns:1fr 1fr}}
+.footer h3,.footer h4{font-family:var(--font-body);font-weight:700;line-height:1.4;font-size:var(--t-eyebrow);letter-spacing:.18em;text-transform:uppercase;color:var(--fg-3);margin-bottom:14px}
+.footer ul{list-style:none;display:grid;gap:10px;font-size:var(--t-body-sm);color:var(--fg-2)}
+.footer a:hover{color:var(--psa-orange)}
+.footer__tag{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-h2);line-height:.9;max-width:12ch}
+.footer__base{margin-top:var(--s-8);padding-top:var(--s-5);border-top:1px solid var(--border-subtle);display:flex;flex-wrap:wrap;gap:14px;font-size:var(--t-caption);color:var(--fg-3)}
+/* links das colunas do rodapé: visíveis, mas não clicáveis por enquanto */
+.footer__grid ul a{pointer-events:none;cursor:default}
+.selo-ess{display:flex;width:fit-content;align-items:center;gap:6px 18px;flex-wrap:wrap;margin:0 0 var(--s-5)}
+.selo-ess__nome{font-family:var(--font-display);font-weight:800;text-transform:uppercase;line-height:.9;font-size:clamp(44px,7vw,96px);color:#fff;letter-spacing:-.01em;margin:0}
+.selo-ess__tag{font-family:var(--font-display);font-weight:800;text-transform:uppercase;line-height:1;font-size:clamp(44px,7vw,96px);color:#fff;background:var(--psa-orange);padding:6px 16px 4px;border-radius:10px;transform:rotate(-2deg);box-shadow:0 8px 28px rgba(248,80,0,.35)}
+.nav__prod{font-family:var(--font-body);font-weight:700;font-size:var(--t-caption);letter-spacing:.12em;text-transform:uppercase;color:var(--fg-2);border-left:1px solid #ffffff2b;padding-left:var(--s-4)}
+.nav__prod b{color:var(--psa-orange)}
+@media(max-width:860px){.nav__prod{display:none}}
+.hero__rail{width:100%}.hero__slide{flex:0 0 100%;width:100%}
+
+/* ===== LP sem login (pedido do Márcio, 04/12/2026) no mesmo desenho da Essencial (07/12/2026) ===== */
+button{font:inherit;cursor:pointer}
+.btn{border:0;cursor:pointer}
+.btn--ghost{background:transparent;border:1.5px solid #ffffff73}   /* .btn{border:0} acima apagava o contorno */
+.btn--ghost:hover{border-color:#fff;background:#ffffff14}
+.btn--ghost svg{width:18px;height:18px;flex:none}
+/* nav */
+.nav__selo{display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--fg-1);border:1px solid var(--border-strong);border-radius:var(--r-pill);padding:9px 14px;font-family:var(--font-body);font-weight:700;font-size:var(--t-caption);letter-spacing:.06em;text-transform:uppercase}
+.nav__selo:hover{background:#ffffff0f}
+.nav__entrar{font-size:var(--t-body-sm);color:var(--fg-2)}
+.nav__entrar:hover{color:var(--fg-1)}
+@media(max-width:600px){.nav__selo span{display:none}}
+
+/* hero com a conversa */
+.hero .wrap{display:flex;flex-wrap:wrap;gap:var(--s-8);align-items:flex-start}   /* texto colado no topo do chat (Renato, 07/12): centralizado, ele descia quando a conversa crescia */
+.hero-txt{flex:1 1 380px;min-width:0;max-width:560px}   /* chat maior, texto menor (time, 07/12) */
+.hero-txt .selo-ess{margin-top:var(--s-5)}
+.hero-txt .selo-ess__nome,.hero-txt .selo-ess__tag{font-size:clamp(34px,3.7vw,56px);white-space:nowrap}
+.hero-txt .selo-ess{flex-direction:column;align-items:flex-start}
+.hero-txt .lead{max-width:46ch;font-size:var(--t-body)}
+/* aviso: a conversa começa ao lado (ou embaixo, no celular), digitando ou por áudio */
+.vs{display:grid;grid-template-columns:1fr 1.35fr;gap:10px;margin:var(--s-5) 0 0;max-width:560px}
+.vs__lado{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.45}
+.vs__lado b{display:block;font-size:13px;margin-bottom:2px;letter-spacing:.01em}
+.vs__lado span{color:var(--fg-2)}
+.vs__lado--antes{border:1px solid var(--border-subtle);color:var(--fg-3)}
+.vs__lado--antes b{color:var(--fg-3)}
+.vs__lado--antes span{color:var(--fg-3);text-decoration:line-through;text-decoration-color:#ffffff40}
+.vs__lado--aqui{background:linear-gradient(135deg,#ff5a1f26,#ff5a1f0d);border:1.5px solid var(--psa-orange);box-shadow:0 0 28px #ff5a1f33}
+.vs__lado--aqui b{color:#fff;font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:19px;line-height:1.1;letter-spacing:.01em;margin-bottom:6px}   /* destaque principal do topo (time, 07/12) */
+.vs__lado--aqui span{color:var(--fg-1)}
+.vs__ic{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800}
+.vs__lado--antes .vs__ic{background:#ffffff14;color:var(--fg-3)}
+.vs__lado--aqui .vs__ic{background:var(--psa-orange);color:#fff}
+@media(max-width:600px){.vs{grid-template-columns:1fr}}
+.dica-chat{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:var(--s-5) 0 0}
+.dica-chat__t{font-weight:700;font-size:var(--t-body-sm);color:var(--fg-1);margin-right:4px}
+.dica-chat__t i{font-style:normal;color:var(--psa-orange);display:inline-block;margin-left:6px;animation:empurra 1.4s ease-in-out infinite}
+.modo{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border-strong);border-radius:var(--r-pill);padding:6px 13px;font-size:var(--t-caption);color:var(--fg-2)}
+.modo svg{width:15px;height:15px;color:var(--psa-orange)}
+@keyframes empurra{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+.so-mob{display:none}
+.hero-txt .hero__actions{margin-top:var(--s-5)}
+@media(min-width:1081px){.so-mob-btn{display:none}}   /* no computador o aviso faz o papel do botão */
+/* (Renato, 08/12/2026) no celular o chat já está logo abaixo: sem "Conversar com o Márcio" no topo, e o WhatsApp vai para baixo do chat */
+.so-mob-wa{display:none}
+@media(max-width:1080px){.hero__actions{display:none}.so-mob-wa{display:flex;width:100%;justify-content:center;margin-top:14px}}
+@media(max-width:1080px){.so-desk{display:none}.so-mob{display:inline}.dica-chat__t i{transform:rotate(90deg);animation:none}}
+@media(prefers-reduced-motion:reduce){.dica-chat__t i{animation:none}}
+.hero-txt .lead strong{color:var(--fg-1)}
+.chat-col{flex:1.6 1 560px;min-width:0;position:relative}
+/* (09/12/2026) computador: o hero usa a largura da tela, o texto fica do mesmo tamanho e o chat
+   ocupa o resto (mais retangular). Menu do topo na mesma largura, alinhado com o título.
+   No notebook o texto estreita um pouco para o chat ganhar largura. Celular não muda. */
+@media(min-width:1081px){
+  .nav{width:min(1760px,94vw)}
+  .hero .wrap{width:min(1760px,94vw);flex-wrap:nowrap}
+  .hero-txt{flex:0 0 560px;max-width:560px}
+  .chat-col{flex:1 1 0}
+}
+@media(min-width:1081px) and (max-width:1600px){
+  .hero .wrap{gap:40px}
+  .hero-txt{flex-basis:460px;max-width:460px}
+}
+.chat{position:relative;background:#070b16;border:1px solid var(--border);border-radius:var(--r-md);padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--glow-blue)}
+.chat-top{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border-subtle);padding-bottom:12px}
+.av{width:46px;height:46px;border-radius:12px;overflow:hidden;border:2px solid var(--psa-orange);flex:none;background:var(--psa-ink);display:grid;place-items:center;font-family:var(--font-display);font-weight:800;color:var(--psa-orange);font-size:20px}
+.av img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+/* avatar animado do Márcio (Higgsfield, 07/12/2026): 3 loops sem som que trocam com a conversa */
+.av{position:relative;width:108px;height:108px;border-radius:16px}
+@media(min-width:761px){
+  .chat{display:grid;grid-template-columns:minmax(190px,260px) minmax(0,1fr);grid-template-rows:1fr auto auto;column-gap:18px;row-gap:12px}
+  .chat-top{grid-column:1;grid-row:1/4;flex-direction:column;align-items:stretch;align-self:start;border-bottom:0;padding-bottom:0;gap:10px}
+  .chat-top .av{width:100%;height:auto;aspect-ratio:1;border-radius:18px}
+  .chat-top .online{order:3}
+  .chat .log{grid-column:2;grid-row:1}
+  .chat .entrada{grid-column:2;grid-row:2}
+  .chat .recomecar{grid-column:2;grid-row:3}
+  .chat .inicio{margin:0;padding:calc(var(--av-meio,130px) - 26px) 10px 0}   /* botão Iniciar na altura do meio da foto do Márcio */
+}
+.av video[data-estado="abertura"]{z-index:2}
+/* listinha do que o Márcio vai perguntar (como na Essencial): ✓ no que já foi respondido */
+.roteiro b{display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-3);margin-bottom:6px}
+.roteiro b em{font-style:normal;color:#5fd38d;letter-spacing:.04em}
+.chat-top .roteiro b{font-family:var(--font-body);font-size:10.5px;line-height:1.3;white-space:nowrap;text-transform:uppercase}   /* não herda a fonte grande do nome do Márcio */
+.roteiro b em{white-space:nowrap}
+.roteiro ol{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.roteiro li{display:flex;gap:7px;align-items:baseline;font-size:12.5px;line-height:1.3;color:var(--fg-3);transition:color .3s}
+.roteiro li::before{content:"○";flex:none;width:14px;font-size:11px;color:var(--fg-4)}
+.roteiro li.agora{color:var(--fg-1);font-weight:700}
+.roteiro li.agora::before{content:"◐";color:var(--psa-orange)}
+.roteiro li.feito{color:var(--fg-2)}
+.roteiro li.feito::before{content:"✓";color:#5fd38d;font-weight:800}   /* ok = verde */
+.roteiro__seta{display:none}
+@media(min-width:761px){
+  .roteiro ol{grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:3px 10px}   /* lê de cima para baixo, na ordem das perguntas */
+  .roteiro{order:4;margin-top:2px;padding-top:10px;scrollbar-width:thin;border-top:1px solid var(--border-subtle);min-height:0;overflow-y:auto}
+  .roteiro b em{display:none}
+  .chat-top{max-height:100%;overflow:hidden}
+}
+/* celular: barra fina embaixo da foto (contador + pergunta atual); toque abre a lista inteira */
+@media(max-width:760px){
+  .chat-top{flex-wrap:wrap}
+  .roteiro{flex-basis:100%;border:1px solid var(--border-subtle);border-radius:12px;padding:8px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .roteiro b{margin:0}
+  .roteiro__seta{display:inline;margin-left:auto;font-size:12px;color:var(--fg-3);transition:transform .2s}
+  .roteiro.aberto .roteiro__seta{transform:rotate(180deg)}
+  .roteiro ol{margin-top:6px}
+  .roteiro:not(.aberto) li:not(.agora){display:none}
+  .roteiro:not(.aberto) ol:not(:has(.agora)){display:none}
+  .roteiro.aberto ol{grid-template-columns:1fr 1fr 1fr;grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:4px 10px}
+  .roteiro li{font-size:12px}
+}
+.av__som{position:absolute;z-index:3;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;border:0;background:#02060fcc;color:#fff;display:none;place-items:center;cursor:pointer;padding:0}
+.av__som svg{width:16px;height:16px}
+.av.abrindo .av__som,.av.falou .av__som{display:grid}
+/* começo: botão Iniciar curadoria (o clique libera o som do vídeo do Márcio) */
+.inicio{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:26px 10px}
+.inicio p{margin:0;color:var(--fg-2);font-size:var(--t-body);max-width:380px;line-height:1.5}
+.inicio .btn{font-size:17px;padding:16px 30px;display:inline-flex;align-items:center;gap:10px}
+.inicio small{color:var(--fg-3);font-size:var(--t-caption)}
+.av video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+.av video.on{opacity:1}
+
+.chat-top .quem-chat{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.chat-top b{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h3);letter-spacing:.01em}
+.chat-top small{font-size:var(--t-caption);color:var(--fg-3);line-height:1.4}
+.online{font-family:var(--font-mono);font-size:var(--t-caption);color:#5fd38d;display:flex;align-items:center;gap:6px}
+.online::before{content:"";width:8px;height:8px;border-radius:50%;background:#5fd38d}
+.log{overflow-x:hidden;display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:120px;overflow-y:auto;padding-right:4px;scroll-behavior:smooth}
+.chat{height:min(600px,80vh)}
+@media(min-width:761px){.chat{height:min(660px,86vh)}}   /* espaço para a listinha embaixo da foto */   /* caixa do chat com altura FIXA: opções longas encolhem as mensagens por dentro, a página não pula */   /* altura FIXA: pergunta grande seguida de pequena fazia a página pular (time, 07/12) */
+.log::-webkit-scrollbar{width:6px}.log::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px}
+.chip--mais{border-style:dashed !important;opacity:.85}
+.aceite.falta{outline:2px solid #F26A21;outline-offset:4px;border-radius:8px}
+.b{max-width:86%;padding:11px 14px;font-size:var(--t-body-sm);line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
+.b-m{align-self:flex-start;background:#ffffff0d;border:1px solid var(--border-subtle);border-radius:4px 14px 14px 14px;color:var(--fg-1)}
+.b-u{align-self:flex-end;background:var(--psa-orange);color:#fff;border-radius:14px 4px 14px 14px;font-weight:700}
+.digitando{align-self:flex-start;background:#ffffff0d;border-radius:4px 14px 14px 14px;padding:12px 16px;display:flex;gap:5px}
+.digitando i{width:7px;height:7px;border-radius:50%;background:var(--fg-3);animation:pulo 1s infinite}
+.digitando i:nth-child(2){animation-delay:.15s}.digitando i:nth-child(3){animation-delay:.3s}
+@keyframes pulo{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.entrada{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}
+.entrada .chips{max-height:168px;overflow-y:auto;padding-right:4px}   /* listas longas (25 temas) rolam dentro, sem esticar o chat */
+.entrada .chip{background:transparent;cursor:pointer;text-align:left;font-family:var(--font-body);text-transform:none;letter-spacing:0;font-weight:500;font-size:13px;padding:8px 13px}
+.entrada .chip:hover{border-color:var(--psa-orange);color:#fff}
+.entrada .chip.on{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff}
+.relato-dica{flex-basis:100%;order:-1;border:1px solid #ff5a1f55;background:linear-gradient(135deg,#ff5a1f14,#ff5a1f05);border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.45;color:var(--fg-2)}
+.relato-dica strong{color:var(--fg-1);font-size:12px}
+.relato-dica__sub{font-size:11.5px;color:var(--fg-3)}
+.relato-dica__itens{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.relato-dica__itens span{font-size:11.5px;border:1px solid var(--border);border-radius:999px;padding:2px 9px;color:var(--fg-3);transition:all .25s}
+.relato-dica__itens span::before{content:"○ "}
+.relato-dica__itens span.ok{color:#5fd38d;border-color:#5fd38d66;background:#5fd38d14}
+.relato-dica__itens span.ok::before{content:"✓ "}
+.relato-dica__nivel{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11.5px;color:var(--fg-3)}
+.relato-dica__barra{flex:1;height:4px;border-radius:2px;background:#ffffff1a;overflow:hidden}
+.relato-dica__barra i{display:block;height:100%;width:0;background:var(--psa-orange);transition:width .3s,background .3s}
+.entrada textarea.campo--principal{min-height:76px}
+.previa{align-self:stretch;border:1px solid #ff5a1f66;background:linear-gradient(135deg,#ff5a1f14,#ff5a1f05);border-radius:16px;padding:14px}
+.previa__t{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:15px;letter-spacing:.02em;margin-bottom:10px}
+.previa__nomes{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}
+.previa__n{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12.5px;font-weight:700;line-height:1.25}
+.previa__n img,.previa__n span.ini{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:50% 25%;border:2px solid var(--psa-orange);background:#ffffff10;display:grid;place-items:center;font-size:20px;color:var(--psa-orange)}
+.previa__cad{margin-top:12px;font-size:12.5px;color:var(--fg-2);line-height:1.45}
+.previa__cad b{color:var(--fg-1)}
+.previa--load .previa__barra{height:5px;border-radius:3px;background:#ffffff1a;overflow:hidden;margin-top:10px}
+.previa--load .previa__barra i{display:block;height:100%;width:3%;background:var(--psa-orange);transition:width 1s linear}
+.previa--load p{font-size:12.5px;color:var(--fg-2);margin:0;line-height:1.45}
+/* (Márcio, 10/12/2026) a espera conta o que está acontecendo: etapas que vão sendo concluídas */
+.etapas{list-style:none;margin:2px 0 10px;padding:0;display:flex;flex-direction:column;gap:5px}
+.etapas li{font-size:13px;line-height:1.35;color:var(--fg-3);display:flex;gap:8px;align-items:baseline;transition:color .4s}
+.etapas li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;transform:translateY(-1px)}
+.etapas li.feito{color:var(--fg-2)}
+.etapas li.feito::before{content:"✓";border:0;width:auto;height:auto;color:var(--ok,#16a34a);font-weight:700;font-size:12px;transform:none}
+.etapas li.agora{color:var(--fg-1);font-weight:700}
+.etapas li.agora::before{background:var(--psa-orange);border-color:var(--psa-orange);animation:etapa-pulso 1.2s ease-in-out infinite}
+@keyframes etapa-pulso{50%{opacity:.35}}
+.campo{flex:1;min-width:0;background:var(--bg);color:var(--fg-1);border:1px solid var(--border);border-radius:22px;padding:12px 16px;font:14px var(--font-body);resize:none;color-scheme:dark}
+.campo:focus{outline:none;border-color:var(--psa-orange)}
+select.campo{flex:0 1 130px;cursor:pointer}
+.enviar{width:46px;height:46px;flex:none;background:var(--psa-orange);border:0;border-radius:50%;display:grid;place-items:center;box-shadow:var(--glow-orange)}
+.enviar:hover{background:var(--psa-orange-hi)}
+.enviar:disabled{opacity:.5;cursor:default}
+/* resposta por áudio (pedido do Márcio, 07/12/2026) */
+.mic{width:46px;height:46px;flex:none;background:transparent;border:2px solid var(--psa-orange);border-radius:50%;display:grid;place-items:center;color:#fff}
+.mic:hover{background:#f850001f}
+.mic svg{width:20px;height:20px}
+.gravando{flex-basis:100%;display:flex;align-items:center;gap:12px;background:#d930251a;border:1px solid #d93025;border-radius:22px;padding:8px 8px 8px 16px}
+.gravando .ponto{width:10px;height:10px;border-radius:50%;background:#ff4d40;animation:pisca 1s infinite;flex:none}
+@keyframes pisca{0%,100%{opacity:1}50%{opacity:.25}}
+.gravando .tempo{font-family:var(--font-mono);font-size:13px;color:#fff;flex:none}
+.gravando .nivel{display:inline-flex;align-items:center;gap:3px;height:22px;flex:1}
+.gravando .nivel i{display:block;width:4px;height:4px;border-radius:2px;background:#fff;transition:height .08s linear}
+.gravando .cancelar{background:none;border:0;color:var(--fg-2);text-decoration:underline;font-size:13px}
+.gravando .parar{background:var(--psa-orange);color:#fff;border:0;border-radius:var(--r-pill);padding:9px 16px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.ouvindo{flex-basis:100%;font-size:13px;color:var(--fg-2);padding:10px 4px}
+.dica{font-size:var(--t-caption);color:var(--fg-3);flex-basis:100%}
+.erro{font-size:13px;color:#ff8a66;flex-basis:100%}
+.recomecar{align-self:center;background:none;border:0;color:var(--fg-3);font-size:var(--t-caption);text-decoration:underline}
+
+/* "seus 5 nomes" + cadastro dentro da conversa */
+.prontos{background:var(--bg-bone);color:var(--fg-bone-1);border-radius:var(--r-md);padding:14px 16px;display:flex;flex-direction:column;gap:8px;align-self:stretch}
+.prontos b{font-family:var(--font-display);font-weight:800;font-size:22px;letter-spacing:.01em}
+.prontos .bolas{display:flex;gap:6px}
+.prontos .bolas i{width:34px;height:34px;border-radius:50%;background:#e2e0d8;filter:blur(.4px)}
+.prontos .bolas i:nth-child(even){background:#d3d0c6}
+.prontos small{font-size:var(--t-caption);color:var(--fg-bone-2)}
+.cad{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-self:stretch;background:#ffffff05;border:1px solid var(--border);border-radius:var(--r-md);padding:14px}
+.cad label{display:flex;flex-direction:column;gap:5px;font-size:var(--t-caption);color:var(--fg-2);font-weight:700;min-width:0}
+.cad .full{grid-column:1/-1}
+.cad input{width:100%;min-width:0;background:var(--bg);color:var(--fg-1);border:1px solid var(--border);border-radius:var(--r-sm);padding:11px 12px;font:14px var(--font-body)}
+.cad input:focus{outline:none;border-color:var(--psa-orange)}
+.cad .obs{font-size:11.5px;font-weight:400;color:var(--fg-3)}
+.cad .obs.pessoal{color:var(--psa-orange-hi)}
+.cad .acoes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.cad .acoes a{font-size:var(--t-caption);color:var(--fg-2);text-decoration:underline}
+@media (max-width:520px){.cad{grid-template-columns:1fr}}
+.stats__grid--5{grid-template-columns:repeat(5,1fr)}
+@media(max-width:760px){.stats__grid--5{grid-template-columns:repeat(2,1fr)}.stats__grid--5 .stat:last-child{grid-column:1/-1}.stats__grid--5 .stat:last-child::before{display:none}}
+
+/* quem faz */
+.quem .wrap{display:flex;flex-wrap:wrap;gap:var(--s-8);align-items:center}
+.foto{flex:0 1 360px;width:360px;max-width:100%;aspect-ratio:4/5;border-radius:var(--r-md);border:1px solid var(--border);overflow:hidden;background:var(--psa-ink);display:grid;place-items:center;font-family:var(--font-display);font-weight:800;font-size:96px;color:var(--psa-orange)}
+.foto img{width:100%;height:100%;object-fit:cover;object-position:50% 35%}
+.quem-txt{flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:var(--s-4)}
+.quem-txt h2{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-display-md);line-height:.88;letter-spacing:-.01em}
+.tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+
+/* contratação protegida */
+.sec--laranja{background:var(--psa-orange);color:#fff;border-top:0}
+.sec--laranja .eyebrow{color:#fff}
+.sec--laranja .lead{color:#ffffffe0}
+.prot{display:flex;flex-wrap:wrap;gap:var(--s-7);align-items:center}
+.prot .txt{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:var(--s-4)}
+.prot h2{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--t-display-md);line-height:.88}
+.prot .grade{flex:1 1 420px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.prot .grade div{background:var(--psa-deep);color:#fff;border-radius:var(--r-md);padding:18px;display:flex;flex-direction:column;gap:6px}
+.prot .grade b{font-family:var(--font-display-wide);font-weight:800;text-transform:uppercase;font-size:var(--t-h2);color:var(--psa-orange-hi)}
+.prot .grade span{font-size:var(--t-body-sm);color:var(--fg-2)}
+.card__k{font-family:var(--font-mono);font-size:var(--t-caption);letter-spacing:.1em;text-transform:uppercase;color:var(--psa-orange)}
+.card__k--v{color:#5fd38d}
+.card--hi{border-color:var(--psa-orange);box-shadow:0 8px 32px #f8500017}
+
+/* pop-up de Contratação Protegida */
+.modal{position:fixed;inset:0;background:#02060fcc;display:none;align-items:center;justify-content:center;padding:20px;z-index:10000}
+.modal.on{display:flex}
+.modal-box{width:600px;max-width:100%;max-height:calc(100vh - 40px);overflow:auto;background:#070b16;border:1px solid var(--border);border-top:4px solid var(--psa-orange);border-radius:var(--r-md);padding:30px 32px;display:flex;flex-direction:column;gap:16px;box-shadow:0 20px 60px #00000080}
+.modal-box .ttl{display:flex;align-items:center;gap:10px;font-size:var(--t-eyebrow);font-weight:700;letter-spacing:.18em;color:var(--psa-orange)}
+.modal-box h2{font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:clamp(28px,4vw,40px);line-height:.9}
+.modal-box p{font-size:var(--t-body-sm);color:var(--fg-2)}
+.aceite{display:flex;gap:12px;align-items:flex-start;background:#ffffff05;border:1px solid var(--border);border-radius:var(--r-sm);padding:14px 16px}
+.aceite input{width:20px;height:20px;margin-top:1px;accent-color:var(--psa-orange);flex:none}
+.aceite label{font-size:var(--t-body-sm);color:var(--fg-1)}
+.modal-box .btn{justify-content:center}
+.modal-box .btn:disabled{opacity:.5;cursor:default;transform:none}
+.modal-box .rod{font-size:var(--t-caption);color:var(--fg-3);text-align:center}
+.modal-box .rod a{text-decoration:underline}
+.fechar{align-self:flex-end;background:none;border:0;color:var(--fg-3);font-size:22px;line-height:1;margin:-12px -12px 0 0}
+
+/* ── computador (Manu, 08/12/2026): conversa à esquerda e "Seu briefing" ao lado, se preenchendo ao vivo.
+   Começa com a capa (Márcio grande, pergunta grande); na primeira resposta vira conversa. Celular não muda. ── */
+.brief{display:none}
+@media(min-width:761px){
+  .chat{grid-template-columns:minmax(0,2.2fr) minmax(200px,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:0;row-gap:12px;padding:0;overflow:hidden}
+  .chat-top{grid-column:1;grid-row:1;flex-direction:row;align-items:center;gap:10px;border-bottom:1px solid var(--border-subtle);padding:14px 22px 12px;max-height:none;overflow:visible}
+  .chat-top .av{width:52px;height:52px;aspect-ratio:auto;border-radius:50%}
+  .chat-top .quem-chat b{font-size:15px}
+  .chat-top .online{order:0;margin-left:auto}
+  .chat-top .roteiro{display:none}
+  .chat .log{grid-column:1;grid-row:2;padding:0 22px}
+  .chat .entrada{grid-column:1;grid-row:3;padding:0 22px}
+  .chat .recomecar{grid-column:1;grid-row:4;margin-bottom:12px}
+  .chat:not(.capa) .av__som{width:20px;height:20px;right:auto;left:50%;transform:translateX(-50%);bottom:2px}
+  .chat:not(.capa) .av__som svg{width:11px;height:11px}
+  .log .b-m{font-family:"Source Serif 4",Georgia,serif;font-size:16px;line-height:1.55;background:none;border:0;border-radius:0;padding:3px 0 3px 42px;position:relative;max-width:94%}
+  .log .b-m::before{content:"";position:absolute;left:0;top:1px;width:30px;height:30px;border-radius:50%;border:2px solid var(--psa-orange);box-sizing:border-box;background:#02060f url(/marcio-avatar.jpg) 50% 30%/cover}
+  .log .b-u{background:#1c2029;color:var(--fg-1);font-weight:500;border-radius:14px}
+  .log .digitando{margin-left:42px}
+  /* capa */
+  .chat.capa{grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,1fr);row-gap:16px}
+  .chat.capa .chat-top{grid-row:2;flex-direction:column;justify-content:center;text-align:center;border-bottom:0;padding:0 22px;gap:8px}
+  .chat.capa .chat-top .av{width:128px;height:128px;border-width:3px}
+  .chat.capa .chat-top .quem-chat{align-items:center;flex:none}
+  .chat.capa .chat-top .online{margin:0}
+  .chat.capa .log{grid-row:3;min-height:0;flex:none;overflow:visible}
+  .chat.capa .log .b-m{align-self:center;text-align:center;font-size:25px;line-height:1.3;padding:0;max-width:100%}
+  .chat.capa .log .b-m::before{display:none}
+  .chat.capa .entrada{grid-row:4;width:100%;max-width:520px;justify-self:center}
+  .chat.capa .recomecar{grid-row:5;align-self:end}
+  .chat.capa .inicio{padding:4px 10px 0;margin:0}
+  /* painel do briefing */
+  .brief{display:flex;flex-direction:column;gap:6px;grid-column:2;grid-row:1/-1;background:#0b0f1c;border-left:1px solid var(--border-subtle);padding:18px 14px;overflow-y:auto;min-height:0;scrollbar-width:thin}
+  .brief__h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .brief__t{font-family:var(--font-display-wide);font-weight:800;font-size:12px;letter-spacing:.06em;color:#ff8a5c;text-transform:uppercase}
+  .brief__n{font-size:11.5px;color:var(--fg-3)}
+  .brief__n.ok{color:#5fd38d}
+  .brief__bar{height:5px;background:#ffffff14;border-radius:4px;overflow:hidden;margin-bottom:2px}
+  .brief__bar i{display:block;height:100%;background:var(--psa-orange);border-radius:4px;transition:width .4s}
+  .brief__dica{font-size:12px;color:var(--fg-3);margin:0 0 2px;line-height:1.45}
+  .fld{display:flex;flex-direction:column;gap:0;padding:5px 10px;border:1px solid var(--border-subtle);border-radius:10px;background:#ffffff05;transition:border-color .3s}
+  .fld .k{font-size:10.5px;color:var(--fg-3);text-transform:uppercase;letter-spacing:.06em}
+  .fld .v{font-size:13px;color:var(--fg-1);display:flex;justify-content:space-between;align-items:flex-start;gap:6px;line-height:1.35}
+  .fld .v>span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;word-break:break-word}
+  .fld .v.vazio{color:var(--fg-4)}
+  .fld .v i{font-style:normal;color:#5fd38d;flex:none;font-weight:800}
+  .fld.agora{border-color:var(--psa-orange)}
+  .fld.agora .v{color:#ff8a5c}
+  .fld.edita{cursor:pointer}
+  .fld.edita:hover,.fld.edita:focus-visible{border-color:#ffffff45;outline:0}
+  .fld input{width:100%;background:transparent;border:0;border-bottom:1px solid var(--psa-orange);color:var(--fg-1);font:13px var(--font-body);padding:2px 0;outline:0}
+  .brief__pe{margin-top:auto;padding-top:6px;font-size:11.5px;color:var(--fg-3);line-height:1.4}
+  .brief__pe.ok{border:1px solid var(--border-subtle);border-radius:10px;padding:9px;text-align:center}
+}
+/* ── celular (Renato, 08/12/2026): Márcio com cara de WhatsApp (artefato "Novo Layout: Fluxo no Celular").
+   Cabeçalho com foto redonda e "online / digitando…", selo Hoje, balões com horário, campo redondo e
+   microfone laranja (vira seta de enviar quando a pessoa digita). Computador não muda. ── */
+.b .t{display:none}
+.so-cel{display:none}
+@media(max-width:760px){
+  .chat{padding:0;gap:0;background:#0F1218;border:8px solid #1E2129;border-radius:32px;overflow:hidden;height:min(680px,84svh)}
+  .chat-top{flex-wrap:nowrap;background:#171A22;border-bottom:1px solid #232733;padding:12px 14px;gap:10px}
+  .chat-top .av{width:40px;height:40px;border-radius:50%;border-width:2px;overflow:visible}
+  .chat-top .av img,.chat-top .av video{border-radius:50%}
+  .chat-top .av__som{width:20px;height:20px;right:-6px;bottom:-6px;border:1px solid #232733}
+  .chat-top .av__som svg{width:11px;height:11px}
+  .chat-top .quem-chat{gap:1px}
+  .chat-top .quem-chat b{font-family:var(--font-body);text-transform:none;font-size:15px;font-weight:700;letter-spacing:0}
+  .chat-top .quem-chat small{display:none}
+  .so-cel{display:inline}
+  .chat-top{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:1px;align-items:end}
+  .chat-top .av{grid-row:1/3}
+  .chat-top .online{font-family:var(--font-body);font-size:12px;color:#7FD98C;margin:0;grid-column:2;align-self:start}
+  .chat-top .online::before{display:none}
+  .roteiro{display:none}
+  .log{padding:14px 12px;gap:8px;min-height:0}
+  .log::before{content:"Hoje";align-self:center;font-size:11px;color:#8E909A;background:#171A22;padding:4px 10px;border-radius:8px}
+  .b{max-width:84%;padding:9px 12px;font-size:14px;line-height:1.45}
+  .b-m{background:#1C2029;border:0;border-radius:4px 14px 14px 14px;color:#ECEDF0}
+  .b-u{background:#F26A21;color:#160B04;border-radius:14px 4px 14px 14px;font-weight:500}
+  .b .t{display:block;text-align:right;font-size:10px;opacity:.7;margin-top:3px;white-space:nowrap}
+  .digitando{background:#1C2029}
+  .entrada{background:#171A22;border-top:1px solid #232733;padding:10px 12px;align-items:center}
+  .entrada .chip{border:1px solid #F26A21;color:#FFB48A;border-radius:999px;padding:7px 11px;font-size:13px}
+  .entrada .chip.on{color:#0B0D12;background:#F26A21}
+  .campo{background:#0F1218;border-color:#2A2E3A;border-radius:22px;padding:10px 14px;font-size:15px}
+  .mic{width:42px;height:42px;background:#F26A21;border:0;color:#0B0D12}
+  .enviar{width:42px;height:42px;box-shadow:none}
+  .entrada:has(.mic):has(.campo:placeholder-shown) .enviar{display:none}
+  .entrada:has(.campo:not(:placeholder-shown)) .mic{display:none}
+  .recomecar{padding:6px 0 8px;background:#171A22;width:100%}
+  .previa,.prontos,.cad{margin:0}
+  /* cartão "Anotei aqui" (Renato, 08/12/2026): o resumo do evento dentro da conversa, toque para ajustar */
+  .anotei{display:flex;flex-direction:column;gap:2px;width:90%;max-width:90%;box-sizing:border-box;white-space:normal}
+  .anotei__t{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#F26A21;font-weight:700;margin-bottom:4px}
+  .anotei .fld{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:13.5px;line-height:1.35;border:0;background:none}
+  .anotei .fld .k{flex:none;width:84px;white-space:nowrap;font-size:10.5px;color:#8E909A;text-transform:uppercase;letter-spacing:.04em}
+  .anotei .fld .v{flex:1;min-width:0;color:#ECEDF0;word-break:break-word}
+  .anotei .fld.edita .v{text-decoration:underline dotted #ffffff55;text-underline-offset:3px;cursor:pointer}
+  .anotei .fld input{width:100%;background:transparent;border:0;border-bottom:1px solid #F26A21;color:#ECEDF0;font:14px var(--font-body);padding:2px 0;outline:0}
+  .anotei__pe{font-size:11.5px;color:#8E909A;margin-top:6px}
+}
+.anotei{display:none}
+@media(max-width:760px){.anotei{display:flex}}
+/* (QA Manu 15, 10/12/2026) celular: a conversa logo abaixo do título, sem rolar. O texto, os 3 passos e o cartão
+   dos 5 nomes descem para depois da conversa (o hero-txt "some" e os filhos dele entram na mesma coluna) */
+@media(max-width:760px){
+  .hero,html.claro .hero{padding-top:28px}
+  .hero .wrap{flex-direction:column;gap:0}
+  .hero-txt{display:contents}
+  .hero-txt>*{order:7}
+  .hero-txt>.eyebrow{order:1;align-self:flex-start}
+  .hero-txt>h1,.hero-txt>h1.selo-ess{order:2;margin:14px 0 18px}
+  .hero .chat-col{order:3;width:100%}
+  .hero-txt>.lead{order:4;margin-top:28px}
+  .hero-txt>.cl-passos{order:5;margin-top:18px}
+  .hero-txt>.cl-nomes{order:6;margin-top:18px}
+  .hero-txt>.dica-chat{display:none}
+}
+/* (QA Manu 13, 10/12/2026) computador também com horário e ✓✓ nos balões e o selo "Hoje"; o "Anotei aqui"
+   continua só no celular porque no computador o mesmo resumo fica no painel ao lado, clicável */
+@media(min-width:761px){
+  .b .t{display:block;text-align:right;font-size:10.5px;opacity:.6;margin-top:4px;white-space:nowrap;font-family:var(--font-body)}
+  .log::before{content:"Hoje";align-self:center;font-size:11px;color:var(--fg-3);padding:3px 10px;border-radius:8px;background:#ffffff0d}
+  html.claro .log::before{background:#0e11160a}
+  .chat.capa .log::before,.chat.chat--mesa .log::before{display:none}
+}
+/* (Renato, 08/12/2026) no computador a LP fica como o navegador em 90%: tudo 10% menor, cabe mais na tela.
+   As alturas em vh são divididas por .9 para ocupar a mesma fração da janela de antes. */
+@media(min-width:1100px){
+  html{zoom:.9}
+  .chat{height:min(660px,calc(86vh / .9))}
+  .hero::before{height:calc(80vh / .9)}
+  .modal-box{max-height:calc(100vh / .9 - 40px)}
+}
+/* Mesa dentro da LP: some a conversa, fica o Márcio no topo e a Mesa embaixo */
+.chat.chat--mesa{display:block!important;height:auto!important;padding:0!important;overflow:hidden}
+.chat.chat--mesa>:not(.chat-top):not(.mesa-lp){display:none!important}
+.chat.chat--mesa .chat-top{padding:14px 18px 12px;border-bottom:1px solid var(--border-subtle);display:flex;flex-direction:row;align-items:center;gap:10px}
+.chat.chat--mesa .chat-top .av{width:52px;height:52px;border-radius:50%}
+.chat.chat--mesa .chat-top .roteiro{display:none}
+.mesa-lp{padding:14px 14px 16px}
+.mesa-lp__fala{font-family:"Source Serif 4",Georgia,serif;font-size:16px;line-height:1.5;margin:0 4px 12px;color:var(--fg-1)}
+/* (Renato, 08/12/2026) a fala da Mesa mostra o Márcio indo para a direita (Manter) e para a esquerda (Trocar) */
+.mesa-lp__topo{display:flex;align-items:center;gap:14px;margin:0 4px 12px}
+.mesa-lp__topo .mesa-lp__fala{margin:0;flex:1}
+.mesa-lp__demo{flex:none;width:84px;height:86px;display:flex;align-items:center;justify-content:center}
+.mesa-lp__card{width:58px;height:72px;border-radius:10px;background:#0d1424 url(/marcio-avatar.jpg) 50% 22%/cover no-repeat;border:1px solid var(--border-strong);position:relative;overflow:hidden;transition:transform .55s ease;box-shadow:0 6px 16px -8px #0e111680}
+.mesa-lp__selo{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);font-family:var(--font-display);font-weight:800;font-size:9px;text-transform:uppercase;letter-spacing:.04em;padding:2px 5px;border-radius:5px;border:1.5px solid;opacity:0;white-space:nowrap;transition:opacity .3s ease}
+.mesa-lp__selo--m{color:#eafff1;background:#16a34a;border-color:#22c55e}
+.mesa-lp__selo--t{color:#fff;background:#dc2626;border-color:#ef4444}
+@media(max-width:760px){.mesa-lp__topo{margin:0 8px 10px;gap:10px}.mesa-lp__demo{width:66px;height:74px}.mesa-lp__card{width:48px;height:60px}.mesa-lp__topo .mesa-lp__fala{font-size:15px}}
+.mesa-lp__frame{display:block;width:100%;height:760px;border:0;border-radius:16px;background:#02060f}
+@media(max-width:760px){.chat.chat--mesa .chat-top{display:flex}.mesa-lp{padding:10px 4px 8px}.mesa-lp__fala{margin:0 8px 10px}.mesa-lp__frame{border-radius:14px}}
+/* ════════ VARIANTE CLARA (Renato, 08/12/2026: "tela inicial mais legal, olhar de UX e inovação, tudo menos escuro pra testar")
+   Liga com ?v=claro (fica na aba pelo sessionStorage; ?v=escuro volta). A conversa é a mesma; só muda a pele e o topo. ════════ */
+html:not(.claro) .cl-only{display:none !important}
+html.claro{
+  --bg:#fbfaf7;--fg-1:#0e1116;--fg-2:#3a3e46;--fg-3:#6b6e76;--fg-4:#0e111647;
+  --border:#0e111621;--border-strong:#0e111652;--border-subtle:#0e111612;--border-section:#e7e3da;
+  --glow-blue:0 30px 80px -30px #0e111640;--glow-orange:0 10px 30px -8px #f8500080;
+  --ok:#14864a;--laranja-txt:#c2410c;
+}
+html.claro body{background:var(--bg);color:var(--fg-1)}
+/* faixas que continuam escuras/coloridas: devolve as cores de texto claras só dentro delas */
+html.claro .footer,html.claro .cta,html.claro .sec--laranja,html.claro .prot .grade div{
+  --fg-1:#fff;--fg-2:#ffffffb8;--fg-3:#ffffff7a;--fg-4:#ffffff3d;--border:#ffffff2e;--border-strong:#ffffff6b;--border-subtle:#ffffff14;--border-section:#1e2028}
+html.claro .sec--laranja .btn--ghost,html.claro .cta .btn--ghost{border-color:#ffffffb0;color:#fff}
+html.claro .header{background:#fbfaf7d9;border-bottom-color:#0e111612}
+html.claro .nav__logo img{filter:brightness(0)}
+html.claro .nav__selo:hover{background:#0e11160a}
+html.claro .btn--ghost{border-color:#0e111640;color:var(--fg-1)}
+html.claro .btn--ghost:hover{border-color:var(--fg-1);background:#0e11160a}
+html.claro .stats{background:#fff}
+html.claro .card{background:#fff;box-shadow:0 1px 0 #0e11160a}
+html.claro .mock{background:#fff}
+html.claro .modal{background:#0e111680}
+html.claro .modal-box{background:#fff;box-shadow:0 40px 90px -30px #0e111680}
+html.claro .card__k--v,html.claro .brief__n.ok,html.claro .fld .v i,html.claro .roteiro b em,html.claro .online{color:var(--ok)}
+html.claro .online::before{background:var(--ok)}
+html.claro .relato-dica__itens span.ok{color:var(--ok);border-color:#14864a55;background:#14864a12}
+html.claro .relato-dica__barra,html.claro .previa--load .previa__barra{background:#0e111612}
+html.claro .previa__n img,html.claro .previa__n span.ini{background:#fff}
+html.claro .erro{color:#c0261b}
+html.claro .gravando .tempo{color:var(--fg-1)}
+html.claro .gravando .nivel i{background:var(--fg-1)}
+html.claro .av__som{background:#fffffff0;color:var(--fg-1);box-shadow:0 2px 8px #0e111633}
+
+/* ---- topo ---- */
+html.claro .hero{padding-top:var(--s-9)}
+html.claro .hero::before{inset:0;height:auto;background:
+  radial-gradient(38% 50% at 88% 8%,#f8500022,transparent 70%),
+  radial-gradient(30% 40% at 8% 95%,#0038b014,transparent 70%)}
+html.claro .hero::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#0e111614 1px,transparent 1.2px);background-size:22px 22px;
+  -webkit-mask-image:linear-gradient(180deg,#000,transparent 75%);mask-image:linear-gradient(180deg,#000,transparent 75%)}
+html.claro .hero .wrap{position:relative;z-index:1}
+html.claro .hero-txt .eyebrow{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #0e111617;border-radius:999px;padding:7px 14px 7px 11px;
+  color:var(--fg-1);letter-spacing:.12em;box-shadow:0 6px 18px -10px #0e111640}
+html.claro .hero-txt .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 #22c55e80;animation:cl-pulso 2s infinite}
+@keyframes cl-pulso{0%{box-shadow:0 0 0 0 #22c55e80}70%{box-shadow:0 0 0 8px #22c55e00}100%{box-shadow:0 0 0 0 #22c55e00}}
+html.claro .selo-ess__nome{color:var(--fg-1)}
+html.claro .selo-ess__tag{box-shadow:0 14px 30px -12px #f85000a0}
+html.claro .hero-txt .lead{color:var(--fg-2)}
+html.claro .vs{display:none}
+
+/* prova social em linha */
+.cl-prova{display:flex;flex-wrap:wrap;gap:6px 14px;margin:var(--s-5) 0 0;font-size:13px;color:var(--fg-3)}
+.cl-prova span{display:inline-flex;align-items:center;gap:6px}
+.cl-prova b{color:var(--fg-1);font-size:14px}
+.cl-prova span+span::before{content:"";width:4px;height:4px;border-radius:50%;background:#0e111633;margin-right:8px}
+
+/* 3 passos: deixa claro o que vem, quanto tempo leva e o que a pessoa ganha */
+html.claro .cl-passos{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:var(--s-6) 0 0;padding:0;list-style:none;max-width:560px;position:relative}
+.cl-passos li{position:relative;padding:0 10px 0 0}
+.cl-passos li::after{content:"";position:absolute;top:17px;left:40px;right:6px;height:2px;background:repeating-linear-gradient(90deg,#0e111626 0 6px,transparent 6px 11px)}
+.cl-passos li:last-child::after{display:none}
+.cl-passos i{font-style:normal;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#fff;border:1px solid #0e11161f;
+  font-family:var(--font-display-wide);font-weight:800;font-size:15px;color:var(--fg-1);box-shadow:0 6px 16px -8px #0e111640;position:relative;z-index:1}
+.cl-passos li:last-child i{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff;box-shadow:0 10px 24px -8px #f85000b0}
+.cl-passos b{display:block;margin-top:10px;font-size:14px;line-height:1.2;color:var(--fg-1)}
+.cl-passos span{display:block;font-size:12.5px;line-height:1.4;color:var(--fg-3);margin-top:3px;padding-right:8px}
+
+/* os 5 nomes trancados: a curiosidade puxa para a conversa */
+html.claro .cl-nomes{display:flex;align-items:center;gap:14px;margin:var(--s-6) 0 0;max-width:560px;background:#fff;border:1px solid #0e111614;border-radius:18px;padding:12px 16px;
+  box-shadow:0 18px 40px -26px #0e111666}
+.cl-nomes__fotos{display:flex;flex:none}
+.cl-nomes__fotos span{width:38px;height:38px;border-radius:50%;border:2.5px solid #fff;margin-left:-10px;display:grid;place-items:center;font-size:13px;
+  background:linear-gradient(135deg,#ece8e0,#d9d4ca);color:#0e111680;position:relative;overflow:hidden}
+.cl-nomes__fotos span:first-child{margin-left:0}
+.cl-nomes__fotos span::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffffb0 50%,transparent 70%);transform:translateX(-100%);animation:cl-brilho 2.8s infinite}
+.cl-nomes__fotos span:nth-child(2)::after{animation-delay:.15s}.cl-nomes__fotos span:nth-child(3)::after{animation-delay:.3s}
+.cl-nomes__fotos span:nth-child(4)::after{animation-delay:.45s}.cl-nomes__fotos span:nth-child(5)::after{animation-delay:.6s}
+@keyframes cl-brilho{0%{transform:translateX(-100%)}55%,100%{transform:translateX(100%)}}
+.cl-nomes__t{font-size:13px;line-height:1.4;color:var(--fg-2)}
+.cl-nomes__t b{display:block;color:var(--fg-1);font-size:14px}
+@media(prefers-reduced-motion:reduce){.cl-nomes__fotos span::after,html.claro .hero-txt .eyebrow::before{animation:none}}
+@media(max-width:600px){html.claro .hero-txt .eyebrow{letter-spacing:.06em;font-size:10px}html.claro .hero-txt .selo-ess__nome,html.claro .hero-txt .selo-ess__tag{font-size:clamp(28px,8.6vw,34px)}.cl-nomes__fotos span{width:32px;height:32px}}
+
+html.claro .dica-chat__t{color:var(--fg-1)}
+html.claro .modo{background:#fff;border-color:#0e111621;color:var(--fg-2)}
+
+/* ---- a conversa ---- */
+html.claro .chat{background:#fff;border:1px solid #0e111614;border-radius:22px;
+  box-shadow:0 1px 0 #0e11160a,0 40px 90px -40px #0e111659,0 30px 80px -50px #f8500066}
+html.claro .chat::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(140deg,#f8500080,transparent 30%,transparent 70%,#0038b040);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+html.claro .b-m,html.claro .digitando{background:#f4f2ee;border-color:transparent}
+html.claro .b-u{color:#fff}
+html.claro .entrada .chip{background:#fff;border-color:#0e111629;color:var(--fg-1)}
+html.claro .entrada .chip:hover{border-color:var(--psa-orange);color:var(--fg-1);background:#fff7f2}
+html.claro .entrada .chip.on{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff}
+html.claro .campo{background:#fbfaf7;color-scheme:light}
+html.claro .mic{color:var(--psa-orange)}
+html.claro .mic:hover{background:#f8500014}
+html.claro .relato-dica,html.claro .previa{background:linear-gradient(135deg,#f8500012,#f8500004)}
+html.claro .prontos{background:#f4f2ee}
+@media(min-width:761px){
+  html.claro .log .b-m{background:none}
+  html.claro .log .b-u{background:#f1efea;color:var(--fg-1)}
+  html.claro .log .b-m::before{background-color:#fff}
+  html.claro .brief{background:#faf8f4;border-left-color:#0e111612}
+  html.claro .brief__t,html.claro .fld.agora .v{color:var(--laranja-txt)}
+  html.claro .brief__bar{background:#0e111612}
+  html.claro .fld{background:#fff}
+  html.claro .fld.edita:hover,html.claro .fld.edita:focus-visible{border-color:#0e111645}
+}
+/* celular: o mesmo "WhatsApp", em claro */
+@media(max-width:760px){
+  html.claro .chat{background:#efeae2;border:8px solid #fff;border-radius:32px;box-shadow:0 30px 70px -30px #0e111680}
+  html.claro .chat::before{display:none}
+  html.claro .chat-top{background:#fff;border-bottom-color:#0e111614}
+  html.claro .chat-top .av__som{border-color:#fff}
+  html.claro .chat-top .online{color:var(--ok)}
+  html.claro .log::before{color:#54565c;background:#fffffff0}
+  html.claro .b-m,html.claro .digitando{background:#fff;color:var(--fg-1);box-shadow:0 1px 1px #0e111614}
+  html.claro .b-u{background:#ffe2cf;color:#2a1405;box-shadow:0 1px 1px #0e111614}
+  html.claro .entrada{background:#fff;border-top-color:#0e111614}
+  html.claro .entrada .chip{border-color:#F26A21;color:#b33f0b;background:#fff}
+  html.claro .entrada .chip.on{color:#fff;background:#F26A21}
+  html.claro .campo{background:#f4f2ee;border-color:#0e11161f}
+  html.claro .mic{color:#fff}
+  html.claro .recomecar{background:#fff}
+  html.claro .anotei .fld .k,html.claro .anotei__pe{color:var(--fg-3)}
+  html.claro .anotei .fld .v,html.claro .anotei .fld input{color:var(--fg-1)}
+  html.claro .anotei .fld.edita .v{text-decoration-color:#0e111655}
+  html.claro .cl-passos{grid-template-columns:1fr;gap:12px}
+  html.claro .cl-passos li{display:grid;grid-template-columns:36px 1fr;column-gap:12px;align-items:center}
+  html.claro .cl-passos li::after{display:none}
+  html.claro .cl-passos b{margin:0}
+  html.claro .cl-passos span{grid-column:2;margin:0}
+  html.claro .cl-passos i{grid-row:1/3}
+}
+/* (QA 3, baixos, 08/12/2026) contraste AA no tema claro: laranja em texto pequeno vira #c2410c (5,2:1);
+   botão e selo laranja com texto branco usam #d14500 (4,6:1). Nas faixas escuras do tema claro fica o laranja da marca. */
+html.claro{--laranja-peq:#c2410c;--laranja-btn:#d14500}
+html.claro .footer,html.claro .cta,html.claro .prot .grade div{--laranja-peq:var(--psa-orange)}
+html.claro .eyebrow,html.claro .stat__e,html.claro .card__num,html.claro .pick__rank,html.claro .plan__credito,
+html.claro .card__k,html.claro .modal-box .ttl,html.claro .nav__prod b,html.claro .step--hi .step__n{color:var(--laranja-peq)}
+html.claro .sec--laranja .eyebrow{color:#fff}
+html.claro .btn--primary,html.claro .ccard__badge{background:var(--laranja-btn)}
+html.claro .btn--primary:hover{background:#b83d00}
+html.claro .step__n{color:#0e11168a}
+html.claro .step--hi .step__n{color:var(--laranja-peq)}
+
+/* (Renato, 11/12/2026) escolha Grátis ou Essencial na capa */
+.inicio__ops{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.inicio__op{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:210px}
+.inicio__op small{display:block;margin-top:6px}
+.inicio .btn--ess{background:transparent;border:1.5px solid var(--psa-orange);color:var(--psa-orange);box-shadow:none}
+.inicio .btn--ess:hover{background:#f8500012}
+/* (Renato, 11/12/2026) modo embutido: só o chat */
+html.embed,html.embed body{background:transparent!important}
+html.embed .header,html.embed .footer,html.embed .wa-float,html.embed main>section:not(#conversa),html.embed .hero-txt,html.embed .so-mob-wa,html.embed .hero::before,html.embed .hero::after{display:none!important}
+html.embed .hero{padding:12px 0 18px!important;overflow:visible}
+html.embed .hero .wrap{display:block;max-width:none;width:auto!important;padding:0 12px}
+html.embed .chat-col{width:100%}
+html.embed .chat{height:min(640px,96vh)}
+</style>
+<script>
+/* (Renato, 08/12/2026) a clara é o padrão; ?v=escuro volta para a escura (vale para a aba toda), ?v=claro desfaz */
+(function () { try {
+  var v = new URLSearchParams(location.search).get('v');
+  if (v === 'claro' || v === 'escuro') sessionStorage.setItem('lp_v', v);
+  if (sessionStorage.getItem('lp_v') !== 'escuro') document.documentElement.classList.add('claro');
+  /* (Renato, 11/12/2026) ?embed=1: só o chat, para a /auto-curadoria embutir num iframe */
+  if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('embed');
+} catch (e) {} })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header class="header">
+  <div class="nav">
+    <a class="nav__logo" href="https://profissionaissa.com.br/"><img src="/logo-psa.png" alt="PSA Palestras" width="80" height="32"></a>
+    <span class="nav__prod">Auto Curadoria <b>Completa</b></span>
+    <nav class="nav__links">
+      <a href="#como">Como funciona?</a>
+      <a href="#exclusivo">Só na Completa</a>
+      <a href="#planos">Planos</a>
+      <a href="#comparativo">Comparativo</a>
+      <a href="#duvidas">Dúvidas</a>
+    </nav>
+    <button type="button" class="nav__selo" data-abre-selo aria-label="Contratação Protegida">
+      <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#f85000" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#f85000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Contratação Protegida</span></button>
+    <a class="nav__entrar" href="/ferramenta">Entrar</a>
+  </div>
+</header>
+<main>
+
+<section class="hero" id="conversa">
+  <div class="wrap">
+    <div class="hero-txt">
+      <span class="eyebrow">Assinatura · curadorias ilimitadas</span>
+      <h1 class="selo-ess"><span class="selo-ess__nome">Conte o seu evento.</span><span class="selo-ess__tag">Saia com 5 nomes.</span></h1>
+      <p class="lead">A SuperInteligência de curadoria da PSA aprendeu com os 15 anos de escolhas do Márcio Spagnolo, nosso supercurador. Você conta o evento e recebe os palestrantes que combinam com o seu evento e com o seu orçamento, com o porquê de cada indicação, tudo de forma automática e inteligente. <strong>Na assinatura, você monta quantas curadorias quiser e ainda tem o Oráculo PSA e as Palestras gratuitas.</strong></p>
+      <ol class="cl-only cl-passos" aria-label="Como funciona">
+        <li><i>1</i><b>Conte o evento</b><span>digitando ou por áudio, sem formulário</span></li>
+        <li><i>2</i><b>Confira o resumo</b><span>o Márcio mostra o que entendeu antes de montar</span></li>
+        <li><i>3</i><b>Receba 5 nomes</b><span>com o porquê de cada um, em minutos</span></li>
+      </ol>
+      <div class="cl-only cl-nomes" aria-hidden="true">
+        <div class="cl-nomes__fotos"><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span></div>
+        <div class="cl-nomes__t"><b>Seus 5 nomes aparecem na conversa</b>Escolhidos para o seu público e para o seu orçamento.</div>
+      </div>
+      <div class="vs" role="group" aria-label="Como funciona aqui">
+        <div class="vs__lado vs__lado--antes"><span class="vs__ic" aria-hidden="true">✕</span><div><b>Do jeito tradicional</b><span>Reunião de briefing, dias esperando a proposta e mais conversa antes de ver um nome.</span></div></div>
+        <div class="vs__lado vs__lado--aqui"><span class="vs__ic" aria-hidden="true">✓</span><div><b>Aqui, sem reunião.</b><span>Numa conversa de poucos minutos com a SuperInteligência, os nomes aparecem na sua tela e você já pode iniciar a contratação.</span></div></div>
+      </div>
+      <div class="dica-chat">
+        <span class="dica-chat__t"><span class="so-desk">Comece a conversa ao lado</span><span class="so-mob">Comece a conversa aqui embaixo</span><i aria-hidden="true">→</i></span>
+        <span class="modo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Digitando</span>
+        <span class="modo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>Por áudio</span>
+      </div>
+      <div class="hero__actions">
+        <a class="btn btn--primary so-mob-btn" href="#conversa" data-foca-chat>Conversar com o Márcio →</a>
+        <a class="btn btn--primary" href="#planos">Ver planos →</a>
+        <a class="btn btn--ghost" href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="#25d366"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.2c0-.1-.2-.2-.5-.3z"/></svg>Prefiro falar com a equipe</a>
+      </div>
+    </div>
+
+    <div class="chat-col">
+      <div class="chat">
+        <div class="chat-top">
+          <div class="av"><img src="/marcio-avatar.jpg" alt="" onerror="this.src='/marcio.jpg'"><video data-estado="esperando" loop muted playsinline preload="none"><source data-src="/marcio-esperando.mp4" type="video/mp4"></video><video data-estado="pensando" loop muted playsinline preload="none"><source data-src="/marcio-pensando.mp4" type="video/mp4"></video><video data-estado="falando" loop muted playsinline preload="none"><source data-src="/marcio-falando.mp4" type="video/mp4"></video><video data-estado="abertura" playsinline preload="none"><source data-src="/marcio-abertura-v2.mp4" type="video/mp4"></video><button type="button" class="av__som" aria-label="Tirar o som"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg></button></div>
+          <div class="quem-chat"><b>Márcio<span class="so-cel"> · PSA</span></b><small>SuperInteligência treinada na curadoria do Márcio · responde texto e áudio</small></div>
+          <span class="online">online</span>
+          <div class="roteiro" id="roteiroBox" role="button" tabindex="0" aria-expanded="false" aria-label="O que o Márcio vai perguntar"><b>O que vou te perguntar <em id="roteiroConta"></em><span class="roteiro__seta" aria-hidden="true">▾</span></b><ol id="roteiro"></ol></div>
+        </div>
+        <div class="log" id="log"></div>
+        <div class="entrada" id="entrada"></div>
+        <aside class="brief" id="brief" aria-label="Seu briefing" aria-live="polite"></aside>
+      </div>
+      <a class="btn btn--ghost so-mob-wa" href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="#25d366"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.2c0-.1-.2-.2-.5-.3z"/></svg>Prefiro falar com a equipe</a>
+    </div>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="stats__grid stats__grid--5">
+    <div class="stat"><span class="stat__e">De mercado</span><div class="stat__k">15 anos</div><div class="stat__l">de curadoria alimentando a SuperInteligência</div></div>
+    <div class="stat"><span class="stat__e">Palestrantes</span><div class="stat__k">10 mil+</div><div class="stat__l">no banco de dados</div></div>
+    <div class="stat"><span class="stat__e">Empresas</span><div class="stat__k">12 mil+</div><div class="stat__l">clientes atendidos</div></div>
+    <div class="stat"><span class="stat__e">Na assinatura</span><div class="stat__k">Ilimitadas</div><div class="stat__l">curadorias, com o porquê de cada nome</div></div>
+    <div class="stat"><span class="stat__e">Agenda em até</span><div class="stat__k">24 horas</div><div class="stat__l">disponibilidade e investimento</div></div>
+  </div>
+</section>
+
+<section class="sec quem">
+  <div class="wrap">
+    <div class="foto"><img src="/marcio.jpg" alt="Márcio Spagnolo, supercurador e CEO da PSA" onerror="this.parentNode.textContent='MS'"></div>
+    <div class="quem-txt">
+      <span class="eyebrow">Quem faz a sua curadoria</span>
+      <h2>Márcio Spagnolo,<br>o supercurador da PSA.</h2>
+      <p class="lead">Há 15 anos o Márcio escolhe palestrantes para empresas e conhece o palco por dentro: quem entrega, para qual público e em qual momento. Agora esse olhar está numa SuperInteligência, treinada com o jeito dele de fazer curadoria e com o histórico real de contratações da PSA.</p>
+      <div class="tags"><span class="chip">15 anos de palestras e curadorias</span><span class="chip">CEO da PSA</span><span class="chip">SuperInteligência disponível 24h</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="como">
+  <div class="wrap">
+    <div class="sechead"><span class="eyebrow">Como funciona</span><h2>Do briefing ao palco,<br>numa conversa só.</h2></div>
+    <div class="steps">
+      <div class="step step--hi"><div class="step__n">01</div><div><h3>Conte o evento</h3><p>O Márcio pergunta só o que muda a indicação: o que o evento precisa provocar, tema e público.</p></div></div>
+      <div class="step"><div class="step__n">02</div><div><h3>Receba seus 5 nomes</h3><p>Em poucos minutos, cada um com a defesa da indicação. Não gostou de algum? Troque.</p></div></div>
+      <div class="step"><div class="step__n">03</div><div><h3>A PSA consulta a agenda</h3><p>Falamos com os palestrantes e, em até 24h, você recebe disponibilidade e investimento total no WhatsApp.</p></div></div>
+      <div class="step"><div class="step__n">04</div><div><h3>Contrate com segurança</h3><p>Contrato, agenda e logística com a PSA, do "quero contratar" até o dia do evento.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="exclusivo">
+  <div class="wrap">
+    <div class="sechead"><span class="eyebrow">Só na Completa</span><h2>Mais do que uma curadoria.</h2><p class="lead">A assinatura junta a curadoria do Márcio a duas ferramentas que só quem assina tem.</p></div>
+    <div class="grid3">
+      <div class="card card--hi"><span class="card__k">Sem limite</span><h3>Curadorias ilimitadas</h3><p>Monte uma curadoria para cada evento, cada área ou cada cliente, quantas vezes precisar.</p></div>
+      <div class="card"><span class="card__k">Oráculo PSA</span><h3>Consulte qualquer palestrante</h3><p>Veja a faixa de valor e onde ele já palestrou antes de pedir orçamento.</p></div>
+      <div class="card"><span class="card__k">Palestras gratuitas</span><h3>Publique a sua demanda</h3><p>Receba candidaturas de palestrantes que topam palestrar sem custo.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec--laranja">
+  <div class="wrap prot">
+    <div class="txt">
+      <span class="eyebrow">Contratação Protegida PSA</span>
+      <h2>Você escolhe.<br>A PSA cuida do resto.</h2>
+      <p class="lead">Todo palestrante da sua curadoria é contratado pela PSA. Assim você tem contrato, agenda e logística garantidos, e um valor total claro, sem negociação por fora.</p>
+    </div>
+    <div class="grade">
+      <div><b>ILIMITADAS</b><span>Curadorias e consultas de agenda, sem custo por pedido</span></div>
+      <div><b>VALOR FECHADO</b><span>Um investimento total por palestrante, sem surpresa</span></div>
+      <div><b>CONTRATO</b><span>Com o palestrante e com a sua empresa, assinado online</span></div>
+      <div><b>LOGÍSTICA</b><span>No presencial, a PSA organiza a viagem do palestrante se você quiser</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="logistica">
+  <div class="wrap">
+    <div class="sechead"><span class="eyebrow">Logística</span><h2>E a viagem do palestrante?</h2><p class="lead">Depende do formato. E você fica sabendo antes de decidir: a resposta de agenda já diz se a viagem está inclusa no valor ou é à parte.</p></div>
+    <div class="grid3">
+      <div class="card"><span class="card__k card__k--v">Evento online</span><h3>Sem logística</h3><p>Você paga só o investimento do palestrante. A PSA cuida do link, do teste técnico e do horário com ele.</p></div>
+      <div class="card card--hi"><span class="card__k">Presencial · opção 1</span><h3>A PSA organiza</h3><p>Compramos aéreo, hotel e transfer do palestrante e alinhamos horários com ele. Você recebe o valor da viagem junto com a proposta.</p></div>
+      <div class="card"><span class="card__k">Presencial · opção 2</span><h3>Sua empresa organiza</h3><p>Vocês compram direto, e a PSA passa ao palestrante e a vocês os horários, o local e o que ele precisa.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec--bone" id="comparativo">
+  <div class="wrap">
+    <div class="sechead"><span class="eyebrow">Comparativo</span><h2>Você conduz ou a PSA conduz?</h2><p class="lead">As duas entregam curadoria PSA. Muda o tempo e o quanto você quer participar.</p></div>
+    <div class="ccards">
+      <div class="ccard ccard--auto">
+        <span class="ccard__badge">Mais rápido · assinatura</span>
+        <span class="ccard__k">Você conduz</span>
+        <div class="ccard__title">Auto Curadoria Completa</div>
+        <p class="ccard__tag">Conversas com o Márcio, versão SuperInteligência, e os nomes em poucos minutos, quantas vezes precisar.</p>
+        <ul class="rows"><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Início</span><span class="row__v">Agora, numa conversa</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Indicações</span><span class="row__v">5 nomes em poucos minutos</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Agenda</span><span class="row__v">Em até 24h</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Ideal para</span><span class="row__v">Quem contrata palestra com frequência</span></span></li></ul>
+        <a class="btn btn--primary" href="#planos">Ver planos →</a>
+      </div>
+      <div class="ccard">
+        <span class="ccard__k">A PSA conduz</span>
+        <div class="ccard__title">Curadoria com o time</div>
+        <p class="ccard__tag">Ponta a ponta, com um consultor da PSA.</p>
+        <ul class="rows"><li class="row"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Início</span><span class="row__v">Após contato com o time</span></span></li><li class="row"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Briefing</span><span class="row__v">Reunião com especialista</span></span></li><li class="row"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Indicações</span><span class="row__v">Apresentadas pelo consultor</span></span></li><li class="row"><span class="row__ic"><svg class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/></svg></span><span><span class="row__lbl">Ideal para</span><span class="row__v">Eventos com vários palestrantes</span></span></li></ul>
+        <a class="btn btn--ghost" href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener">Falar com a equipe</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="planos">
+  <div class="wrap">
+    <div class="sechead"><span class="eyebrow">Investimento</span><h2>Curadorias ilimitadas,<br>numa assinatura só.</h2><p class="lead">O cachê do palestrante não está incluso: ele vem à parte, na proposta de cada indicação.</p></div>
+    <div class="ccards">
+      <div class="ccard">
+        <span class="ccard__k">Mensal · sem fidelidade</span>
+        <div class="ccard__title">R$ 1.150<small style="font-size:.5em;font-weight:400"> /mês</small></div>
+        <p class="ccard__tag">Cobrança mensal, cancele quando quiser.</p>
+        <ul class="rows"><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Curadorias</span><span class="row__v">Até 50 por mês</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Oráculo PSA</span><span class="row__v">Incluso</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Palestras gratuitas</span><span class="row__v">Incluso</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Agenda e orçamento</span><span class="row__v">Conduzidos pelo time PSA</span></span></li></ul>
+        <a class="btn btn--ghost" href="https://checkout.profissionaissa.com.br/curadoria/checkout/4fbc7e0d-c39c-4241-9334-ef62c2326b55">Assinar o mensal →</a>
+      </div>
+      <div class="ccard ccard--auto">
+        <span class="ccard__badge">Melhor valor</span>
+        <span class="ccard__k">Anual</span>
+        <div class="ccard__title">R$ 996<small style="font-size:.5em;font-weight:400"> /mês</small></div>
+        <p class="ccard__tag">R$ 11.952 por ano, cobrança recorrente.</p>
+        <ul class="rows"><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Curadorias</span><span class="row__v">Ilimitadas</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Oráculo PSA</span><span class="row__v">Incluso</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Palestras gratuitas</span><span class="row__v">Incluso</span></span></li><li class="row"><span class="row__ic"><svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span><span class="row__lbl">Agenda e orçamento</span><span class="row__v">Conduzidos pelo time PSA</span></span></li></ul>
+        <a class="btn btn--primary" href="https://checkout.profissionaissa.com.br/curadoria/checkout/4fbc7e0d-c39c-4241-9334-ef62c2326b55">Assinar o anual →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec--bone" id="duvidas">
+  <div class="wrap">
+    <div class="sechead"><span class="eyebrow">Dúvidas</span><h2>Antes de começar</h2></div>
+    <div class="faq">
+      <details><summary>Como funciona a assinatura?</summary><p>São dois planos: mensal (R$ 1.150/mês, sem fidelidade, até 50 curadorias por mês) ou anual (R$ 996/mês, R$ 11.952/ano, curadorias ilimitadas). Os dois incluem o Oráculo PSA e as Palestras gratuitas.</p></details>
+      <details><summary>O cachê do palestrante está incluso?</summary><p>Não. A assinatura cobre as curadorias e as ferramentas. Se contratar, você paga o investimento total do palestrante, que vem na proposta de cada indicação. No presencial, a viagem dele é à parte quando não está inclusa, e a PSA pode organizar.</p></details>
+      <details><summary>Quem é o Márcio?</summary><p>O Márcio Spagnolo é o supercurador da PSA: há 15 anos escolhe palestrantes para empresas. Aqui você conversa com a versão SuperInteligência dele, treinada no jeito dele de fazer curadoria.</p></details>
+      <details><summary>Posso falar direto com o palestrante?</summary><p>A contratação dos nomes da curadoria é sempre pela PSA. É o que garante contrato, agenda, logística e o valor fechado.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap">
+    <span class="eyebrow" style="color:var(--psa-yellow)">Assine agora</span>
+    <h2>O seu próximo palco<br>começa numa conversa.</h2>
+    <p>Curadorias ilimitadas com o Márcio, mais o Oráculo PSA e as Palestras gratuitas, numa assinatura só.</p>
+    <a class="btn btn--primary" href="#planos">Ver planos →</a>
+    <p style="margin-top:var(--s-5);font-size:var(--t-caption);color:#ffffff99">Prefere falar com uma pessoa? <a href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener" style="text-decoration:underline">Fale com nossa equipe</a>.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__grid">
+      <div>
+        <p class="footer__tag">Aprender é o maior show da Terra.</p>
+      </div>
+      <div>
+        <h3>Para empresas</h3>
+        <ul>
+          <li><span>Buscar palestrante</span></li>
+          <li><span>Curadoria de palestrantes</span></li>
+          <li><a href="/auto-curadoria">Auto Curadoria</a></li>
+          <li><span>Temas de palestras</span></li>
+          <li><span>Tendências</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Para palestrantes</h3>
+        <ul>
+          <li><span>Imersões</span></li>
+          <li><span>Mentorias</span></li>
+          <li><span>Plataforma do palestrante</span></li>
+          <li><a href="https://thebestspeaker.com.br">The Best Speaker</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>PSA</h3>
+        <ul>
+          <li><span>Sobre</span></li>
+          <li><span>Contato</span></li>
+          <li><span>Trabalhe conosco</span></li>
+          <li><a href="https://www.instagram.com/psa.talk/">Instagram</a></li>
+          <li><a href="https://br.linkedin.com/company/profissionais-sa">LinkedIn</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__base">
+      <span>© PSA Palestras</span>
+      <a href="https://psapublicfiles.blob.core.windows.net/psapublicfilescontainer/termos-de-uso/Pol%C3%ADtica%20de%20Privacidade%20e%20Termos%20de%20Uso%20de%20Dados-%20PSA.pdf" target="_blank" rel="noopener">Privacidade</a>
+      <a href="https://psapublicfiles.blob.core.windows.net/psapublicfilescontainer/termos-de-uso/Pol%C3%ADtica%20de%20Privacidade%20e%20Termos%20de%20Uso%20de%20Dados-%20PSA.pdf" target="_blank" rel="noopener">Termos</a>
+    </div>
+  </div>
+</footer>
+
+<a class="wa-float" href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M.057 24l1.687-6.163a11.867 11.867 0 01-1.587-5.945C.16 5.335 5.495 0 12.05 0a11.817 11.817 0 018.413 3.488 11.824 11.824 0 013.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 01-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884a9.86 9.86 0 001.51 5.26l-.999 3.648 3.978-1.044zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+</a>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mdTitulo">
+  <div class="modal-box">
+    <button type="button" class="fechar" id="mdFechar" aria-label="Fechar">×</button>
+    <div class="ttl"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#f85000" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#f85000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>CONTRATAÇÃO PROTEGIDA PSA</div>
+    <h2 id="mdTitulo">Antes de ver seus palestrantes</h2>
+    <p>Esta curadoria é um serviço da PSA: 15 anos de experiência e o olhar do Márcio Spagnolo para conectar a sua empresa aos palestrantes certos.</p>
+    <p>Por isso, qualquer palestrante desta curadoria que venha a ser contratado por você ou por sua empresa deve seguir o rito de contratação por intermédio da PSA. Para a sua segurança, cuidamos do contrato, da agenda e da logística, com um investimento total claro para o palestrante escolhido.</p>
+    <p>Ao confirmar, a PSA avisa cada palestrante desta curadoria de que o nome dele foi apresentado à sua empresa.</p>
+    <div id="mdAceite">
+      <div class="aceite"><input type="checkbox" id="ckAceite"><label for="ckAceite">Li e confirmo que a contratação dos palestrantes desta curadoria será feita pela PSA, conforme os <a href="https://psapublicfiles.blob.core.windows.net/psapublicfilescontainer/termos-de-uso/Pol%C3%ADtica%20de%20Privacidade%20e%20Termos%20de%20Uso%20de%20Dados-%20PSA.pdf" target="_blank" rel="noopener" id="mdTermos">termos de uso</a>.</label></div>
+    </div>
+    <button type="button" class="btn btn--primary" id="btnAceite">Confirmar e ver minha curadoria</button>
+    <span class="erro" id="eAceite"></span>
+    <span class="rod">Dúvidas? <a href="https://psa-auto-curadoria.vercel.app/api/whats" target="_blank" rel="noopener">Falar com a equipe</a></span>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ── rastro (gerado de gratis.html; esta é a LP da Completa) ──
+  var q = new URLSearchParams(location.search), utm = {};
+  q.forEach(function (v, k) { if (k.indexOf('utm_') === 0) utm[k] = v; });
+  utm.v = document.documentElement.classList.contains('claro') ? 'claro' : 'escuro';   // qual versão a pessoa viu
+  var vid = ''; try { vid = localStorage.getItem('ac_vid') || ''; } catch (e) {}
+  if (!/^[a-z0-9]{8,40}$/i.test(vid)) vid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try { localStorage.setItem('ac_vid', vid); sessionStorage.setItem('ac_lp', 'gratis'); } catch (e) {}
+  function ev(tipo, d) {
+    try {
+      var c = JSON.stringify({ acao: 'evento', vid: vid, tipo: tipo, utm: utm, ref: document.referrer || '', lp: 'gratis', d: d || '' });
+      if (!(navigator.sendBeacon && navigator.sendBeacon('/api/rastro', new Blob([c], { type: 'application/json' }))))
+        fetch('/api/rastro', { method: 'POST', headers: { 'content-type': 'application/json' }, body: c, keepalive: true });
+    } catch (e) {}
+  }
+  // ── estado da conversa (fica salvo no navegador: a pessoa volta e segue de onde parou) ──
+  var CHAVE = 'ac_lp_conversa', CHAVE_BRIEF = 'ac_lp_briefing';
+  var ORC = 'De R$5.001,00 até R$10.000,00';   // só enquanto a pessoa não disse o valor (o servidor refaz a faixa pelo tetoCache)
+  // (08/12/2026) primeira rodada enxuta: sem empresa (vem do CNPJ), formato, data, local, horário, duração e ingresso
+  var PULAR = ['orcamento', 'empresaPalestra', 'documento', 'empresa', 'formato', 'data', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso'];
+  var st = null;
+  try { st = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) {}
+  if (!st || !Array.isArray(st.hist) || !Array.isArray(st.telas) || (Date.now() - (st.em || 0)) > 7 * 864e5) st = null;
+  if (!st) st = novoEstado();
+  function novoEstado() { return { hist: [], slots: { orcamento: ORC }, campo: '', widget: null, completo: false, telas: [], em: Date.now(), produto: '' }; }
+  // (Renato, 11/12/2026) Grátis = base inteira; Essencial = mesmo primeiro acesso, só palestrantes até R$ 10 mil
+  var TETO_ESS = 10000;
+  function ehEss() { return st.produto === 'essencial'; }
+  function salvar() { st.em = Date.now(); try { localStorage.setItem(CHAVE, JSON.stringify(st)); } catch (e) {} }
+
+  var $ = function (s) { return document.querySelector(s); };
+  var log = $('#log'), entrada = $('#entrada');
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+  function rolar() { log.scrollTop = log.scrollHeight; presoNoFim = true; }
+  // a pergunta nunca fica escondida: quando a área de opções cresce (lista longa) a conversa
+  // encolhe; se a pessoa estava no fim, continua no fim (time, 07/12)
+  var presoNoFim = true;
+  // só a rolagem da PESSOA solta o fim (a rolagem suave do próprio chat disparava 'scroll' no meio do caminho)
+  function noFim() { return log.scrollHeight - log.scrollTop - log.clientHeight < 40; }
+  log.addEventListener('scroll', function () { if (noFim()) presoNoFim = true; });
+  ['wheel', 'touchmove', 'keydown'].forEach(function (e) { log.addEventListener(e, function () { setTimeout(function () { presoNoFim = noFim(); }, 120); }, { passive: true }); });
+  if ('ResizeObserver' in window) new ResizeObserver(function () { if (presoNoFim) log.scrollTo({ top: log.scrollHeight, behavior: 'instant' }); }).observe(log);
+  // se a entrada ficou fora da tela (o conteúdo mudou de tamanho), traz de volta sem pular o chat inteiro
+  function manterNaTela() {
+    var r = entrada.getBoundingClientRect(), topo = 80;
+    if (r.bottom > innerHeight - 8) window.scrollBy({ top: r.bottom - innerHeight + 20, behavior: 'smooth' });
+    else if (r.top < topo) window.scrollBy({ top: r.top - topo - 20, behavior: 'smooth' });
+  }
+  function bolha(quem, txt, guardar, hora) {
+    var d = document.createElement('div');
+    d.className = 'b ' + (quem === 'u' ? 'b-u' : 'b-m');
+    d.textContent = txt;
+    var h = hora || new Date().toTimeString().slice(0, 5);   // hora '' = balão antigo, sem horário guardado
+    if (hora !== '') { var t = document.createElement('span'); t.className = 't'; t.textContent = h + (quem === 'u' ? ' ✓✓' : ''); d.appendChild(t); }
+    log.appendChild(d); rolar();
+    if (guardar !== false) { st.telas.push({ q: quem, t: txt, h: h }); salvar(); }
+  }
+  // avatar: esperando (padrão) / pensando (aguardando a IA) / falando (logo depois da resposta)
+  // (sem trava de "reduzir movimento": no Windows ela vem ligada com as animações do sistema desligadas
+  //  e o Márcio ficava parado; os loops são sutis)
+  var avBox = document.querySelector('.av'), avTodos = Array.prototype.slice.call(document.querySelectorAll('.av video'));
+  var avVids = avTodos.filter(function (v) { return v.getAttribute('data-estado') !== 'abertura'; });
+  var avAbre = document.querySelector('.av video[data-estado="abertura"]'), avSom = document.querySelector('.av__som');
+  var avTimer = 0, avPronto = false, avAbrindo = false;
+  function carregarAvatar() {
+    if (avPronto) return;
+    avPronto = true;
+    avTodos.forEach(function (v) { var sEl = v.querySelector('source'); if (!sEl.src) { sEl.src = sEl.getAttribute('data-src'); v.load(); } });
+    if (!avAbrindo) estadoAv('esperando');
+  }
+  // vídeo de abertura com a voz do Márcio, no lugar do avatar (o clique em Iniciar libera o som)
+  function tocarAbertura() {
+    carregarAvatar();
+    avAbrindo = true; avBox.classList.add('abrindo', 'falou');
+    avVids.forEach(function (v) { v.classList.remove('on'); v.pause(); });
+    avAbre.classList.add('on'); avAbre.muted = mudo;
+    try { avAbre.currentTime = 0; } catch (x) {}
+    avAbre.preservesPitch = true; avAbre.playbackRate = VELOCIDADE;
+    var pr = avAbre.play();
+    if (pr && pr.catch) pr.catch(function () { avAbre.muted = true; avAbre.play().catch(fimAbertura); });
+    somIcone();
+    ev('lp_video_abertura');
+  }
+  function fimAbertura() {
+    if (!avAbrindo) return;
+    avAbrindo = false; avBox.classList.remove('abrindo');
+    avAbre.classList.remove('on'); avAbre.pause();
+    estadoAv(log.querySelector('.digitando') ? 'pensando' : 'esperando');
+    if (falaPendente) { var fp = falaPendente; falaPendente = ''; setTimeout(function () { falar(fp, 0); }, 400); }
+  }
+  var mudo = false, falaAudio = null, ultimaFala = '', falaPendente = '';
+  var VELOCIDADE = 1.1;   // Márcio achou a fala lenta (07/12): 1.1x, mantendo o tom da voz
+  function somIcone() {
+    avSom.setAttribute('aria-label', mudo ? 'Ligar o som' : 'Tirar o som');
+    avSom.style.opacity = mudo ? '.55' : '1';
+  }
+  // falas pré-gravadas do Márcio (voz do Higgsfield, 07/12/2026): uma por pergunta da conversa.
+  // A IA escreve cada frase de um jeito; o áudio é a pergunta-base daquele campo.
+  var FALAS = { relato: 1, empresa: 1, sentimento: 1, macroTema: 1, microTema: 1, publicoAlvo: 1, formato: 1, data: 1,
+    localEvento: 1, estado: 1, cidade: 1, horario: 1, duracao: 1, vendaIngresso: 1, palestranteDesejado: 1, telefone: 1, documento: 1, 'erro-documento': 1,
+    nome: 1, email: 1, 'erro-telefone': 1, fim: 1, acesso: 1, montando: 1 };
+  var FALA_IGUAL = { 'erro-email': 'email' };   // sem gravação própria: usa a pergunta do campo
+  function falar(id, msgLen) {
+    var dur = Math.min(7000, 1800 + (msgLen || 0) * 35);
+    if (avAbrindo) { falaPendente = id; return; }   // fala quando a abertura terminar
+    id = FALA_IGUAL[id] || id;
+    if (!id || !FALAS[id]) { estadoAv('falando', dur); return; }
+    ultimaFala = id;
+    if (falaAudio) falaAudio.pause();
+    falaAudio = new Audio('/falas/' + id + '.mp3'); falaAudio.muted = mudo;
+    falaAudio.preservesPitch = true; falaAudio.playbackRate = VELOCIDADE;
+    avBox.classList.add('falou');
+    falaAudio.addEventListener('loadedmetadata', function () { if (this.paused) return; estadoAv('falando', Math.round(falaAudio.duration * 1000 / VELOCIDADE) + 300); });
+    var pr = falaAudio.play();
+    estadoAv('falando', dur);
+    if (pr && pr.catch) pr.catch(function () {});
+  }
+  avAbre.addEventListener('ended', fimAbertura);
+  avSom.addEventListener('click', function () {
+    mudo = !mudo; avAbre.muted = mudo; if (falaAudio) falaAudio.muted = mudo; somIcone();
+    try { localStorage.setItem('ac_lp_mudo', mudo ? '1' : ''); } catch (e) {}
+  });
+  try { mudo = localStorage.getItem('ac_lp_mudo') === '1'; } catch (e) {}
+  somIcone();
+  function estadoAv(e, ms) {
+    if (!avPronto || avAbrindo) return;
+    clearTimeout(avTimer);
+    avVids.forEach(function (v) {
+      var on = v.getAttribute('data-estado') === e;
+      v.classList.toggle('on', on);
+      if (on) { try { v.currentTime = 0; } catch (x) {} var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } else v.pause();
+    });
+    if (ms) avTimer = setTimeout(function () { estadoAv('esperando'); }, ms);
+  }
+  if (document.readyState === 'complete') setTimeout(carregarAvatar, 300); else window.addEventListener('load', function () { setTimeout(carregarAvatar, 300); });
+  function digitando(on) {
+    if (on) estadoAv('pensando');
+    var x = log.querySelector('.digitando');
+    var onl = document.querySelector('.chat-top .online'); if (onl) onl.textContent = on ? 'digitando…' : 'online';
+    if (on && !x) { x = document.createElement('div'); x.className = 'digitando'; x.innerHTML = '<i></i><i></i><i></i>'; log.appendChild(x); rolar(); }
+    if (!on && x) x.remove();
+  }
+  function seta() { return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+
+  // ── widgets (mesmos tipos que a API devolve para a ferramenta) ──
+  // ── listinha "O que vou te perguntar" ao lado da conversa ──
+  // (Manu, 07/12): só as palavras, uma por pergunta, na ordem da conversa
+  // (Manu e Márcio, 08/12): 9 tópicos; os nomes aparecem depois do Palestrante, antes dos contatos
+  var ROTEIRO = [
+    ['Nome', ['nome']], ['Evento', ['_relato']], ['Objetivo', ['motivacao', 'sentimento']], ['Tema', ['macroTema']],
+    ['Público', ['publicoAlvo']], ['Palestrante', ['palestranteDesejado']],
+    ['E-mail', ['email']], ['WhatsApp', ['telefone']]
+  ];
+  function atualizarRoteiro() {
+    var ol = document.getElementById('roteiro'); if (!ol) return;
+    var sl = st.slots || {}, iniciou = st.hist.length > 0, adiante = false, html = [];
+    var est = ROTEIRO.map(function (r) {
+      var algum = r[1].some(function (k) { return sl[k]; });
+      return { feito: st.completo || r[1].every(function (k) { return sl[k]; }), agora: iniciou && !st.completo && r[1].indexOf(st.campo === 'relato' ? '_relato' : st.campo) >= 0, algum: algum };
+    });
+    for (var i = est.length - 1; i >= 0; i--) {   // item que ficou para trás (campo pulado, ex.: local em evento online) também ganha ✓
+      if (!est[i].feito && !est[i].agora && adiante && est[i].algum) est[i].feito = true;
+      if (est[i].feito || est[i].agora) adiante = true;
+    }
+    ROTEIRO.forEach(function (r, i) { html.push('<li class="' + (est[i].agora ? 'agora' : est[i].feito ? 'feito' : '') + '">' + r[0] + '</li>'); });
+    ol.innerHTML = html.join('');
+    // (QA Manu 09/12/2026) "2 de 8" com 3 campos preenchidos: o Objetivo pela metade (só o motivo) já conta
+    var n = est.filter(function (e) { return e.feito || e.algum; }).length, c = document.getElementById('roteiroConta');
+    if (c) c.textContent = n ? '✓ ' + n + ' de ' + est.length : est.length + ' tópicos';
+    desenharBrief(est);
+  }
+  // ── "Seu briefing" ao lado da conversa (computador): o que o Márcio já entendeu, campo a campo ──
+  function fmtDoc(v) { var d = String(v || '').replace(/\D/g, ''); return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : String(v || ''); }
+  function fmtTel(v) { var d = digCel(v); return d.length === 11 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7) : String(v || ''); }
+  // (QA 2, 08/12/2026) CAIXA ALTA da lista vira normal; só siglas conhecidas ficam ("ÉTICA" e "SAÚDE" ficavam em caixa alta)
+  var SIGLAS = /^(SIPAT|SIPATMA|CIPA|ESG|DEI|LGPD|TI|RH|IA|ODS|ONU|NR|SST|PcD|LGBTQIA\+?)$/;
+  function semCaixaAlta(t) { t = String(t || '').trim(); return (t && t === t.toUpperCase() && !SIGLAS.test(t)) ? t.charAt(0) + t.slice(1).toLowerCase() : t; }
+  function valorTopico(i) {
+    var sl = st.slots || {};
+    switch (i) {
+      case 0: return sl.nome || '';
+      case 1: var c = String(sl.resumoEvento || sl.contexto || '').replace(/\s+/g, ' ').trim(); return c ? (c.length > 90 ? c.slice(0, 88) + '…' : c) : (sl._relato ? 'Contado' : '');
+      case 2: return [sl.motivacao, sl.sentimento].filter(Boolean).join(' · ');
+      case 3: var t = semCaixaAlta(String(sl.macroTema || '').replace(/^\d+\.\s*/, ''));   // SIPAT fica SIPAT
+        return [t, sl.microTema].filter(Boolean).join(' · ');
+      case 4: return sl.publicoAlvo || '';
+      case 5: return sl.palestranteDesejado || '';
+      case 6: return sl.email || '';
+      case 7: return sl.telefone ? fmtTel(sl.telefone) : '';
+    }
+    return '';
+  }
+  // corrige direto no painel: só campos de texto livre (os de lista fechada a IA precisa casar com a lista);
+  // nome e palestrante só antes dos nomes saírem; contatos só antes de criar o acesso
+  // (QA Manu 09/12/2026) Evento, Tema e Público também: a correção vai pela conversa (a IA casa com a lista e refaz o resumo)
+  var PELA_CONVERSA = { 1: 'o evento', 3: 'o tema', 4: 'o público' };
+  function podeEditar(i) {
+    if (st.conta || [0, 1, 2, 3, 4, 5, 6, 7].indexOf(i) < 0) return false;
+    if ((i === 0 || i === 5 || PELA_CONVERSA[i]) && st.previa) return false;
+    if (PELA_CONVERSA[i] && st.completo) return false;
+    return true;
+  }
+  function desenharBrief(est) {
+    var b = document.getElementById('brief'); if (!b) return;
+    if (b.querySelector('input')) return desenharAnotei(est);   // editando no painel: não redesenha o painel
+    var tot = est.length, n = est.filter(function (e) { return e.feito || e.algum; }).length, html = [], algum = false;
+    html.push('<div class="brief__h"><span class="brief__t">Seu briefing</span><span class="brief__n' + (n === tot ? ' ok' : '') + '">' + (n === tot ? '✓ completo' : n + ' de ' + tot) + '</span></div>');
+    html.push('<div class="brief__bar"><i style="width:' + Math.round(n / tot * 100) + '%"></i></div>');
+    if (!n) html.push('<p class="brief__dica">Vai se preenchendo enquanto você conversa com o Márcio.</p>');
+    ROTEIRO.forEach(function (r, i) {
+      var v = valorTopico(i), e = est[i], pode = !!v && !e.agora && podeEditar(i);
+      if (pode) algum = true;
+      var vt = e.agora ? (v ? esc(v) : 'aguardando sua resposta…') : (v ? esc(v) : (e.feito ? '—' : '…'));
+      html.push('<div class="fld' + (e.agora ? ' agora' : '') + (pode ? ' edita' : '') + '" data-i="' + i + '"' + (pode ? ' role="button" tabindex="0" title="Clique para corrigir"' : '') + '>'
+        + '<span class="k">' + r[0] + '</span><span class="v' + (v || e.agora ? '' : ' vazio') + '"><span>' + vt + '</span>' + (e.feito && !e.agora ? '<i>✓</i>' : '') + '</span></div>');
+    });
+    if (st.conta || st.completo) html.push('<div class="brief__pe ok">Este briefing vai junto para a sua curadoria.</div>');
+    else if (algum) html.push('<div class="brief__pe">Clique num campo para corrigir.</div>');
+    b.innerHTML = html.join('');
+    desenharAnotei(est);
+  }
+  // ── celular: cartão "Anotei aqui" dentro da conversa (artefato "Fluxo no Celular", 08/12/2026) ──
+  // nasce logo depois que a pessoa conta o evento (antes da resposta do Márcio) e vai se atualizando no lugar
+  function desenharAnotei(est) {
+    var c = document.getElementById('anotei');
+    if (c && c.querySelector('input')) return;   // editando: não redesenha
+    var linhas = [], algum = false;
+    ROTEIRO.forEach(function (r, i) {
+      if (i === 0) return;   // o nome não entra no resumo do evento
+      var v = valorTopico(i); if (!v || est[i].agora) return;
+      var pode = podeEditar(i); if (pode) algum = true;
+      linhas.push('<div class="fld' + (pode ? ' edita' : '') + '" data-i="' + i + '"' + (pode ? ' role="button" tabindex="0"' : '') + '><span class="k">' + r[0] + '</span><span class="v"><span>' + esc(v) + '</span></span></div>');
+    });
+    if (!linhas.length) { if (c) c.remove(); return; }
+    if (!c) {
+      c = document.createElement('div'); c.id = 'anotei'; c.className = 'b b-m anotei';
+      var ms = log.querySelectorAll('.b-m:not(.anotei)'), ult = ms[ms.length - 1];
+      var depoisDoUsuario = ult && ult.previousElementSibling && ult.previousElementSibling.classList.contains('b-u');
+      if (depoisDoUsuario) log.insertBefore(c, ult); else log.appendChild(c);
+      if (!st.evAnotei) { st.evAnotei = 1; ev('lp_anotei'); }
+    }
+    c.innerHTML = '<div class="anotei__t">Anotei aqui</div>' + linhas.join('') +
+      (algum && !st.conta ? '<div class="anotei__pe">Algo errado? Toque para ajustar.</div>' : '');
+  }
+  function editarCampo(f) {
+    var i = +f.getAttribute('data-i'), k = ROTEIRO[i][1][0], v = f.querySelector('.v');
+    if (ocupado || !podeEditar(i) || f.querySelector('input')) return;
+    var inp = document.createElement('input');
+    inp.value = k === 'telefone' || PELA_CONVERSA[i] ? valorTopico(i) : String(st.slots[k] || '');
+    if (i === 1) inp.value = String(st.slots.resumoEvento || st.slots.contexto || '').replace(/\s+/g, ' ').trim();
+    inp.setAttribute('aria-label', 'Corrigir ' + ROTEIRO[i][0]);
+    if (MODO[k]) inp.setAttribute('inputmode', MODO[k]);
+    v.innerHTML = ''; v.appendChild(inp); inp.focus(); inp.select();
+    var feito = false;
+    function fim(guarda) {
+      if (feito) return; feito = true;
+      var nv = inp.value.trim();
+      if (PELA_CONVERSA[i]) {
+        var antes = i === 1 ? String(st.slots.resumoEvento || st.slots.contexto || '').replace(/\s+/g, ' ').trim() : valorTopico(i);
+        inp.remove(); atualizarRoteiro();
+        if (guarda && nv && nv !== antes && !ocupado) { ev('lp_corrigiu', k); responder('Corrige ' + PELA_CONVERSA[i] + ': ' + nv); }
+        return;
+      }
+      if (guarda && nv && nv !== String(st.slots[k] || '') && nv !== valorTopico(i)) { st.slots[k] = nv; salvar(); ev('lp_corrigiu', k); }
+      inp.remove(); atualizarRoteiro();
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); fim(true); } else if (e.key === 'Escape') fim(false); });
+    inp.addEventListener('blur', function () { fim(true); });
+  }
+  log.addEventListener('click', function (e) { var f = e.target.closest('.anotei .fld.edita'); if (f) editarCampo(f); });
+  log.addEventListener('keydown', function (e) { var f = e.target.closest && e.target.closest('.anotei .fld.edita'); if (f && !f.querySelector('input') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); editarCampo(f); } });
+  (function () {
+    var b = document.getElementById('brief'); if (!b) return;
+    b.addEventListener('click', function (e) { var f = e.target.closest('.fld.edita'); if (f) editarCampo(f); });
+    b.addEventListener('keydown', function (e) { var f = e.target.closest && e.target.closest('.fld.edita'); if (f && !f.querySelector('input') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); editarCampo(f); } });
+  })();
+  atualizarRoteiro();
+  (function () {   // celular: toque abre/fecha a lista inteira
+    var box = document.getElementById('roteiroBox'); if (!box) return;
+    function alterna() { if (innerWidth > 760) return; var ab = box.classList.toggle('aberto'); box.setAttribute('aria-expanded', ab ? 'true' : 'false'); }
+    box.addEventListener('click', alterna);
+    box.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alterna(); } });
+  })();
+
+  function widget(w) {
+    atualizarRoteiro();
+    entrada.innerHTML = '';
+    if (!w) return;
+    montarWidget(w);
+    entrada.appendChild(botaoMic(w));
+  }
+  function montarWidget(w) {
+    var tipo = w.tipo;
+    // opções do HubSpot vêm numeradas ("1. Agronegócio"): o número sai só da tela, o valor segue igual
+    // (QA 08/12/2026) sem número e sem CAIXA ALTA (sigla curta, como SIPAT, fica)
+    function semNumero(t) { return semCaixaAlta(String(t).replace(/^\s*\d+\s*[.)-]\s*/, '')); }
+    if (tipo === 'chips' || tipo === 'chips-multi' || tipo === 'chips-livre') {
+      var box = document.createElement('div'); box.className = 'chips';
+      var marcados = [];
+      var ops = (w.opcoes || []).slice();
+      if (w.campo === 'macroTema') ops.sort(function (a, b) { var x = semNumero(a), y = semNumero(b); if (/^outros/i.test(x)) return 1; if (/^outros/i.test(y)) return -1; return x.localeCompare(y, 'pt'); });
+      // até 3 sugeridas pela IA na frente; o resto fica atrás de "Ver todas as opções"
+      var dest = (w.destaque || []).filter(function (o) { return ops.indexOf(o) >= 0; });
+      if (!dest.length && ops.length > 8) dest = ops.slice(0, 6);
+      var escondidas = dest.length && dest.length < ops.length ? ops.filter(function (o) { return dest.indexOf(o) < 0; }) : [];
+      if (escondidas.length) ops = dest.concat(escondidas);
+      ops.forEach(function (op) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = semNumero(op);
+        if (escondidas.indexOf(op) >= 0) { b.hidden = true; b.setAttribute('data-mais', ''); }
+        b.addEventListener('click', function () {
+          if (tipo !== 'chips-multi') return responder(op, semNumero(op));
+          var i = marcados.indexOf(op);
+          if (i >= 0) marcados.splice(i, 1); else marcados.push(op);
+          b.classList.toggle('on', i < 0);
+          ok.disabled = !marcados.length;
+        });
+        box.appendChild(b);
+      });
+      if (escondidas.length) {
+        var mais = document.createElement('button'); mais.type = 'button'; mais.className = 'chip chip--mais'; mais.textContent = 'Ver todas as opções (' + (dest.length + escondidas.length) + ')';
+        mais.addEventListener('click', function () { box.querySelectorAll('[data-mais]').forEach(function (x) { x.hidden = false; }); mais.remove(); ev('lp_ver_opcoes', w.campo); rolar(); });
+        box.appendChild(mais);
+      }
+      if (w.campo === 'microTema') {
+        var p = document.createElement('button'); p.type = 'button'; p.className = 'chip'; p.textContent = 'pular';
+        p.addEventListener('click', function () { responder('', 'pular'); }); box.appendChild(p);
+      }
+      entrada.appendChild(box);
+      if (tipo === 'chips-multi') {
+        var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn btn--primary'; ok.style.padding = '10px 16px'; ok.style.fontSize = '13px';
+        ok.textContent = 'Confirmar'; ok.disabled = true;
+        ok.addEventListener('click', function () { if (marcados.length) responder(marcados.join(', '), marcados.map(semNumero).join(', ')); });
+        entrada.appendChild(ok);
+      }
+      if (tipo === 'chips-livre' || w.campo === 'macroTema') campoTexto({ placeholder: w.campo === 'macroTema' ? 'Ou escreva o tema com as suas palavras…' : 'Ou escreva com as suas palavras…' });
+      rolar();
+      return;
+    }
+    if (tipo === 'busca') {
+      var norm = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); };
+      var inp = document.createElement('input'); inp.className = 'campo'; inp.placeholder = 'Digite e escolha…'; inp.setAttribute('autocomplete', 'off'); inp.setAttribute('aria-label', 'Digite e escolha uma opção');
+      var dl = document.createElement('datalist'); dl.id = 'lista-' + w.campo; inp.setAttribute('list', dl.id);
+      (w.opcoes || []).forEach(function (op) { var o = document.createElement('option'); o.value = op; dl.appendChild(o); });
+      var er = document.createElement('span'); er.className = 'erro';
+      var vai = function () {
+        var exato = (w.opcoes || []).filter(function (o) { return norm(o) === norm(inp.value); })[0];
+        if (!exato) { er.textContent = 'Escolha uma opção da lista.'; return; }
+        responder(exato);
+      };
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); vai(); } });
+      var bt = botaoEnviar(vai);
+      entrada.appendChild(inp); entrada.appendChild(dl); entrada.appendChild(bt); entrada.appendChild(er);
+      inp.focus({ preventScroll: true });
+      return;
+    }
+    if (w.atalhos && w.atalhos.length) {
+      var aw = document.createElement('div'); aw.className = 'chips';
+      w.atalhos.forEach(function (a) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = a;
+        b.addEventListener('click', function () { responder(a); }); aw.appendChild(b);
+      });
+      entrada.appendChild(aw);
+    }
+    if (tipo === 'data') {
+      var dt = document.createElement('input'); dt.type = 'date'; dt.className = 'campo'; dt.setAttribute('aria-label', 'Data do evento'); if (w.min) dt.min = w.min;
+      var vaiD = function () { var v = dt.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; responder(v, v.split('-').reverse().join('/')); };
+      entrada.appendChild(dt); entrada.appendChild(botaoEnviar(vaiD));
+      if (!(w.atalhos || []).length) { var ad = document.createElement('button'); ad.type = 'button'; ad.className = 'chip'; ad.textContent = 'A definir'; ad.addEventListener('click', function () { responder('A definir'); }); entrada.appendChild(ad); }
+      return;
+    }
+    if (tipo === 'hora') {
+      // só hora cheia, 15, 30 ou 45 minutos (pedido do Renato, 07/12/2026)
+      var hh = document.createElement('select'); hh.className = 'campo'; hh.setAttribute('aria-label', 'Hora');
+      var mm = document.createElement('select'); mm.className = 'campo'; mm.setAttribute('aria-label', 'Minutos');
+      hh.innerHTML = '<option value="">Hora</option>' + Array.from({ length: 24 }, function (_, i) { var v = String(i).padStart(2, '0'); return '<option value="' + v + '">' + v + 'h</option>'; }).join('');
+      mm.innerHTML = ['00', '15', '30', '45'].map(function (v) { return '<option value="' + v + '">' + v + ' min</option>'; }).join('');
+      var vaiH = function () { if (hh.value) responder(hh.value + ':' + mm.value); };
+      entrada.appendChild(hh); entrada.appendChild(mm); entrada.appendChild(botaoEnviar(vaiH));
+      return;
+    }
+    campoTexto(w);
+  }
+  // ── resposta por áudio: grava, transcreve no psa-ia-board (a LP não tem chave da OpenAI) e entra
+  //    como resposta digitada; o /api/chat entende resposta livre. Opção fechada: tenta casar com o rótulo. ──
+  var TRANSCREVER = 'https://psa-ia-board.vercel.app/api/auto-curadoria/transcrever', MAX_SEG = 120;
+  var normA = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); };
+  function micIcone() { return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>'; }
+  function opcaoFalada(fala, w) {
+    var ops = (w.opcoes || []).concat(w.atalhos || []);
+    var f = ' ' + normA(fala) + ' ', melhor = '', tam = 0;
+    ops.forEach(function (o) { var n = normA(o); if (n && f.indexOf(' ' + n + ' ') >= 0 && n.length > tam) { melhor = o; tam = n.length; } });
+    return melhor;
+  }
+  function ultimaPerguntaMarcio() {
+    for (var i = st.hist.length - 1; i >= 0; i--) if (st.hist[i].role === 'santiago') return st.hist[i].content || '';
+    return st.telas.length ? st.telas[0].t : '';
+  }
+  function tipoAudio() {
+    var op = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    for (var i = 0; i < op.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(op[i])) return op[i];
+    return '';
+  }
+  function botaoMic(w) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'mic';
+    b.setAttribute('aria-label', 'Responder falando'); b.title = 'Responder falando'; b.innerHTML = micIcone();
+    b.addEventListener('click', function () { gravar(w); });
+    return b;
+  }
+  // (Manu, 07/12) quem vai responder por áudio não pode ouvir o Márcio falando por cima
+  function calarMarcio() {
+    falaPendente = '';
+    if (falaAudio) { try { falaAudio.pause(); } catch (e) {} }
+    if (avAbrindo) fimAbertura();
+    estadoAv('esperando');
+  }
+  function gravar(w) {
+    if (ocupado) return;
+    calarMarcio();
+    var erroAudio = function (m) { widget(w); var e = document.createElement('span'); e.className = 'erro'; e.textContent = m; entrada.appendChild(e); };
+    if (!navigator.mediaDevices || !window.MediaRecorder) return erroAudio('Este navegador não grava áudio. Responda digitando.');
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (fluxo) {
+      var tipo = tipoAudio(), pedacos = [], cancelado = false, inicio = Date.now(), raf = 0, ctx = null, relogio = 0, pico = -1, falando = 0;
+      var rec = tipo ? new MediaRecorder(fluxo, { mimeType: tipo }) : new MediaRecorder(fluxo);
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) pedacos.push(e.data); };
+      entrada.innerHTML = '<div class="gravando"><span class="ponto"></span><span class="tempo">0:00</span><span class="nivel"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><button type="button" class="cancelar">cancelar</button><button type="button" class="parar">Enviar áudio</button></div>';
+      var parar = function () { if (rec.state !== 'inactive') rec.stop(); };
+      entrada.querySelector('.parar').addEventListener('click', parar);
+      entrada.querySelector('.cancelar').addEventListener('click', function () { cancelado = true; parar(); });
+      relogio = setInterval(function () {
+        var seg = Math.floor((Date.now() - inicio) / 1000);
+        var t = entrada.querySelector('.tempo'); if (t) t.textContent = Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0');
+        if (seg >= MAX_SEG) parar();
+      }, 250);
+      try {   // barrinhas: mostram que o microfone está pegando a voz
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        var an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(fluxo).connect(an);
+        var buf = new Uint8Array(an.frequencyBinCount), barras = entrada.querySelectorAll('.nivel i');
+        (function passo() { an.getByteFrequencyData(buf); var m = 0; for (var k = 2; k < 60; k++) if (buf[k] > m) m = buf[k]; if (m > pico) pico = m; if (m > 90) falando++; for (var i = 0; i < barras.length; i++) barras[i].style.height = Math.max(4, Math.round(buf[3 + i * 5] / 255 * 22)) + 'px'; raf = requestAnimationFrame(passo); })();
+      } catch (e) {}
+      rec.onstop = function () {
+        clearInterval(relogio); cancelAnimationFrame(raf);
+        fluxo.getTracks().forEach(function (t) { t.stop(); });
+        if (ctx) { try { ctx.close(); } catch (e) {} }
+        if (cancelado) return widget(w);
+        if ((Date.now() - inicio) < 800 || !pedacos.length) return erroAudio('Não deu pra ouvir. Toque no microfone e fale um pouco mais.');
+        // silêncio ou microfone mudo: a transcrição inventa frase, então nem envia
+        if (pico >= 0 && (pico < 70 || falando < 8)) return erroAudio('Não captei sua voz. Confira o microfone e fale de novo, ou digite.');
+        entrada.innerHTML = '<div class="ouvindo">Entendendo o que você disse…</div>';
+        var fr = new FileReader();
+        fr.onload = function () {
+          fetch(TRANSCREVER, { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ audio: String(fr.result).replace(/^data:[^,]*,/, ''), mime: rec.mimeType || tipo || 'audio/webm', pergunta: ultimaPerguntaMarcio() }) })
+            .then(function (x) { return x.json().then(function (j) { return { ok: x.ok, j: j }; }); })
+            .then(function (o) {
+              var texto = String((o.j && o.j.texto) || '').trim();
+              if (!o.ok || !o.j.ok || !texto) throw new Error((o.j && o.j.erro) || 'sem texto');
+              ev('lp_audio');
+              var tipoW = w.tipo || 'texto';
+              if (tipoW === 'chips' || tipoW === 'busca') {   // opção fechada: só vai se casar com uma opção
+                var op = opcaoFalada(texto, w);
+                if (op) return responder(op);
+                return erroAudio('Entendi "' + texto + '", mas não achei nas opções. Toque numa delas ou fale de novo.');
+              }
+              if (tipoW === 'chips-multi') return responder(texto);
+              var opA = opcaoFalada(texto, w);
+              responder(opA && normA(opA) === normA(texto) ? opA : texto);
+            })
+            .catch(function () { erroAudio('Não consegui entender o áudio. Tente de novo ou digite.'); });
+        };
+        fr.readAsDataURL(new Blob(pedacos, { type: rec.mimeType || tipo || 'audio/webm' }));
+      };
+      rec.start(250);
+    }).catch(function () { erroAudio('Não consegui usar o microfone. Libere o acesso no cadeado da barra de endereço.'); });
+  }
+
+  function botaoEnviar(fn) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'enviar'; b.setAttribute('aria-label', 'Enviar'); b.innerHTML = seta();
+    b.addEventListener('click', fn); return b;
+  }
+  function campoTexto(w) {
+    var multi = !!w.multilinha;
+    var inp = document.createElement(multi ? 'textarea' : 'input');
+    inp.className = 'campo'; if (multi) inp.rows = 2; else inp.type = 'text';
+    inp.placeholder = w.placeholder || 'Escreva sua resposta…';
+    if (w.inputmode) inp.setAttribute('inputmode', w.inputmode);
+    if (w.campo === 'email') inp.setAttribute('autocomplete', 'email');
+    if (w.campo === 'telefone') inp.setAttribute('autocomplete', 'tel');
+    inp.setAttribute('aria-label', 'Responda ao Márcio');
+    var vai = function () { var v = inp.value.trim(); if (v) responder(v); };
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); vai(); } });
+    entrada.appendChild(inp); entrada.appendChild(botaoEnviar(vai));
+    if (w.principal || w.campo === 'relato') dicaRelato(inp);
+    if (st.hist.length) inp.focus({ preventScroll: true });
+  }
+
+  // pergunta principal (relato): quanto mais a pessoa contar, mais precisa a curadoria, e o que ela
+  // já disser pula as próximas perguntas. Os itens acendem em verde conforme aparecem no texto (só um guia
+  // visual; quem decide o que pular é a API, que lê o relato).
+  var ITENS_RELATO = [
+    ['Público', /pessoas|participantes|colaborador|funcion[aá]ri|vendedor|l[ií]der|gestor|equipe|time\b|clientes|alunos|professor|p[uú]blico|servidor|m[eé]dico|associad|empres[aá]ri/i],
+    ['Quantas pessoas', /\b\d{2,5}\s*(mil\s*)?(pessoas|participantes|colaboradores|funcion|vendedores|convidados|l[ií]deres|gestores|alunos)|\b(umas|cerca de|aproximadamente|uns)\s*\d+/i],
+    ['Data', /janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|\b\d{1,2}\/\d{1,2}|\bdia \d|semestre|semana que vem|m[eê]s que vem|ano que vem|\b20\d\d\b/i],
+    ['Local', /presencial|online|remoto|h[ií]brido|virtual|hotel|audit[oó]rio|teatro|centro de eventos|sede|\bem [A-ZÁÉÍÓÚ][a-zà-ú]+|\b(SP|RJ|MG|PR|SC|RS|BA|PE|CE|GO|DF|ES)\b/],
+    ['Formato', /palestra|workshop|painel|keynote|treinamento|convenç[aã]o|congresso|semin[aá]rio|sipat|encontro|kickoff|kick-off|abertura|encerramento|live/i],
+    ['Objetivo', /objetivo|quero|queremos|precis|espero|esperamos|para que|pra que|motiv|engaj|inspir|reflet|mudan[cç]a|resultado|meta/i]
+  ];
+  function dicaRelato(inp) {
+    inp.classList.add('campo--principal'); inp.rows = 3;
+    return;   // (time, 07/12) o quadro com os itens não precisa aparecer: a explicação já está no balão e na fala do Márcio
+    var d = document.createElement('div'); d.className = 'relato-dica';
+    // a explicação já está no balão (e na fala) do Márcio; aqui só o que a pessoa já contou (time, 07/12: aparecia duas vezes)
+    d.innerHTML = '<strong>O que você já contou</strong> <span class="relato-dica__sub">(já preenche os próximos passos)</span>' +
+      '<div class="relato-dica__itens">' + ITENS_RELATO.map(function (it) { return '<span>' + it[0] + '</span>'; }).join('') + '</div>' +
+      '<div class="relato-dica__nivel"><span class="relato-dica__rot">Comece a contar</span><span class="relato-dica__barra"><i></i></span></div>';
+    entrada.insertBefore(d, entrada.firstChild);
+    var spans = d.querySelectorAll('.relato-dica__itens span'), barra = d.querySelector('.relato-dica__barra i'), rot = d.querySelector('.relato-dica__rot');
+    function medir() {
+      var t = inp.value, n = 0;
+      ITENS_RELATO.forEach(function (it, i) { var ok = it[1].test(t); spans[i].classList.toggle('ok', ok); if (ok) n++; });
+      var palavras = (t.trim().match(/\S+/g) || []).length;
+      var nota = Math.min(1, n / ITENS_RELATO.length * 0.75 + Math.min(palavras, 60) / 60 * 0.25);
+      barra.style.width = Math.round(nota * 100) + '%';
+      barra.style.background = nota >= 0.75 ? '#5fd38d' : 'var(--psa-orange)';
+      rot.textContent = !palavras ? 'Comece a contar' : nota < 0.35 ? 'Pouco detalhe' : nota < 0.75 ? 'Bom, conta mais um pouco' : 'Ótimo, curadoria bem precisa';
+    }
+    inp.addEventListener('input', medir); medir();
+  }
+
+  // ── confirmação antes de gerar (QA 08/12/2026): a pessoa vê o que eu entendi e ajusta antes ──
+  var OK_RESUMO = 'Está certo, pode montar';
+  // o que segue para a curadoria: o resumo atualizado (com as correções) + o relato e os ajustes
+  function briefingTexto(s) { return [s.resumoEvento ? 'RESUMO DO EVENTO (já com as correções do cliente): ' + s.resumoEvento : '', s.contexto || ''].filter(Boolean).join('\n\n'); }
+  function linhasResumo() {
+    var sl = st.slots || {}, l = [];
+    var ev0 = String(sl.resumoEvento || sl.contexto || '').replace(/\s+/g, ' ').trim();
+    if (ev0) l.push('• Evento: ' + ev0);
+    if (sl.data) l.push('• Data: ' + sl.data.split('-').reverse().join('/'));
+    if (sl.formato) l.push('• Formato: ' + sl.formato);
+    var obj = valorTopico(2); if (obj) l.push('• Objetivo: ' + obj);
+    var tema = valorTopico(3); if (tema) l.push('• Tema: ' + tema);
+    if (sl.publicoAlvo) l.push('• Público: ' + sl.publicoAlvo);
+    var pal = String(sl.palestranteDesejado || '').trim();
+    l.push('• Palestrante: ' + (pal && !/^aceito sugest/i.test(pal) ? pal : 'sem nome definido, eu sugiro'));
+    if (st.teto) l.push('• Cachê: ' + textoTeto());
+    return l.join('\n');
+  }
+  // (QA 2, 08/12/2026) "tá ótimo, pode mandar ver" é confirmação; "pode mudar o tema" é ajuste. Igual ao api/chat.js.
+  function ehConfirmacao(v) {
+    var t = String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t || t.length > 80) return false;
+    if (/\b(nao|errad\w*|mud\w*|troc\w*|corrig\w*|ajust\w*|verdade|mas|porem|so que|falt\w*|alter\w*|tira\w*|coloc\w*|inclu\w*|acrescent\w*)\b/.test(t)) return false;
+    return /\b(sim|s|ok|okay|certo|certinho|isso|exato|exatamente|correto|perfeito|confirmo|confirmado|otimo|beleza|blz|show|top|massa|legal|bom|fechado|bora|vamos|pode|manda|segue|seguir|monta|montar|gera|gerar|tudo certo|ta bom|esta bom)\b/.test(t);
+  }
+  // ── orçamento (Márcio, 10/12/2026): a pessoa diz quanto pode investir no cachê.
+  //    (Renato, 11/12/2026) sem teto: a grátis busca na base inteira e o valor vira a faixa de orçamento. ──
+  var TETO_MIN = 2000;
+  var ATALHOS_ORC = ['Até R$ 5 mil', 'Até R$ 10 mil', 'Até R$ 20 mil', 'Até R$ 50 mil', 'Mais de R$ 50 mil'];
+  // "mais de 50 mil" vale como 50.001 (faixa de 50 a 100 mil); o resumo mostra "mais de R$ 50 mil"
+  function textoTeto() { return (st.tetoMais ? 'mais de ' : 'até ') + fmtTeto(st.teto); }
+  function tetoEnvio() { return st.teto ? st.teto + (st.tetoMais ? 1 : 0) : 0; }
+  // mesma régua do servidor (api/_previa.js faixaDoValor)
+  function faixaOrc() {
+    var n = tetoEnvio();
+    if (!n) return ORC;
+    if (n <= 5000) return 'Até R$5.000,00';
+    if (n <= 10000) return 'De R$5.001,00 até R$10.000,00';
+    if (n <= 20000) return 'De R$10.001,00 até R$20.000,00';
+    if (n <= 50000) return 'De R$20.001,00 até R$50.000,00';
+    if (n <= 100000) return 'De R$50.001,00 até R$100.000,00';
+    return 'Mais de R$100.001,00';
+  }
+  function fmtTeto(v) { return v % 1000 === 0 ? 'R$ ' + (v / 1000) + ' mil' : 'R$ ' + Number(v).toLocaleString('pt-BR'); }
+  function lerValor(t) {
+    var x = String(t || '').toLowerCase().replace(/r\$/g, ' ');
+    var m = x.match(/(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?)\s*(mil\b|k\b)?/);
+    if (!m) return 0;
+    var n = parseFloat(m[1].replace(/\./g, '').replace(',', '.'));
+    if (!(n > 0)) return 0;
+    if (m[2] || n < 100) n *= 1000;
+    return Math.round(n);
+  }
+  function widgetOrcamento() {
+    st.campo = 'orcamentoLP';
+    st.widget = { campo: 'orcamentoLP', tipo: 'texto', atalhos: ATALHOS_ORC, placeholder: 'Ou escreva o valor, ex.: 6 mil' };
+    if (ehEss()) st.widget.atalhos = ['Até R$ 3 mil', 'Até R$ 5 mil', 'Até R$ 8 mil', 'Até R$ 10 mil'];
+    salvar(); widget(st.widget); rolar(); manterNaTela();
+  }
+  function pedirOrcamento() {
+    var m = ehEss() ? 'Última pergunta sobre o evento: quanto você pode investir no cachê? Na Essencial eu busco palestrantes até R$ 10 mil.' : 'Última pergunta sobre o evento: quanto você pode investir no cachê do palestrante?';
+    st.hist.push({ role: 'santiago', content: m }); bolha('m', m);
+    falar('', m.length);
+    widgetOrcamento();
+    ev('lp_pergunta', 'orcamento');
+  }
+  function respOrcamento(valor, rotulo) {
+    calarMarcio(); entrada.innerHTML = '';
+    bolha('u', rotulo || valor); st.hist.push({ role: 'user', content: valor });
+    var v = lerValor(valor), m = '';
+    if (!v) m = 'Me diz um valor aproximado, tipo 15 mil.';
+    else if (v < TETO_MIN) m = 'Com menos de R$ 2 mil fica difícil trazer um palestrante com cachê. Se der para chegar a uns R$ 3 mil, eu busco nomes até esse valor.';
+    if (m) { st.hist.push({ role: 'santiago', content: m }); bolha('m', m); return widgetOrcamento(); }
+    st.teto = v;
+    st.tetoMais = /\b(mais de|acima de|a partir de|sem limite)\b/i.test(String(valor || ''));
+    if (ehEss() && (v > TETO_ESS || st.tetoMais)) {
+      st.teto = TETO_ESS; st.tetoMais = false;
+      var av = 'Na Essencial eu trago palestrantes com cachê até R$ 10 mil, então vou buscar até esse valor. Se quiser nomes acima disso, a Auto Curadoria Grátis busca no banco inteiro.';
+      st.hist.push({ role: 'santiago', content: av }); bolha('m', av);
+    }
+    st.campo = ''; salvar();
+    ev('lp_orcamento', String(tetoEnvio()));
+    if (st.confirmou) return comecarPrevia();
+    pedirConfirmacao();
+  }
+  function pedirConfirmacao() {
+    var m = 'Antes de eu montar, confere se entendi direito:\n' + linhasResumo() + '\nEstá certo? Se algo estiver errado, me escreve o que mudar.';
+    st.hist.push({ role: 'santiago', content: m }); bolha('m', m);
+    falar('confirmar', 0);
+    st.campo = 'confirmar'; st.widget = { campo: 'confirmar', tipo: 'texto', atalhos: [OK_RESUMO], placeholder: 'Ou escreva o que quer ajustar…' };
+    salvar(); widget(st.widget); rolar(); manterNaTela();
+    ev('lp_pergunta', 'confirmar');
+  }
+
+  // ── turnos com a API (mesma do Santiago, com a persona do Márcio) ──
+  var ocupado = false;
+  function responder(valor, rotulo) {
+    if (ocupado) return;
+    if (st.campo === 'orcamentoLP') return respOrcamento(valor, rotulo);
+    // na confirmação, "pode ser até 5 mil" ajusta o orçamento aqui mesmo (a IA não guarda esse valor)
+    if (st.campo === 'confirmar' && /(or[cç]amento|cach[eê]|invest|verba|valor|\bmil\b|r\$)/i.test(String(valor || '')) && lerValor(valor)) return respOrcamento(valor, rotulo);
+    if (st.campo === 'confirmar') {
+      if (valor === OK_RESUMO || ehConfirmacao(valor)) {
+        calarMarcio(); entrada.innerHTML = '';
+        bolha('u', rotulo || valor); st.hist.push({ role: 'user', content: valor });
+        st.confirmou = true; st.campo = ''; salvar(); ev('lp_confirmou');
+        return comecarPrevia();
+      }
+      st.campo = 'correcao'; ev('lp_ajustou');   // ajuste: vai para a IA como correção e volta para a confirmação
+    }
+    calarMarcio();   // respondeu (digitando, opção ou áudio): o Márcio para e segue para a próxima pergunta
+    $('.chat').classList.remove('capa');
+    entrada.innerHTML = '';
+    bolha('u', rotulo || valor || '(pular)');
+    st.hist.push({ role: 'user', content: valor });
+    salvar();
+    if (st.hist.filter(function (m) { return m.role === 'user'; }).length === 1) ev('lp_conversa');
+    turno();
+  }
+  function turno() {
+    ocupado = true; digitando(true);
+    var campoAntes = st.campo;
+    fetch('/api/chat', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ historico: st.hist, slots: st.slots, campoRespondido: st.campo, pular: PULAR, persona: 'marcio', continuacao: false, evento: false }),
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      // (QA Manu 09/12/2026) e-mail já usado: avisa agora, não depois de pedir o WhatsApp e dizer "vou criar o seu acesso"
+      var emailNovo = campoAntes === 'email' && j.slots && j.slots.email && !st.conta;
+      if (!emailNovo) return j;
+      return fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ acao: 'checar-email-lp', email: j.slots.email }) })
+        .then(function (r) { return r.json(); }).catch(function () { return { ok: true }; })
+        .then(function (c) { if (c && c.ok === false && c.motivo) j._emailUsado = c; return j; });
+    }).then(function (j) {
+      ocupado = false; digitando(false);
+      if (j._emailUsado) {
+        var em = String(j.slots.email || '').toLowerCase();
+        st.slots = j.slots; salvar();
+        return problemaNoCadastro(j._emailUsado, { nome: st.slots.nome || '', empresa: st.slots.empresa || '', email: em, celular: st.slots.telefone || '' });
+      }
+      st.slots = j.slots || st.slots;
+      if (!st.slots.orcamento) st.slots.orcamento = ORC;
+      // (08/12/2026) acabou a conversa do evento: mostra os nomes ANTES de pedir e-mail, CNPJ e WhatsApp
+      if (!st.previa && !j.completo && j.widget && j.widget.campo === 'email') {
+        st.previaPendente = { mensagem: j.mensagem || '', widget: j.widget };
+        if (!st.teto) return pedirOrcamento();   // (Márcio, 10/12/2026) quanto pode investir no cachê
+        if (!st.confirmou) return pedirConfirmacao();
+        return comecarPrevia();
+      }
+      if (j.mensagem) {
+        st.hist.push({ role: 'santiago', content: j.mensagem }); bolha('m', j.mensagem);
+        falar(j.fala || '', j.mensagem.length);   // áudio só quando o texto é a frase gravada (o servidor decide)
+      }
+      // (QA ataques 08/12/2026) fora do produto ou travado na mesma pergunta: botão para a equipe
+      if (j.equipe) {
+        Array.prototype.forEach.call(log.querySelectorAll('.chips--equipe'), function (x) { x.remove(); });
+        var eq = document.createElement('div'); eq.className = 'chips chips--equipe';
+        var ea = document.createElement('a'); ea.className = 'chip'; ea.textContent = 'Falar com a equipe no WhatsApp';
+        ea.href = 'https://psa-auto-curadoria.vercel.app/api/whats'; ea.target = '_blank'; ea.rel = 'noopener';
+        ea.addEventListener('click', function () { ev('lp_equipe_chat', j.equipe); });
+        eq.appendChild(ea); log.appendChild(eq);
+        ev('lp_fora_escopo', j.equipe);
+      }
+      else estadoAv('esperando');
+      st.widget = j.widget || null; st.campo = (j.widget && j.widget.campo) || '';
+      if (st.campo && !j.completo) ev('lp_pergunta', st.campo);   // aba Melhorias: onde a conversa para
+      if (j.completo) { falar('', 0); st.completo = true; salvar(); atualizarRoteiro(); ev('lp_conversa_fim'); return mostrarCadastro(); }
+      salvar();
+      widget(st.widget);
+      rolar(); setTimeout(rolar, 350);   // depois das opções na tela (a conversa encolhe)
+      manterNaTela();
+    }).catch(function () {
+      ocupado = false; digitando(false);
+      bolha('m', 'Tive um probleminha aqui do meu lado. Pode repetir, por favor?', false);
+      widget(st.widget || { campo: st.campo || 'relato', tipo: 'texto' });
+    });
+  }
+
+  // ── fim da conversa: "seus 5 nomes" + cadastro para liberar ──
+  var PESSOAL = /@(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|uol|bol|terra|ig|globo|globomail|protonmail|proton|aol|zoho|gmx)\.[a-z.]+$/i;
+  function digCel(v) { var d = String(v || '').replace(/\D/g, ''); if (d.length === 13 && d.indexOf('55') === 0) d = d.slice(2); return d; }
+  // ── fim da conversa (07/12/2026): o cadastro já veio na conversa. A conta nasce sem senha e o
+  //    link de criar a senha vai por e-mail; aqui não tem formulário. Erro num dado -> o Márcio
+  //    pergunta de novo só aquele dado. ──
+  var PLACE = { email: 'voce@suaempresa.com.br', telefone: 'WhatsApp com DDD: 41 99999-9999', documento: 'CNPJ: 00.000.000/0000-00', nome: 'Seu nome e sobrenome', empresa: 'Nome da empresa' };
+  var MODO = { email: 'email', telefone: 'tel', documento: 'numeric' };
+  // ── prévia: nomes antes dos dados de contato (Manu e Márcio, 08/12/2026) ──
+  var MSG_MONTANDO = 'Perfeito! Já tenho tudo o que preciso e estou montando os seus nomes.';
+  function comecarPrevia() {
+    entrada.innerHTML = '';
+    st.previa = { estado: 'criando', em: Date.now() };
+    st.hist.push({ role: 'santiago', content: MSG_MONTANDO }); bolha('m', MSG_MONTANDO);
+    falar('montando', MSG_MONTANDO.length);
+    st.contatoCedo = true;   // (QA Manu 14, 10/12/2026) pede e-mail e WhatsApp durante os ~3 min, não depois
+    salvar(); atualizarRoteiro();
+    criarPrevia();
+    setTimeout(seguirParaContato, 1800);
+  }
+  function criarPrevia() {
+    var s = st.slots || {};
+    cartaoEspera();
+    ev('lp_previa');
+    fetch('/api/previa', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+      nome: s.nome, macroTema: s.macroTema, macroTemaSecundario: s.macroTemaSecundario || '', microTema: s.microTema || '',
+      publicoAlvo: s.publicoAlvo, motivacao: s.motivacao, sentimento: s.sentimento, palestranteDesejado: s.palestranteDesejado || '',
+      formato: s.formato || '', data: s.data || '', horario: s.horario || '', duracao: s.duracao || '',
+      localEvento: s.localEvento || '', cidade: s.cidade || '', local: s.estado || '', vendaIngresso: s.vendaIngresso || '',
+      briefing: briefingTexto(s), tetoCache: tetoEnvio(), produto: ehEss() ? 'essencial' : ''
+    }) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (x) {
+      if (!x.ok || !x.j.id) return previaFalhou();
+      st.previa = { estado: 'gerando', id: x.j.id, em: Date.now() }; salvar();
+      esperarPrevia();
+    }).catch(previaFalhou);
+  }
+  var esperaEl = null, esperaTimer = 0;
+  function cartaoEspera() {
+    if (esperaEl) return;
+    esperaEl = document.createElement('div'); esperaEl.className = 'previa previa--load';
+    var etapas = etapasEspera();
+    esperaEl.innerHTML = '<div class="previa__t">Montando os seus nomes</div><ul class="etapas">' +
+      etapas.map(function (e) { return '<li>' + esc(e[1]) + '</li>'; }).join('') +
+      '</ul><p>Leva uns 3 minutos, pode deixar esta aba aberta.</p><div class="previa__barra"><i></i></div>';
+    log.appendChild(esperaEl); rolar();
+    var barra = esperaEl.querySelector('i'), itens = esperaEl.querySelectorAll('.etapas li'), ini = (st.previa && st.previa.em) || Date.now();
+    function tique() {
+      var t = (Date.now() - ini) / 1000, acum = 0, atual = etapas.length - 1;
+      for (var i = 0; i < etapas.length; i++) { acum += etapas[i][0]; if (t < acum) { atual = i; break; } }
+      Array.prototype.forEach.call(itens, function (li, i) { li.className = i < atual ? 'feito' : i === atual ? 'agora' : ''; });
+      barra.style.width = Math.min(95, 3 + t / 200 * 92) + '%';
+    }
+    clearInterval(esperaTimer); tique();
+    esperaTimer = setInterval(tique, 1000);
+  }
+  // (Márcio, 10/12/2026) frases da espera, em segundos; a última fica até os nomes chegarem.
+  // Só o que a curadoria faz de verdade (tema, público, avaliação dos clientes, faixa de cachê, porquê).
+  function etapasEspera() {
+    var s = st.slots || {}, tema = String(s.macroTema || '').trim(), pub = String(s.publicoAlvo || '').trim();
+    if (pub.length > 40) pub = '';
+    return [
+      [15, 'Lendo o que você me contou sobre o evento'],
+      [35, 'Reduzindo mais de 10 mil palestrantes aos que falam ' + (tema ? 'de ' + tema.toLowerCase() : 'do seu tema')],
+      [30, pub ? 'Separando quem funciona para ' + pub.charAt(0).toLowerCase() + pub.slice(1) : 'Separando quem funciona para o seu público'],
+      [35, 'Pegando os mais bem avaliados pelos clientes'],
+      [30, st.teto ? 'Encontrando quem cabe no orçamento de ' + textoTeto() : 'Encontrando quem cabe no seu orçamento'],
+      [999, 'Escrevendo o porquê de cada nome']
+    ];
+  }
+  function tirarEspera() { clearInterval(esperaTimer); if (esperaEl) esperaEl.remove(); esperaEl = null; }
+  function esperarPrevia() {
+    cartaoEspera();
+    var id = st.previa && st.previa.id; if (!id) return previaFalhou();
+    var limite = (st.previa.em || Date.now()) + 9 * 60 * 1000;
+    (function consulta() {
+      fetch('/api/resultado?id=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
+        var total = j && j.pronto && j.resultado && (j.resultado.total || (j.resultado.indicacoes || []).length);
+        if (total) return previaPronta(total);
+        if (Date.now() > limite) return previaDemorou();
+        setTimeout(consulta, 6000);
+      }).catch(function () { if (Date.now() > limite) return previaDemorou(); setTimeout(consulta, 8000); });
+    })();
+  }
+  // (Renato, 08/12/2026) nenhum nome nem foto antes de e-mail + WhatsApp + aceite: senão a pessoa pesquisa na internet.
+  // O cartão mostra só que os nomes estão prontos, trancados. Recebe a quantidade (ou a lista antiga salva no navegador).
+  function cartaoNomes(n) {
+    var total = typeof n === 'number' ? n : (n && n.total) || ((n && n.length) || 5);
+    var d = document.createElement('div'); d.className = 'previa';
+    var html = '<div class="previa__t">Seus ' + total + ' nomes estão prontos</div><div class="previa__nomes">';
+    for (var i = 0; i < total; i++) html += '<div class="previa__n previa__n--tranca"><span class="ini">🔒</span>Nome ' + (i + 1) + '</div>';
+    html += '</div><div class="previa__cad">🔒 <b>Os nomes e o porquê de cada indicação</b> liberam assim que você criar o seu acesso: e-mail, WhatsApp e uma confirmação rápida.</div>';
+    d.innerHTML = html;
+    if (n && n.no && n.no.parentNode) n.no.parentNode.replaceChild(d, n.no);   // troca o cartão de espera no lugar (contato já em andamento)
+    else { log.appendChild(d); rolar(); }
+  }
+  function previaPronta(total) {
+    if (st.contatoCedo) {
+      var no = esperaEl; clearInterval(esperaTimer); esperaEl = null;
+      st.previa.estado = 'pronta'; st.previa.total = total;
+      st.telas.push({ q: 'n', total: total }); salvar();
+      cartaoNomes({ total: total, no: no });
+      ev('lp_previa_pronta');
+      return;
+    }
+    tirarEspera();
+    st.previa.estado = 'pronta'; st.previa.total = total;
+    st.telas.push({ q: 'n', total: total }); salvar();
+    cartaoNomes(total);
+    ev('lp_previa_pronta');
+    setTimeout(seguirParaContato, 1200);
+  }
+  function previaDemorou() {
+    tirarEspera();
+    st.previa.estado = 'demorou'; salvar();
+    if (st.contatoCedo) return;   // o contato já está sendo pedido; os nomes aparecem na Mesa
+    bolha('m', 'Os seus nomes estão quase prontos. Enquanto termino, vamos criar o seu acesso: eles aparecem lá, já com o porquê de cada um.');
+    seguirParaContato();
+  }
+  function previaFalhou() {
+    tirarEspera();
+    st.previa = { estado: 'falhou' }; salvar();
+    if (st.contatoCedo) return;   // o cadastro monta a curadoria pelo briefing (briefingPrevia)
+    bolha('m', 'Não consegui montar a lista agora. Sem problema: vamos criar o seu acesso e os nomes saem logo depois, já com o porquê de cada um.');
+    seguirParaContato();
+  }
+  function seguirParaContato() {
+    if (st.contatoPedido) return;
+    st.contatoPedido = true;
+    var p = st.previaPendente || { mensagem: '', widget: { campo: 'email', tipo: 'texto' } };
+    st.previaPendente = null;
+    var msg = p.mensagem || 'Para liberar os seus nomes, qual o seu e-mail da empresa? É por ele que você acessa a sua curadoria depois.';
+    if (st.contatoCedo && !(st.previa && st.previa.estado === 'pronta')) msg = 'Enquanto eu cruzo o seu evento com a nossa base (leva uns 3 minutos), já vamos adiantando o seu acesso. ' + msg;
+    st.hist.push({ role: 'santiago', content: msg }); bolha('m', msg);
+    falar('', msg.length);   // a gravação do e-mail fala do "porquê de cada nome": sem áudio até regravar
+    st.widget = p.widget; st.campo = 'email'; salvar();
+    widget(p.widget);
+    rolar(); setTimeout(rolar, 350);
+  }
+
+  function mostrarCadastro() {
+    entrada.innerHTML = '';
+    if (st.conta && st.conta.sessao) { sessao = st.conta.sessao; return botaoCombinado(); }   // conta já criada (recarregou a página): botão, sem prender a tela
+    // (QA Manu 14) contato pedido durante a espera: aguarda a prévia ganhar id (até 40 s) para não criar outra curadoria
+    if (st.previa && st.previa.estado === 'criando' && Date.now() - (st.previa.em || 0) < 40000) { digitando(true); return setTimeout(mostrarCadastro, 1500); }
+    var s = st.slots || {};
+    // falta algum dado do cadastro (conversa antiga, salva antes da mudança): pede na conversa
+    var faltaCad = ['email', 'telefone'].filter(function (c) { return !s[c]; })[0];
+    if (faltaCad) return problemaNoCadastro({ campo: faltaCad, falta: true, erro: { email: 'Antes dos nomes, qual o seu e-mail da empresa?', telefone: 'Antes dos nomes, me passa o seu WhatsApp com DDD?', documento: 'Antes dos nomes, qual o CNPJ da empresa?' }[faltaCad] }, {});
+    digitando(true); ocupado = true;
+    var dados = { nome: s.nome || '', empresa: s.empresa || '', email: String(s.email || '').toLowerCase(), celular: s.telefone || '', documento: s.documento || '', produto: ehEss() ? 'essencial' : 'gratis' };
+    if (st.previa && st.previa.id) dados.previaId = st.previa.id;
+    else {
+      guardarBriefing({ nome: dados.nome, empresa: dados.empresa, email: dados.email, telefone: dados.celular });
+      dados.briefingPrevia = {
+        nome: s.nome, macroTema: s.macroTema, macroTemaSecundario: s.macroTemaSecundario || '', microTema: s.microTema || '',
+        publicoAlvo: s.publicoAlvo, motivacao: s.motivacao, sentimento: s.sentimento, palestranteDesejado: s.palestranteDesejado || '',
+        formato: s.formato || '', data: s.data || '', horario: s.horario || '', duracao: s.duracao || '',
+        localEvento: s.localEvento || '', cidade: s.cidade || '', local: s.estado || '', vendaIngresso: s.vendaIngresso || '',
+        briefing: briefingTexto(s), tetoCache: tetoEnvio(), produto: ehEss() ? 'essencial' : ''
+      };
+    }
+    fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ acao: 'cadastro-lp' }, dados)) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        digitando(false); ocupado = false;
+        if (j.ok) {
+          sessao = j.sessao;
+          st.conta = { sessao: j.sessao, email: dados.email };
+          if (j.previaId && !(st.previa && st.previa.id)) st.previa = { estado: 'pronta', id: j.previaId };
+          salvar(); atualizarRoteiro();   // conta criada: os campos deixam de ser editáveis
+          try { localStorage.setItem('ac_sessao', j.sessao); localStorage.setItem('ac_ultimo_email', dados.email); } catch (e) {}
+          ev('cadastro');
+          try { (window._hsq = window._hsq || []).push(['identify', { email: dados.email }]); window._hsq.push(['trackPageView']); } catch (e) {}
+          setTimeout(function () { falar('acesso', 0); }, 4200);
+          bolha('m', 'Prontinho, seu acesso está criado! Mandei para o seu e-mail (' + dados.email + ') o link para você criar a sua senha. Agora só um combinado rápido antes dos nomes.');   // igual à gravação "acesso"
+          return setTimeout(function () { abrirModal(true); }, 900);
+        }
+        problemaNoCadastro(j, dados);
+      })
+      .catch(function () {
+        digitando(false); ocupado = false;
+        bolha('m', 'Não consegui criar seu acesso agora, foi coisa do meu lado. Tenta de novo?', false);
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--primary'; b.textContent = 'Tentar de novo';
+        b.addEventListener('click', mostrarCadastro); entrada.appendChild(b);
+      });
+  }
+  function problemaNoCadastro(j, dados) {
+    var campo = j.campo, links = [];
+    var msg = j.erro || 'Não consegui criar seu acesso com esses dados.';
+    if (campo === 'telefone' && !j.falta) msg = 'Não consegui ler esse número. Me passa o WhatsApp com DDD, tipo 41 99999-9999?';
+    if (j.motivo === 'ja_tem') {
+      msg = 'Esse e-mail já tem acesso à Auto Curadoria. Você pode entrar com ele (os nomes saem logo depois) ou me passar outro e-mail da empresa.';
+      links.push(['Entrar com ' + dados.email, '/ferramenta']);
+    } else if (j.motivo === 'ja_testou') {
+      msg = 'Esse e-mail já usou a curadoria gratuita. Para seguir com ele, é só assinar a Essencial; ou me passa outro e-mail da empresa.';
+      if (j.assinar) links.push(['Assinar a Essencial', j.assinar]);
+    } else if (j.motivo === 'empresa_tem') {
+      msg = 'A sua empresa já tem acesso à Auto Curadoria. Peça para quem administra te convidar, ou fale com a nossa equipe.';
+      links.push(['Falar com a equipe', 'https://psa-auto-curadoria.vercel.app/api/whats']);
+    } else if (j.motivo === 'empresa_testou') {
+      msg = 'A sua empresa já usou a curadoria gratuita. Fala com a nossa equipe que a gente te ajuda.';
+      links.push(['Falar com a equipe', 'https://psa-auto-curadoria.vercel.app/api/whats']);
+    }
+    bolha('m', msg);
+    if (campo) falar((j.falta ? '' : 'erro-') + campo, 0);
+    var box = null;
+    if (links.length) {
+      box = document.createElement('div'); box.className = 'chips';
+      links.forEach(function (l) {
+        var a = document.createElement('a'); a.className = 'chip'; a.textContent = l[0]; a.href = l[1];
+        if (/^https?:/.test(l[1])) { a.target = '_blank'; a.rel = 'noopener'; }
+        a.addEventListener('click', function () { guardarBriefing({ nome: dados.nome, empresa: dados.empresa, email: dados.email, telefone: dados.celular }); });
+        box.appendChild(a);
+      });
+    }
+    var poeLinks = function () { if (box) entrada.insertBefore(box, entrada.firstChild); };
+    if (!campo) {   // sem dado para corrigir (ex.: muitos cadastros seguidos): deixa tentar de novo
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--primary'; b.textContent = 'Tentar de novo';
+      b.addEventListener('click', mostrarCadastro); entrada.appendChild(b); poeLinks();
+      return;
+    }
+    // volta a conversa para aquele dado: a próxima resposta passa de novo pelo Márcio
+    delete st.slots[campo];
+    st.completo = false; st.campo = campo;
+    st.widget = { campo: campo, tipo: 'texto', placeholder: PLACE[campo] || '', inputmode: MODO[campo] || '' };
+    st.hist.push({ role: 'santiago', content: msg });
+    salvar();
+    widget(st.widget); poeLinks();
+  }
+  // briefing pronto para a ferramenta montar a curadoria logo depois do login/cadastro
+  function guardarBriefing(extra) {
+    var s = st.slots || {};
+    var corpo = {
+      nome: extra.nome || s.nome, empresa: extra.empresa || s.empresa, email: extra.email || '', telefone: extra.telefone || '',
+      macroTema: s.macroTema, macroTemaSecundario: s.macroTemaSecundario || '', microTema: s.microTema || '',
+      publicoAlvo: s.publicoAlvo, formato: s.formato,
+      data: s.data, horario: s.horario, duracao: s.duracao,
+      localEvento: s.localEvento, cidade: s.cidade, local: s.estado,
+      orcamento: faixaOrc(), vendaIngresso: s.vendaIngresso,
+      motivacao: s.motivacao, sentimento: s.sentimento,
+      palestranteDesejado: s.palestranteDesejado || '', empresaPalestra: s.empresa || '',
+      briefing: briefingTexto(s), tetoCache: tetoEnvio(),
+    };
+    try { localStorage.setItem(CHAVE_BRIEF, JSON.stringify({ corpo: corpo, em: Date.now(), origem: 'lp-gratis' })); } catch (e) {}
+  }
+  // ── pop-up de Contratação Protegida ──
+  var sessao = '', modoAceite = false;
+  var modal = $('#modal'), ck = $('#ckAceite'), btnA = $('#btnAceite');
+  function abrirModal(aceite) {
+    modoAceite = !!aceite;
+    $('#mdAceite').style.display = modoAceite ? '' : 'none';
+    $('#mdFechar').style.display = '';   // (Indicações, 07/12) quem só quer olhar não fica preso
+    btnA.textContent = modoAceite ? 'Confirmar e ver minha curadoria' : 'Entendi';
+    btnA.disabled = false;   // (QA) desabilitado não dizia o que faltava: agora avisa ao clicar
+    $('#eAceite').textContent = '';
+    $('#mdTitulo').textContent = modoAceite ? 'Antes de ver seus palestrantes' : 'Como a contratação funciona';
+    focoAntes = document.activeElement;
+    modal.classList.add('on');
+    // (QA 3) foco vai para o modal (teclado e leitor de tela) e volta ao fechar
+    setTimeout(function () { try { (modoAceite ? ck : btnA).focus(); } catch (e) {} }, 60);
+  }
+  var focoAntes = null;
+  function devolveFoco() { try { if (focoAntes && focoAntes.focus) focoAntes.focus(); } catch (e) {} focoAntes = null; }
+  ck.addEventListener('change', function () { if (ck.checked) { $('#eAceite').textContent = ''; ck.parentNode.classList.remove('falta'); } });
+  function fecharModal() { modal.classList.remove('on'); devolveFoco(); if (modoAceite) { ev('lp_aceite_fechou'); botaoCombinado(); } }
+  // depois de fechar o combinado, a conversa guarda o caminho de volta
+  function botaoCombinado() {
+    entrada.innerHTML = '';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--primary';
+    b.textContent = 'Ver o combinado e liberar os nomes';
+    b.addEventListener('click', function () { abrirModal(true); });
+    entrada.appendChild(b);
+  }
+  $('#mdFechar').addEventListener('click', fecharModal);
+  modal.addEventListener('click', function (e) { if (e.target === modal) fecharModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal.classList.contains('on')) fecharModal(); });
+  document.querySelectorAll('[data-abre-selo]').forEach(function (b) { b.addEventListener('click', function () { abrirModal(false); }); });
+  btnA.addEventListener('click', function () {
+    if (!modoAceite) { modal.classList.remove('on'); devolveFoco(); return; }
+    if (!ck.checked) { $('#eAceite').textContent = 'Marque a caixa acima para confirmar e seguir.'; ck.parentNode.classList.add('falta'); ck.focus(); return; }
+    btnA.disabled = true; btnA.textContent = 'Abrindo sua curadoria…';
+    fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ acao: 'aceite-protegida', sessao: sessao, origem: 'lp-gratis', curadoria: (st.previa && st.previa.id) || '' }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) { btnA.disabled = false; btnA.textContent = 'Confirmar e ver minha curadoria'; $('#eAceite').textContent = j.erro || 'Não conseguimos registrar agora. Tente de novo.'; return; }
+        ev('aceite_protegida');
+        try { localStorage.removeItem(CHAVE); } catch (e) {}
+        // (Renato, 08/12/2026) a escolha dos nomes acontece aqui na LP; a ferramenta fica para pedir a agenda
+        if (st.previa && st.previa.id) { modoAceite = false; modal.classList.remove('on'); return mostrarMesa(st.previa.id); }
+        try { window.top.location.href = location.origin + '/ferramenta?lp=gratis'; } catch (e) { location.href = '/ferramenta?lp=gratis'; }
+      })
+      .catch(function () { btnA.disabled = false; btnA.textContent = 'Confirmar e ver minha curadoria'; $('#eAceite').textContent = 'Não conseguimos registrar agora. Tente de novo.'; });
+  });
+
+  // ── início: retoma a conversa salva ou começa uma nova ──
+  function recomecar() { st = novoEstado(); salvar(); location.reload(); }
+  if (!st.telas.some(function (t) { return t.q === 'u'; })) $('.chat').classList.add('capa');
+  if (st.telas.length) {
+    var an0 = document.getElementById('anotei'); if (an0) an0.remove();   // o cartão volta no lugar certo, depois dos balões
+    st.telas.forEach(function (t) { if (t.q === 'n') cartaoNomes(t.total || (t.nomes || []).length || 5); else bolha(t.q, t.t, false, t.h || ''); });
+    atualizarRoteiro();
+    var rc = document.createElement('button'); rc.type = 'button'; rc.className = 'recomecar'; rc.textContent = 'Começar outra conversa';
+    rc.addEventListener('click', recomecar);
+    if (st.completo) mostrarCadastro();
+    else if (st.previaPendente && st.confirmou) { if (st.previa && st.previa.id) esperarPrevia(); else { st.previa = { estado: 'criando', em: Date.now() }; criarPrevia(); } if (st.contatoCedo) seguirParaContato(); }
+    else if (st.previaPendente && !st.teto && st.campo === 'orcamentoLP') widgetOrcamento();
+    else if (st.previaPendente) { st.campo = 'confirmar'; widget(st.widget && st.widget.campo === 'confirmar' ? st.widget : { campo: 'confirmar', tipo: 'texto', atalhos: [OK_RESUMO], placeholder: 'Ou escreva o que quer ajustar…' }); }
+    else {
+      widget(st.widget || { campo: st.campo || 'relato', tipo: 'texto' });
+      if (st.contatoCedo && st.previa && st.previa.estado === 'gerando' && st.previa.id && !st.conta) esperarPrevia();
+    }
+    $('.chat').appendChild(rc);
+  } else {
+    // primeira fala fixa (sem chamar a IA só por abrir a página); a IA entra na primeira resposta
+    // a apresentação está no vídeo do Márcio (Iniciar curadoria); o balão é só a primeira pergunta
+    var ABERTURA = 'Como posso te chamar?';
+    st.hist.push({ role: 'santiago', content: ABERTURA });
+    var inicio = document.createElement('div'); inicio.className = 'inicio';
+    inicio.innerHTML = '<div class="inicio__ops">'
+      + '<div class="inicio__op"><button type="button" class="btn btn--primary" data-produto="gratis">▶ Iniciar curadoria</button><small>Todo o banco da PSA</small></div>'
+      + '</div>';
+    log.appendChild(inicio);
+    var iniciado = false;
+    var PROD_URL = new URLSearchParams(location.search).get('produto') === 'essencial' ? 'essencial' : '';
+    window.iniciarCuradoria = function (produto) {
+      if (iniciado) return; iniciado = true;
+      st.produto = (produto === 'essencial' || (!produto && PROD_URL)) ? 'essencial' : 'gratis';
+      ev('lp_produto', st.produto);
+      inicio.remove();
+      tocarAbertura();
+      falaPendente = 'nome';
+      bolha('m', ABERTURA);
+      st.campo = 'nome';
+      st.widget = { campo: 'nome', tipo: 'texto', placeholder: 'Seu nome' };
+      salvar();
+      widget(st.widget);
+    };
+    Array.prototype.forEach.call(inicio.querySelectorAll('button[data-produto]'), function (b) { b.addEventListener('click', function () { window.iniciarCuradoria(b.getAttribute('data-produto')); }); });
+    // alinha o botão com o meio da foto (a foto muda de tamanho com a largura da tela)
+    function alinharInicio() { var b = inicio.querySelector('.inicio__ops'); $('.chat').style.setProperty('--av-meio', (avBox.offsetHeight / 2 - b.offsetHeight / 2 + 26) + 'px'); }
+    alinharInicio(); window.addEventListener('resize', alinharInicio);
+  }
+  // (Renato, 11/12/2026) a /auto-curadoria embute este chat: os botões dos cartões escolhem o produto
+  window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (d && d.acProduto && window.iniciarCuradoria) window.iniciarCuradoria(d.acProduto === 'essencial' ? 'essencial' : 'gratis');
+  });
+  document.querySelectorAll('[data-foca-chat]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (window.iniciarCuradoria) window.iniciarCuradoria();
+      $('.chat').scrollIntoView({ behavior: 'smooth', block: innerWidth < 760 ? 'start' : 'center' });
+      setTimeout(function () { var c = entrada.querySelector('textarea,input'); if (c) c.focus({ preventScroll: true }); }, 600);
+    });
+  });
+
+  // ── Mesa de Curadoria dentro da LP (Renato, 08/12/2026) ──
+  // A Mesa é a mesma da ferramenta (/ferramenta?vista=mesa), num iframe no lugar da conversa: um nome por vez,
+  // Manter/Trocar com a reserva. "Pedir agenda e investimento" leva para a ferramenta (página inteira).
+  var CHAVE_MESA = 'ac_lp_mesa';
+  function mostrarMesa(id) {
+    try { localStorage.setItem(CHAVE_MESA, JSON.stringify({ id: id, em: Date.now() })); } catch (e) {}
+    var chat = $('.chat');
+    if (chat.querySelector('.mesa-lp')) return;
+    calarMarcio && calarMarcio();
+    chat.classList.remove('capa'); chat.classList.add('chat--mesa');
+    var box = document.createElement('div'); box.className = 'mesa-lp';
+    var fala = document.createElement('p'); fala.className = 'mesa-lp__fala';
+    fala.textContent = 'Aqui você escolhe os seus nomes, um por vez. Arraste para a direita quem fica. Se algum não combinar, arraste para a esquerda que eu troco na hora. Se preferir, toque em ✓ ou ✕.';
+    var fr = document.createElement('iframe'); fr.className = 'mesa-lp__frame'; fr.title = 'Sua mesa de curadoria';
+    fr.src = '/ferramenta?vista=mesa&id=' + encodeURIComponent(id);
+    var topo = document.createElement('div'); topo.className = 'mesa-lp__topo';
+    topo.innerHTML = '<div class="mesa-lp__demo" aria-hidden="true"><div class="mesa-lp__card"><span class="mesa-lp__selo mesa-lp__selo--m">Manter</span><span class="mesa-lp__selo mesa-lp__selo--t">Trocar</span></div></div>';
+    topo.appendChild(fala);
+    box.appendChild(topo); box.appendChild(fr); chat.appendChild(box);
+    // anima via JS (o mesmo vaivém do explicador da ferramenta): direita = Manter, esquerda = Trocar
+    (function () {
+      var c = topo.querySelector('.mesa-lp__card'), sm = topo.querySelector('.mesa-lp__selo--m'), sT = topo.querySelector('.mesa-lp__selo--t'), fase = 0;
+      function passo() {
+        if (!document.body.contains(c)) return;
+        fase = (fase + 1) % 4;
+        if (fase === 1) { c.style.transform = 'translateX(16px) rotate(9deg)'; sm.style.opacity = 1; sT.style.opacity = 0; }
+        else if (fase === 3) { c.style.transform = 'translateX(-16px) rotate(-9deg)'; sm.style.opacity = 0; sT.style.opacity = 1; }
+        else { c.style.transform = 'translateX(0)'; sm.style.opacity = 0; sT.style.opacity = 0; }
+        setTimeout(passo, fase % 2 ? 1050 : 650);
+      }
+      setTimeout(passo, 500);
+    })();
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || !e.data.mesaAltura) return;
+      fr.style.height = Math.max(420, Math.min(4000, +e.data.mesaAltura || 0)) + 'px';
+    });
+    chat.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    ev('lp_mesa', id);
+  }
+  // voltou à LP depois de liberar os nomes: a Mesa continua aqui (por 14 dias)
+  try {
+    var mesaSalva = JSON.parse(localStorage.getItem(CHAVE_MESA) || 'null');
+    if (mesaSalva && mesaSalva.id && Date.now() - mesaSalva.em < 14 * 864e5 && localStorage.getItem('ac_sessao')) setTimeout(function () { mostrarMesa(mesaSalva.id); }, 0);
+  } catch (e) {}
+
+  ev('lp_visita');
+  // (QA 3, baixos) leu ou só abriu? rolagem até 40% e 15 s com a página visível; cliques em CTA e WhatsApp
+  var rolou = false;
+  addEventListener('scroll', function () {
+    if (rolou) return;
+    var h = document.documentElement;
+    if ((h.scrollTop + innerHeight) / h.scrollHeight > 0.4) { rolou = true; ev('lp_rolou'); }
+  }, { passive: true });
+  var visivel = 0, tick = setInterval(function () {
+    if (document.visibilityState === 'visible') visivel++;
+    if (visivel >= 15) { clearInterval(tick); ev('lp_tempo', '15s'); }
+  }, 1000);
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    var cta = t.closest('[data-foca-chat]');
+    if (cta) return ev('lp_cta', (cta.textContent || '').trim().slice(0, 60));
+    var wa = t.closest('a[href*="/api/whats"]');
+    if (wa) {
+      var onde = wa.classList.contains('wa-float') ? 'flutuante' : wa.closest('.modal') ? 'modal' : wa.closest('.chat') ? 'chat' : wa.closest('.footer') ? 'rodape' : ((wa.closest('section[id]') || {}).id || 'topo');
+      ev('lp_whats', onde);
+    }
+  }, true);
+})();
+</script>
+<script>
+/* esconde o WhatsApp flutuante enquanto o chat ocupa a tela (celular/tablet) */
+(function () {
+  var wa = document.querySelector('.wa-float'), chat = document.querySelector('.chat-col');
+  if (!wa || !chat || !('IntersectionObserver' in window)) return;
+  var chatNaTela = false;
+  function ajusta() { wa.classList.toggle('fora', chatNaTela || (innerWidth <= 760 && scrollY < 700)); }   // (QA 3) no topo do celular cobria "Digitando / Por áudio"
+  new IntersectionObserver(function (es) { chatNaTela = es[0].isIntersecting; ajusta(); }, { rootMargin: '0px 0px -90px 0px' }).observe(chat);
+  addEventListener('scroll', ajusta, { passive: true }); ajusta();
+})();
+</script>
+<script id="hs-script-loader" async defer src="https://js.hs-scripts.com/49656171.js"></script>
+</body>
+</html>

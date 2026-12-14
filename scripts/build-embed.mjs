@@ -16,8 +16,8 @@ const URL_FERRAMENTA = process.env.URL_FERRAMENTA || '/auto-curadoria-briefing';
 const ALVOS = [
   // a ferramenta: form + curadoria + paywall
   { fonte: 'ferramenta.html', saida: 'embed.js', raiz: '#psa-auto-curadoria', voltarPara: '/auto-curadoria' },
-  // a LP: conteúdo de venda; CTAs levam para a página da ferramenta
-  { fonte: 'index.html', saida: 'embed-lp.js', raiz: '#psa-auto-curadoria-lp', destinoCta: URL_FERRAMENTA },
+  // a LP paga (lps.profissionaissa.com/auto-curadoria) não é mais embutida: embed-lp.js leva para a
+  // completa.html na Vercel (ver o fim deste arquivo). O chat dela não roda dentro da casca do HubSpot.
   // LP da Essencial (gerada de index.html por build-essencial.mjs); mesma ferramenta
   { fonte: 'essencial.html', saida: 'embed-lp-essencial.js', raiz: '#psa-auto-curadoria-lp', destinoCta: URL_FERRAMENTA },
 ];
@@ -155,3 +155,13 @@ ${js ? `
   fs.writeFileSync(alvo.saida, saida);
   console.log(`${alvo.saida}: ${(saida.length / 1024).toFixed(0)} KB · ${globais} blocos globais · ${js ? 'com JS' : 'estático'}`);
 }
+
+// (Renato, 14/12/2026) LP paga = completa.html, gerada da grátis (scripts/build-completa.mjs). O chat
+// inline e o tema claro dependem do <html> e dos caminhos da Vercel, então a casca do HubSpot só
+// redireciona para lá, levando a query (UTMs) e o #.
+const DESTINO_LP = API + '/auto-curadoria';
+fs.writeFileSync('embed-lp.js', `// GERADO por scripts/build-embed.mjs. Não editar à mão.
+// Casca do HubSpot (lps.profissionaissa.com/auto-curadoria): leva para a LP paga na Vercel.
+(function () { location.replace(${JSON.stringify(DESTINO_LP)} + location.search + location.hash); })();
+`);
+console.log('embed-lp.js: redireciona para', DESTINO_LP);
