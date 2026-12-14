@@ -467,8 +467,15 @@ async function iniciarMesa(s, j, deps) {
   await falar(s, deps, (s.modo === 'ferramenta' ? `Sua curadoria está pronta! 🎯 São ${inds.length} nomes; vou te mostrar um por vez. Toque em *✓ Fica* nos que você quer consultar agenda e valor.` : `Seus ${inds.length} nomes estão prontos! 🎯 Vou te mostrar um por vez: toque em *✓ Fica* para manter ou *✕ Trocar* que eu trago outro na hora.`) + `\n\nSe preferir ver todos juntos: ${linkCuradoria(s.previa.id)}`);
   return mostrarCartao(s, deps);
 }
+// nome que vem todo em minúsculas do cadastro ("carlos bertoldi") só na exibição; o nome original
+// continua sendo a chave (payload qc| e o casamento com a resposta de disponibilidade)
+export function nomeBonito(n) {
+  const t = String(n || '').trim();
+  if (t !== t.toLowerCase()) return t;
+  return t.split(/\s+/).map((p, i) => (i && /^(d[aeo]s?|e)$/.test(p) ? p : p.charAt(0).toUpperCase() + p.slice(1))).join(' ');
+}
 function textoCartao(s, ind, i, tot) {
-  const l = [`*${i + 1} de ${tot} · ${ind.nome}*`];
+  const l = [`*${i + 1} de ${tot} · ${nomeBonito(ind.nome)}*`];
   if (ind.perfil) l.push(ind.perfil);
   if (s.produto === 'essencial') l.push(`Faixa de valor: ${ind.faixa || ind.valorVenda || 'sob consulta'}`);
   if (ind.porque.length) l.push('', '*Por que esse nome*', ...ind.porque.map((p) => `• ${p}`));
@@ -479,7 +486,7 @@ function textoCartao(s, ind, i, tot) {
 async function mostrarCartao(s, deps) {
   const m = s.mesa, ind = m.lista[m.idx];
   return deps.enviar({ tipo: 'botoes', imagem: /^https:\/\//.test(ind.foto) ? ind.foto : '', texto: textoCartao(s, ind, m.idx, m.lista.length),
-    botoes: [{ id: 'fica', titulo: '✓ Fica' }, s.modo === 'ferramenta' ? { id: 'pular', titulo: 'Agora não' } : { id: 'trocar', titulo: '✕ Trocar' }] });
+    botoes: [{ id: 'fica', titulo: '✓ Fica na curadoria' }, s.modo === 'ferramenta' ? { id: 'pular', titulo: 'Agora não, próximo' } : { id: 'trocar', titulo: '✕ Trocar por outro' }] });
 }
 async function responderMesa(s, valor, id, deps) {
   const t = semAcento(valor);
