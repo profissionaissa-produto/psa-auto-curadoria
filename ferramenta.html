@@ -2281,7 +2281,53 @@ function pintarUsuario(u, doCache) {
   $('#abaUsuRot').textContent = u.superAdmin && !u.suporte ? 'Usuários PSA' : 'Usuários';   // super admin: a aba é a equipe PSA (11/12/2026)
   if (u.suporte) $('#gateTitulo').innerHTML = escHTML(($('#fsEmpresa').textContent || 'Empresa')) + '.';
   if (doCache) $('#abasConta').style.display = temAbas(u) && u.celular ? '' : 'none';
+  if (!doCache && !u.suporte && !u.superAdmin) setTimeout(() => checarTermos(), 0);
 
+}
+// (Renato, 14/12/2026) Termos de Uso e Aceite também no caminho pago: quem entra na ferramenta e ainda não
+// aceitou a versão atual dos termos (api/conta.js VERSAO_ACEITE) vê a janela e só segue depois de marcar.
+// O registro é o mesmo da LP (acao aceite-protegida, origem 'ferramenta'). Equipe PSA e modo suporte não veem.
+let termosChecados = false;
+async function checarTermos() {
+  if (termosChecados || !sessaoAtual) return;
+  let r;
+  try { r = await postJSON('/api/conta', { acao: 'termos-status', sessao: sessaoAtual }); } catch (e) { return; }
+  if (!r || !r.ok || r.aceito) { termosChecados = !!(r && r.ok); return; }
+  termosChecados = true;
+  const fundo = document.createElement('div');
+  fundo.id = 'termosModal';
+  fundo.setAttribute('role', 'dialog'); fundo.setAttribute('aria-modal', 'true'); fundo.setAttribute('aria-labelledby', 'termosTit');
+  fundo.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(3,6,12,.78);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+  fundo.innerHTML = `<div style="background:#fff;color:#0e1116;max-width:640px;width:100%;border-radius:18px;border-top:5px solid #f85000;padding:28px clamp(18px,4vw,36px);font:16px/1.6 system-ui,-apple-system,'Segoe UI',Arial,sans-serif;max-height:92vh;overflow:auto">
+    <div style="color:#c2410c;font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase">Contratação Protegida PSA</div>
+    <h2 id="termosTit" style="margin:8px 0 12px;font-size:26px;line-height:1.15">${r.novaVersao ? 'Atualizamos os Termos de Uso' : 'Antes de começar'}</h2>
+    <p style="margin:0 0 10px">A Auto Curadoria é um serviço da PSA: 15 anos de experiência e o olhar do Márcio Spagnolo para conectar a sua empresa aos palestrantes certos.</p>
+    <p style="margin:0 0 10px">Por isso, qualquer palestrante indicado aqui que venha a ser contratado por você ou por sua empresa deve seguir o rito de contratação por intermédio da PSA. Para a sua segurança, cuidamos do contrato, da agenda e da logística, com um investimento total claro para o palestrante escolhido.</p>
+    <p style="margin:0 0 16px">A PSA pode avisar cada palestrante indicado de que o nome dele foi apresentado à sua empresa.</p>
+    <label style="display:flex;gap:12px;align-items:flex-start;border:1px solid #0e111622;border-radius:12px;padding:14px 16px;cursor:pointer">
+      <input type="checkbox" id="termosCk" style="width:20px;height:20px;margin-top:2px;accent-color:#f85000;flex:none">
+      <span>Li e concordo com os <a href="/termos-auto-curadoria" target="_blank" rel="noopener" style="color:#c2410c;font-weight:600;text-decoration:underline">Termos de Uso e Aceite – Auto Curadoria PSA</a>.</span>
+    </label>
+    <p id="termosErro" style="display:none;color:#b91c1c;margin:10px 0 0;font-size:14px"></p>
+    <button type="button" id="termosOk" disabled style="margin-top:16px;width:100%;border:0;border-radius:999px;padding:15px 20px;background:#f85000;color:#fff;font-weight:800;font-size:15px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;opacity:.5">Confirmar e continuar</button>
+  </div>`;
+  document.body.appendChild(fundo);
+  document.body.style.overflow = 'hidden';
+  const ck = $('#termosCk'), ok = $('#termosOk'), erro = $('#termosErro');
+  ck.addEventListener('change', () => { ok.disabled = !ck.checked; ok.style.opacity = ck.checked ? '1' : '.5'; });
+  ok.addEventListener('click', async () => {
+    if (!ck.checked) return;
+    ok.disabled = true; ok.textContent = 'Registrando…'; erro.style.display = 'none';
+    try {
+      const j = await postJSON('/api/conta', { acao: 'aceite-protegida', sessao: sessaoAtual, origem: 'ferramenta' });
+      if (!j || !j.ok) throw new Error((j && j.erro) || 'Não conseguimos registrar agora.');
+      fundo.remove(); document.body.style.overflow = '';
+      rastro('termos_aceitos', { d: 'ferramenta' });
+    } catch (e) {
+      erro.textContent = e.message + ' Tente de novo.'; erro.style.display = '';
+      ok.disabled = false; ok.textContent = 'Confirmar e continuar';
+    }
+  });
 }
 
 // Barra "próximos passos" (Katyeli e Márcio, 02/12/2026): cliente terminava e perguntava

@@ -83,6 +83,14 @@ export default async function handler(req, res) {
       case 'empresas': return res.status(200).json(await empresas(await lerSessao(b.sessao), !!b.forcar));
       case 'atividade': return res.status(200).json(await atividadeEmpresas(await lerSessao(b.sessao), b));
       case 'requisicoes': return res.status(200).json(await requisicoes(await lerSessao(b.sessao), b));
+      case 'termos-status': {   // (14/12/2026) ferramenta (caminho pago): já aceitou a versão atual dos termos?
+        const s = await lerSessao(b.sessao);
+        if (!s) return res.status(200).json({ ok: false, motivo: 'sessao' });
+        if (s.suporte) return res.status(200).json({ ok: true, aceito: true });
+        let ultimo = null;
+        try { ultimo = JSON.parse((await redis().hget(`ac:aceite:${s.doc}`, s.email)) || 'null'); } catch (e) {}
+        return res.status(200).json({ ok: true, aceito: !!ultimo && ultimo.versao === VERSAO_ACEITE, novaVersao: !!ultimo && ultimo.versao !== VERSAO_ACEITE, versao: VERSAO_ACEITE });
+      }
       case 'aceite-protegida': {   // pop-up "Contratação Protegida PSA" (LP sem login, pedido do Márcio 04/12/2026)
         const s = await lerSessao(b.sessao);
         if (!s || s.suporte) return res.status(200).json({ ok: false, erro: 'Sua sessão expirou. Entre de novo.' });
