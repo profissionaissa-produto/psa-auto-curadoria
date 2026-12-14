@@ -130,7 +130,7 @@ async function equipe(s, deps) {
   const cur = s.mesa && s.mesa.id;
   if (cur && s.conta && deps.curador) await deps.curador(cur, s.conta.sessao).catch(() => null);
   const q = await deps.equipe(cur || '').catch(() => null);
-  await deps.enviar({ tipo: 'texto', texto: `Claro! A ${q?.nome || 'nossa equipe'} da PSA te atende por aqui${q?.fone ? ' neste WhatsApp:' : '.'} Se quiser, eu sigo com a sua curadoria também, é só me responder.` });
+  await deps.enviar({ tipo: 'texto', texto: `Claro! ${q?.nome && q.nome !== 'equipe' ? `A ${q.nome}, da PSA,` : 'A nossa equipe'} te atende${q?.fone ? ': o WhatsApp vai logo abaixo' : ' por aqui'}. Se quiser, eu sigo com a sua curadoria também, é só me responder.` });
   if (q?.fone) await deps.enviar({ tipo: 'contato', nome: `${q.nome || 'Equipe'} · PSA`, fone: q.fone });
   s.pediuEquipe = Date.now();
 }
