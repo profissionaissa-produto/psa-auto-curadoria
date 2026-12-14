@@ -1,7 +1,8 @@
 // Conversas simuladas do WhatsApp (sem Meta, sem IA, sem Redis): o /api/chat é um dublê que
 // responde um roteiro. Rodam no `npm test`. Cenários do desenho de 14/12/2026 (T1-T6 e produto).
 import assert from 'node:assert/strict';
-import { processar, novaSessao, telaWhats, ehConfirmacao, lerValor, rotulo } from '../api/_wa-fluxo.js';
+import { processar, novaSessao, telaWhats, ehConfirmacao, lerValor, rotulo, lerData, lerHora } from '../api/_wa-fluxo.js';
+import { FORMATOS, DURACOES, ESTADOS, CIDADES } from '../api/_enums.js';
 import { canonFone, nacionais } from '../api/_wa-pessoa.js';
 import { paraMeta, caber } from '../api/_wa.js';
 
@@ -22,6 +23,8 @@ function dubles({ pessoa = { fonte: 'nenhuma' }, roteiro = [] } = {}) {
       localizar: async () => pessoa,
       transcrever: async () => ({ ok: true, texto: 'evento de vendas para 200 pessoas em março' }),
       equipe: async () => ({ fone: '5511971279021', nome: 'Katyeli' }),
+      pendente: async () => {},
+      enums: { FORMATOS, DURACOES, ESTADOS, CIDADES },
     },
   };
 }
@@ -221,6 +224,95 @@ await t('Essencial na Mesa mostra a faixa de valor', async () => {
   const s = aposPrevia({ produto: 'essencial', fase: 'aguardando', conta: { sessao: 'S' }, aceite: { em: new Date().toISOString() } });
   await processar(s, { tipo: 'interno', acao: 'pendente' }, d.deps);
   assert.match(ultima(d).texto, /Faixa de valor: sob consulta/);
+});
+
+// estado no fim da Mesa, com dois nomes mantidos
+function noFimDaMesa(extra = {}) {
+  return Object.assign(novaSessao('5541999887766'), { fase: 'mesa-fim', modo: 'lp', produto: 'gratis', conta: { sessao: 'S1' },
+    slots: { nome: 'Rafa', telefone: '5541999887766' }, mesa: { id: 'prev-1', idx: 2, manter: ['Ana A', 'Dani D'], lista: [] } }, extra);
+}
+function dublesAgenda(respostas) {
+  const d = dubles();
+  const log = { briefing: [], disp: [] };
+  Object.assign(d.deps, {
+    briefing: async (id, sessao, campos) => { log.briefing.push(campos); return { ok: true }; },
+    disponibilidade: async (id, sessao, nome, datas, extra) => { log.disp.push({ nome, datas, extra }); return (respostas && respostas.shift()) || { status: 200, j: { ok: true } }; },
+  });
+  return { d, log };
+}
+
+await t('Etapa 7 agenda: pergunta só o que falta, salva o evento e pede um nome por vez', async () => {
+  const { d, log } = dublesAgenda();
+  const s = noFimDaMesa();
+  s.slots.formato = 'Palestra';   // já veio da conversa: não pergunta de novo
+  await processar(s, { tipo: 'botao', id: 'agenda' }, d.deps);
+  assert.equal(s.fase, 'agenda'); assert.match(txt(ultima(d)), /data do evento/);
+  await processar(s, { tipo: 'texto', texto: '31/02' }, d.deps);
+  assert.match(txt(d.enviadas.at(-2)), /Não entendi a data/);
+  const ano = new Date().getFullYear() + 1;
+  await processar(s, { tipo: 'texto', texto: `15/03/${ano}` }, d.deps);
+  assert.match(txt(ultima(d)), /Que horas/);
+  await processar(s, { tipo: 'texto', texto: '2 da tarde' }, d.deps);
+  assert.equal(s.agenda.campos.horario, '14:00');
+  assert.equal(ultima(d).tipo, 'lista', 'duração vem em lista');
+  await processar(s, { tipo: 'texto', texto: '1 hora' }, d.deps);
+  await processar(s, { tipo: 'texto', texto: 'Paraná' }, d.deps);
+  assert.equal(s.agenda.campos.estado, 'PR');
+  await processar(s, { tipo: 'texto', texto: 'curitiba' }, d.deps);
+  assert.equal(log.briefing[0].cidade, 'Curitiba'); assert.equal(log.briefing[0].local, 'PR'); assert.equal(log.briefing[0].formato, undefined);
+  assert.deepEqual(log.disp.map((x) => x.nome), ['Ana A', 'Dani D']);
+  assert.equal(log.disp[0].datas, `15/03/${ano}`);
+  assert.equal(s.fase, 'mesa-fim'); assert.match(txt(ultima(d)), /Pedi a agenda e o valor de Ana A, Dani D/);
+  await processar(s, { tipo: 'botao', id: 'agenda' }, d.deps);
+  assert.match(txt(ultima(d)), /Já pedi a agenda/);
+});
+
+await t('Etapa 7 online não pergunta estado nem cidade; conta sem CNPJ pede o CNPJ e segue', async () => {
+  const { d, log } = dublesAgenda([{ status: 428, j: { precisaCnpj: true, erro: 'Precisamos do CNPJ.' } }]);
+  const s = noFimDaMesa({ slots: { data: '2099-05-10', horario: '09:00', duracao: '1 hora' } });
+  await processar(s, { tipo: 'botao', id: 'agenda' }, d.deps);
+  await processar(s, { tipo: 'texto', texto: 'Palestra online' }, d.deps);
+  assert.match(txt(ultima(d)), /CNPJ/);
+  await processar(s, { tipo: 'texto', texto: '12.345' }, d.deps);
+  assert.match(txt(d.enviadas.at(-1)), /14 números/);
+  await processar(s, { tipo: 'texto', texto: '12.345.678/0001-90' }, d.deps);
+  assert.equal(log.disp.at(-1).extra.documento, '12345678000190');
+  assert.equal(log.briefing.length, 1, 'evento salvo uma vez só');
+  assert.equal(log.briefing[0].estado, 'Online');
+  assert.match(txt(ultima(d)), /Pronto! Pedi a agenda/);
+});
+
+await t('Etapa 9 quero contratar: botão da resposta registra a escolha e manda o contato', async () => {
+  const d = dubles(); let escolha = null;
+  d.deps.escolher = async (id, sessao, nome) => { escolha = [id, sessao, nome]; return { ok: true }; };
+  const s = noFimDaMesa();
+  await processar(s, { tipo: 'botao', id: 'qc|Ana A' }, d.deps);
+  assert.deepEqual(escolha, ['prev-1', 'S1', 'Ana A']);
+  assert.match(txt(d.enviadas.at(-2)), /Katyeli, da PSA, vai seguir com a proposta de Ana A/);
+  assert.equal(ultima(d).tipo, 'contato');
+});
+
+await t('Assinante: curadoria pronta chega pela Mesa, com "Agora não" no lugar de trocar', async () => {
+  const d = dubles({ pessoa: { fonte: 'ferramenta', nome: 'Paulo', email: 'p@c.com.br', doc: '1', produto: 'completa' }, roteiro: [{ mensagem: 'ok', completo: true }] });
+  d.deps.curar = async () => ({ ok: true, id: 'c9', sessao: 'SA' });
+  const pend = []; d.deps.pendente = async (on) => pend.push(on);
+  d.deps.resultado = async (id, sessao) => (sessao === 'SA' ? { pronto: true, resultado: { indicacoes: [{ nome: 'X', porque: [] }, { nome: 'Y', porque: [] }] } } : null);
+  const s = novaSessao('5511988887777');
+  await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);
+  assert.equal(s.fase, 'aguardando'); assert.deepEqual(pend, [true]);
+  await processar(s, { tipo: 'interno', acao: 'pendente' }, d.deps);
+  assert.equal(s.fase, 'mesa');
+  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'pular']);
+  await processar(s, { tipo: 'botao', id: 'pular' }, d.deps);
+  await processar(s, { tipo: 'botao', id: 'fica' }, d.deps);
+  assert.equal(s.fase, 'mesa-fim'); assert.deepEqual(s.mesa.manter, ['Y']);
+});
+
+await t('Datas e horas em português', () => {
+  const a = new Date().getFullYear() + 1;
+  assert.equal(lerData(`5/3/${a}`), `${a}-03-05`);
+  assert.equal(lerData('01/01/2020'), '', 'data passada não vale');
+  assert.equal(lerHora('9h'), '09:00'); assert.equal(lerHora('14:30'), '14:30'); assert.equal(lerHora('8 da noite'), '20:00');
 });
 
 await t('Tela: limites do WhatsApp (3 botões de 20, lista de 10 de 24)', () => {

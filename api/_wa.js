@@ -111,6 +111,14 @@ export function saidaSimulada() {
   return { simulada: true, enviadas, async enviar(m) { enviadas.push(...caber(m)); } };
 }
 
+// Modelo aprovado (fora da janela de 24 h): variáveis do corpo e, se houver, o payload do 1º botão de resposta rápida
+export async function graphEnviarModelo(para, nome, idioma, variaveis = [], payloadBotao = '') {
+  const c = await cfgWA();
+  const components = [{ type: 'body', parameters: variaveis.map((v) => ({ type: 'text', text: corta(v, 900) })) }];
+  if (payloadBotao) components.push({ type: 'button', sub_type: 'quick_reply', index: '0', parameters: [{ type: 'payload', payload: payloadBotao.slice(0, 256) }] });
+  return graph(`/${c.phoneId}/messages`, 'POST', { messaging_product: 'whatsapp', to: String(para).replace(/\D/g, ''), type: 'template', template: { name: nome, language: { code: idioma }, components } });
+}
+
 // "visto" + digitando... (enquanto o Márcio pensa). Nunca lança.
 export async function marcarLido(msgId) {
   try { const c = await cfgWA(); await graph(`/${c.phoneId}/messages`, 'POST', { messaging_product: 'whatsapp', status: 'read', message_id: msgId, typing_indicator: { type: 'text' } }); } catch (e) {}

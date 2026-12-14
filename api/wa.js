@@ -18,6 +18,7 @@ import resultadoHandler from './resultado.js';
 import { cfgWA, K_CFG_WA, assinaturaOk, saidaMeta, saidaSimulada, marcarLido, transcrever } from './_wa.js';
 import { localizarPessoa, canonFone } from './_wa-pessoa.js';
 import { processar, novaSessao, TTL_SESSAO_S } from './_wa-fluxo.js';
+import { FORMATOS, DURACOES, ESTADOS, CIDADES } from './_enums.js';
 
 const NOMES_DONAS = { '80454582': 'Katyeli' };
 
@@ -47,6 +48,11 @@ function depsSimuladas() {
     aceite: async () => ({ ok: true, em: new Date().toISOString() }),
     resultado: async () => ({ pronto: true, resultado: { indicacoes: SIM_NOMES } }),
     trocar: async () => (++trocas > 2 ? { ok: false, semReserva: true } : { ok: true, indicacao: { nome: `Reserva Teste ${trocas}`, perfil: 'Reserva', porque: ['Entrou na troca'] } }),
+    briefing: async () => ({ ok: true }),
+    disponibilidade: async () => ({ status: 200, j: { ok: true } }),
+    escolher: async () => ({ ok: true }),
+    curador: async () => ({ ok: true }),
+    vincular: async () => {},
   };
 }
 
@@ -59,7 +65,16 @@ function depsReais(saida, fone, simulado = false) {
       aceite: async (sessao, curadoria) => { const r = await chamar(contaHandler, { acao: 'aceite-protegida', sessao, origem: 'whatsapp', curadoria: curadoria || '' }, { headers: doWhats(fone) }); return r.j; },
       resultado: async (id, sessao) => { const r = await chamar(resultadoHandler, null, { method: 'GET', query: { id }, headers: sessao ? { 'x-sessao': sessao } : {} }); return r.j; },
       trocar: async (id, sessao, palestrante) => { const r = await chamar(resultadoHandler, { acao: 'trocar-um', sessao, palestrante }, { query: { id } }); return { ...(r.j || {}), ...(r.status !== 200 && r.j ? { ok: false } : {}) }; },
+      // etapa 7: os mesmos POSTs da página (dados do evento, pedido de agenda; CNPJ volta como 428 precisaCnpj)
+      briefing: async (id, sessao, campos) => { const r = await chamar(resultadoHandler, { acao: 'briefing', sessao, ...campos }, { query: { id } }); return { ...(r.j || {}), ok: r.status === 200 && !!(r.j && r.j.ok) }; },
+      disponibilidade: (id, sessao, nome, datas, extra) => chamar(resultadoHandler, { acao: 'disponibilidade', sessao, palestrantes: [nome], datas, ...extra }, { query: { id } }),
+      // etapa 9: "quero contratar" é o mesmo escolher da página (tarefa para o closer)
+      escolher: async (id, sessao, nome) => { const r = await chamar(resultadoHandler, { acao: 'escolher', sessao, palestrantes: [nome] }, { query: { id } }); return { ...(r.j || {}), ok: r.status === 200 && !!(r.j && r.j.ok) }; },
+      curador: async (id, sessao) => chamar(resultadoHandler, { acao: 'curador', sessao, mensagem: 'Pediu para falar com a equipe pelo WhatsApp.' }, { query: { id } }),
+      // a resposta do palestrante (etapa 8) volta para este WhatsApp
+      vincular: async (id) => { await redis().set(`ac:wa:cur:${id}`, fone, 'EX', 90 * 86400); },
     }),
+    enums: { FORMATOS, DURACOES, ESTADOS, CIDADES },
     enviar: (m) => saida.enviar(m),
     chat: async (corpo) => { const r = await chamar(chatHandler, corpo); if (r.status !== 200 || !r.j) throw new Error('chat ' + r.status); return r.j; },
     previa: simulado ? async () => ({ ok: true, id: 'simulada-' + Date.now() }) : (corpo) => criarPreviaCuradoria(corpo, 'wa:' + fone),
@@ -71,7 +86,7 @@ function depsReais(saida, fone, simulado = false) {
     },
     localizar: (f) => localizarPessoa(f),
     transcrever: (mediaId, pergunta) => transcrever(mediaId, pergunta),
-    equipe: async () => { const d = await whatsDaDona(''); return { fone: d.fone, nome: NOMES_DONAS[d.dono] || 'equipe' }; },
+    equipe: async (curadoriaId = '') => { const d = await whatsDaDona(simulado ? '' : curadoriaId); return { fone: d.fone, nome: NOMES_DONAS[d.dono] || 'equipe' }; },
   };
 }
 
@@ -202,7 +217,8 @@ export default async function handler(req, res) {
           const n = await r.incr(`ac:wa:ritmo:${fone}`); if (n === 1) await r.expire(`ac:wa:ritmo:${fone}`, 60);
           if (n > 20) return;
           marcarLido(m.id);
-          await r.set(`ac:wa:waid:${fone}`, m.from, 'EX', 30 * 86400);   // o cron responde para o mesmo número da Meta
+          await r.set(`ac:wa:waid:${fone}`, m.from, 'EX', 30 * 86400);
+          await r.set(`ac:wa:ultima:${fone}`, String(Date.now()), 'EX', 23 * 3600);   // janela da Meta (24 h) para mensagem livre   // o cron responde para o mesmo número da Meta
           await tratar(fone, entradaDaMeta(m), saidaMeta(m.from));
           await esperarNomes(fone, m.from);
         })().catch((e) => console.error('WA_MSG_FALHOU', e.message)));

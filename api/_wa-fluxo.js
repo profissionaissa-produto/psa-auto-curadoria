@@ -126,7 +126,9 @@ async function falar(s, deps, texto, w = null) {
 }
 
 async function equipe(s, deps) {
-  const q = await deps.equipe().catch(() => null);
+  const cur = s.mesa && s.mesa.id;
+  if (cur && s.conta && deps.curador) await deps.curador(cur, s.conta.sessao).catch(() => null);
+  const q = await deps.equipe(cur || '').catch(() => null);
   await deps.enviar({ tipo: 'texto', texto: `Claro! A ${q?.nome || 'nossa equipe'} da PSA te atende por aqui${q?.fone ? ' neste WhatsApp:' : '.'} Se quiser, eu sigo com a sua curadoria também, é só me responder.` });
   if (q?.fone) await deps.enviar({ tipo: 'contato', nome: `${q.nome || 'Equipe'} · PSA`, fone: q.fone });
   s.pediuEquipe = Date.now();
@@ -137,6 +139,7 @@ export async function processar(s, e, deps) {
   if (e.tipo === 'interno') return e.acao === 'pendente' ? checarPendente(s, deps) : undefined;   // cron: os nomes ficaram prontos?
   s.em = Date.now();
   if (e.tipo === 'botao' && e.id === 'equipe') return equipe(s, deps);
+  if (e.tipo === 'botao' && /^qc\|/.test(e.id || '')) return queroContratar(s, e.id.slice(3), deps);   // veio com a resposta do palestrante
   if (e.tipo === 'texto' && QUER_EQUIPE.test(String(e.texto || '').trim())) return equipe(s, deps);
   if (e.tipo === 'texto' && RECOMECAR.test(String(e.texto || '').trim())) {
     const pessoa = s.pessoa; Object.assign(s, novaSessao(s.fone), { pessoa });
@@ -158,6 +161,7 @@ export async function processar(s, e, deps) {
   if (s.fase === 'aguardando') return checarPendente(s, deps, true);
   if (s.fase === 'mesa') return responderMesa(s, r.valor, r.id, deps);
   if (s.fase === 'mesa-fim') return responderFim(s, r.valor, r.id, deps);
+  if (s.fase === 'agenda') return responderAgenda(s, r.valor, deps);
   if (s.fase === 'lp-conta') return equipe(s, deps);
   return deps.enviar({ tipo: 'texto', texto: 'Estou com a sua curadoria aqui. Se quiser começar outra, escreva "recomeçar".' });
 }
@@ -448,7 +452,8 @@ async function iniciarMesa(s, j, deps) {
   const inds = j.resultado.indicacoes;
   s.fase = 'mesa';
   s.mesa = { id: s.previa.id, idx: 0, manter: [], lista: inds.map(pequeno) };
-  await falar(s, deps, `Seus ${inds.length} nomes estão prontos! 🎯 Vou te mostrar um por vez: toque em *✓ Fica* para manter ou *✕ Trocar* que eu trago outro na hora.\n\nSe preferir ver todos juntos: ${linkCuradoria(s.previa.id)}`);
+  if (deps.vincular) await deps.vincular(s.previa.id).catch(() => {});   // a resposta do palestrante volta para este WhatsApp
+  await falar(s, deps, (s.modo === 'ferramenta' ? `Sua curadoria está pronta! 🎯 São ${inds.length} nomes; vou te mostrar um por vez. Toque em *✓ Fica* nos que você quer consultar agenda e valor.` : `Seus ${inds.length} nomes estão prontos! 🎯 Vou te mostrar um por vez: toque em *✓ Fica* para manter ou *✕ Trocar* que eu trago outro na hora.`) + `\n\nSe preferir ver todos juntos: ${linkCuradoria(s.previa.id)}`);
   return mostrarCartao(s, deps);
 }
 function textoCartao(s, ind, i, tot) {
@@ -463,14 +468,14 @@ function textoCartao(s, ind, i, tot) {
 async function mostrarCartao(s, deps) {
   const m = s.mesa, ind = m.lista[m.idx];
   return deps.enviar({ tipo: 'botoes', imagem: /^https:\/\//.test(ind.foto) ? ind.foto : '', texto: textoCartao(s, ind, m.idx, m.lista.length),
-    botoes: [{ id: 'fica', titulo: '✓ Fica' }, { id: 'trocar', titulo: '✕ Trocar' }] });
+    botoes: [{ id: 'fica', titulo: '✓ Fica' }, s.modo === 'ferramenta' ? { id: 'pular', titulo: 'Agora não' } : { id: 'trocar', titulo: '✕ Trocar' }] });
 }
 async function responderMesa(s, valor, id, deps) {
   const t = semAcento(valor);
-  const acao = id === 'fica' || id === 'trocar' ? id : /\b(troc\w*|outro|nao|tira\w*)\b/.test(t) ? 'trocar' : (/\b(fica|mant\w*|gostei|quero)\b/.test(t) || ehConfirmacao(valor)) ? 'fica' : '';
+  const acao = id === 'pular' ? 'pular' : id === 'fica' || id === 'trocar' ? id : s.modo === 'ferramenta' && /\b(nao|pula\w*|proximo)\b/.test(t) ? 'pular' : /\b(troc\w*|outro|nao|tira\w*)\b/.test(t) ? 'trocar' : (/\b(fica|mant\w*|gostei|quero)\b/.test(t) || ehConfirmacao(valor)) ? 'fica' : '';
   if (!acao) return mostrarCartao(s, deps);
   const m = s.mesa, ind = m.lista[m.idx];
-  if (acao === 'trocar') {
+  if (acao === 'trocar' && s.modo !== 'ferramenta') {
     const r = await deps.trocar(m.id, s.conta && s.conta.sessao, ind.nome).catch(() => null);
     if (r && r.ok && r.indicacao) {
       m.lista[m.idx] = pequeno(r.indicacao);
@@ -479,7 +484,7 @@ async function responderMesa(s, valor, id, deps) {
     }
     if (r && r.semReserva) await deps.enviar({ tipo: 'texto', texto: `Não tenho mais nomes na reserva para trocar ${ind.nome}, então ele fica de fora da sua seleção. Se quiser outro nome, a nossa equipe busca para você.` });
     else return deps.enviar({ tipo: 'botoes', texto: (r && r.erro) || 'Não consegui trocar agora. Tenta de novo?', botoes: [{ id: 'trocar', titulo: '✕ Trocar' }, { id: 'fica', titulo: '✓ Fica' }] });
-  } else if (!m.manter.includes(ind.nome)) m.manter.push(ind.nome);
+  } else if (acao === 'fica' && !m.manter.includes(ind.nome)) m.manter.push(ind.nome);
   m.idx++;
   if (m.idx < m.lista.length) return mostrarCartao(s, deps);
   return fimMesa(s, deps);
@@ -493,10 +498,7 @@ async function fimMesa(s, deps) {
 }
 async function responderFim(s, valor, id, deps) {
   if (id === 'rever') { s.mesa.idx = 0; s.mesa.manter = []; s.fase = 'mesa'; return mostrarCartao(s, deps); }
-  if (id === 'agenda' || /agenda|valor|dispon/i.test(String(valor || ''))) {
-    // etapa 7 (pedido de agenda pelo WhatsApp) é a próxima; até lá, o pedido sai pela página da curadoria
-    return deps.enviar({ tipo: 'texto', texto: `Para pedir a agenda e o valor de quem ficou, é por aqui: ${linkCuradoria(s.mesa.id)}\n\nA PSA consulta cada palestrante e te avisa assim que ele responder.` });
-  }
+  if (id === 'agenda' || /agenda|valor|dispon/i.test(String(valor || ''))) return pedirAgenda(s, deps);
   return fimMesa(s, deps);
 }
 
@@ -560,7 +562,148 @@ async function finalizarAssinante(s, deps) {
   s.fase = 'curando';
   await deps.enviar({ tipo: 'texto', texto: 'Perfeito, é tudo o que eu precisava. Estou montando a sua curadoria agora; leva uns minutos e eu te aviso aqui.' });
   const r = await deps.curar(corpo, s.pessoa).catch((e) => ({ ok: false, erro: e.message }));
-  if (r && r.ok && r.id) { s.curadoria = { id: r.id, em: Date.now() }; return; }
+  if (r && r.ok && r.id) {
+    // daqui em diante é a mesma espera e a mesma Mesa da LP (o assinante já aceitou os termos na conta)
+    s.curadoria = { id: r.id, em: Date.now() };
+    s.previa = { id: r.id, estado: 'gerando' }; s.conta = { sessao: r.sessao };
+    s.aceite = { em: new Date().toISOString() }; s.avisouEspera = true;
+    s.fase = 'aguardando';
+    return deps.pendente(true);
+  }
   s.fase = 'conversa';
   return deps.enviar({ tipo: 'botoes', texto: `Não consegui registrar a curadoria agora${r && r.erro ? ': ' + r.erro : ''}. Se continuar, a nossa equipe te ajuda.`, botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
+}
+
+// ── etapa 7: pedir agenda e valor dos que ficaram (o mesmo pedido da página da curadoria) ──
+// A LP grátis pula formato, horário, duração e local; o palestrante precisa deles para responder.
+// Pergunta só o que falta (igual ao pedirEventoDisponibilidade da ferramenta), salva no briefing e
+// pede um nome por vez. Conta da LP sem CNPJ: pede o CNPJ na primeira vez (precisaCnpj).
+const UF_NOME = { acre: 'AC', alagoas: 'AL', amapa: 'AP', amazonas: 'AM', bahia: 'BA', ceara: 'CE', 'distrito federal': 'DF', brasilia: 'DF', 'espirito santo': 'ES', goias: 'GO', maranhao: 'MA', 'mato grosso do sul': 'MS', 'mato grosso': 'MT', 'minas gerais': 'MG', minas: 'MG', para: 'PA', paraiba: 'PB', parana: 'PR', pernambuco: 'PE', piaui: 'PI', 'rio de janeiro': 'RJ', 'rio grande do norte': 'RN', 'rio grande do sul': 'RS', rondonia: 'RO', roraima: 'RR', 'santa catarina': 'SC', 'sao paulo': 'SP', sergipe: 'SE', tocantins: 'TO' };
+const vazioEv = (v) => !String(v || '').trim() || /a definir|n[aã]o sei/i.test(String(v));
+const ehOnlineEv = (c) => /online/i.test(c.formato || '');
+const hoje = () => new Date().toISOString().slice(0, 10);
+export function lerData(t) {
+  const m = String(t || '').match(/(\d{1,2})\s*[/.-]\s*(\d{1,2})(?:\s*[/.-]\s*(\d{2,4}))?/);
+  if (!m) return '';
+  const d = +m[1], mes = +m[2];
+  if (d < 1 || d > 31 || mes < 1 || mes > 12) return '';
+  let a = m[3] ? +m[3] : new Date().getFullYear();
+  if (a < 100) a += 2000;
+  if (new Date(Date.UTC(a, mes - 1, d)).getUTCDate() !== d) return '';   // 31/02 não existe
+  let iso = `${a}-${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  if (!m[3] && iso < hoje()) iso = `${a + 1}${iso.slice(4)}`;   // "15/03" sem ano = a próxima
+  return iso >= hoje() ? iso : '';
+}
+export function lerHora(t) {
+  const x = semAcento(t);
+  const m = x.match(/(\d{1,2})\s*(?:h|:|hs|horas?)\s*(\d{2})?/) || x.match(/(\d{1,2})\s*(?:da|de)\s*(?:manha|tarde|noite)/) || x.match(/^\s*(\d{1,2})\s*$/);
+  if (!m) return '';
+  let h = +m[1]; const mi = m[2] ? +m[2] : 0;
+  if (/\b(tarde|noite)\b/.test(x) && h < 12) h += 12;
+  if (h > 23 || mi > 59) return '';
+  return `${String(h).padStart(2, '0')}:${String(Math.round(mi / 15) * 15 % 60).padStart(2, '0')}`;
+}
+function lerUF(t, ESTADOS) {
+  const x = semAcento(t).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const sig = x.toUpperCase();
+  if (sig.length === 2 && ESTADOS.includes(sig)) return sig;
+  const nomes = Object.keys(UF_NOME).sort((a, b) => b.length - a.length);
+  const n = nomes.find((k) => x === k || x.includes(k));
+  return n ? UF_NOME[n] : '';
+}
+function lerCidade(t, lista) {
+  const x = semAcento(t).trim();
+  return lista.find((c) => semAcento(c) === x) || lista.find((c) => semAcento(c).startsWith(x) && x.length >= 4) || '';
+}
+function faltaAgenda(s) {
+  const c = { ...(s.slots || {}), ...(s.agenda.campos || {}) };
+  const f = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(c.data || '')) || c.data < hoje()) f.push('data');
+  if (vazioEv(c.formato)) f.push('formato');
+  if (vazioEv(c.horario)) f.push('horario');
+  if (vazioEv(c.duracao)) f.push('duracao');
+  if (!ehOnlineEv(c)) { if (vazioEv(c.estado)) f.push('estado'); if (vazioEv(c.cidade)) f.push('cidade'); }
+  return f;
+}
+async function pedirAgenda(s, deps) {
+  const m = s.mesa || {};
+  const jaPedidos = new Set((s.agenda && s.agenda.pedidos) || []);
+  const nomes = (m.manter || []).filter((n) => !jaPedidos.has(n));
+  if (!nomes.length) {
+    return deps.enviar({ tipo: 'botoes', texto: (m.manter || []).length ? 'Já pedi a agenda e o valor de todos que ficaram. Te aviso aqui assim que cada um responder.' : 'Nenhum nome ficou na sua seleção ainda.', botoes: [{ id: 'rever', titulo: 'Rever a seleção' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
+  }
+  s.agenda = { ...(s.agenda || {}), nomes, campos: (s.agenda && s.agenda.campos) || {}, pedidos: [...jaPedidos] };
+  s.fase = 'agenda';
+  await deps.enviar({ tipo: 'texto', texto: `Vou pedir a agenda e o valor de ${nomes.join(', ')}. Para o palestrante responder, ele precisa saber quando, onde e como é o evento.` });
+  return proximaPergunta(s, deps);
+}
+async function proximaPergunta(s, deps) {
+  if (s.agenda.cnpj) return deps.enviar({ tipo: 'texto', texto: s.agenda.cnpj === 'empresa' ? 'E qual o nome da empresa?' : 'Para pedir a agenda, preciso do CNPJ da empresa: a proposta e o contrato saem no nome dela. Qual é?' });
+  const falta = faltaAgenda(s);
+  s.agenda.perg = falta[0] || '';
+  if (!s.agenda.perg) return enviarPedidos(s, deps);
+  const E = deps.enums;
+  if (s.agenda.perg === 'data') return falar(s, deps, 'Qual a data do evento? (ex.: 15/03)');
+  if (s.agenda.perg === 'formato') return falar(s, deps, 'É palestra, treinamento ou mentoria? Presencial ou online?', { campo: 'formato', tipo: 'chips', opcoes: E.FORMATOS });
+  if (s.agenda.perg === 'horario') return falar(s, deps, 'Que horas começa? (ex.: 9h ou 14:30)');
+  if (s.agenda.perg === 'duracao') return falar(s, deps, 'Quanto tempo de palestra?', { campo: 'duracao', tipo: 'chips', opcoes: E.DURACOES });
+  if (s.agenda.perg === 'estado') return falar(s, deps, 'Em que estado vai ser? (ex.: PR ou Paraná)');
+  return falar(s, deps, 'E em qual cidade?');
+}
+async function responderAgenda(s, valor, deps) {
+  const a = s.agenda, E = deps.enums;
+  if (a.cnpj === 'cnpj') { const d = String(valor || '').replace(/\D/g, ''); if (d.length !== 14) return deps.enviar({ tipo: 'texto', texto: 'Esse CNPJ não fechou: são 14 números. Pode mandar de novo?' }); a.documento = d; a.cnpj = ''; return enviarPedidos(s, deps); }
+  if (a.cnpj === 'empresa') { if (String(valor || '').trim().length < 2) return proximaPergunta(s, deps); a.empresa = String(valor).trim(); a.cnpj = ''; return enviarPedidos(s, deps); }
+  let v = '', erro = '';
+  if (a.perg === 'data') { v = lerData(valor); erro = 'Não entendi a data (ou ela já passou). Me manda no formato dia/mês, ex.: 15/03.'; }
+  else if (a.perg === 'formato') { v = E.FORMATOS.find((f) => f === valor) || E.FORMATOS.find((f) => semAcento(f) === semAcento(valor)) || ''; erro = 'Escolhe uma das opções, por favor.'; }
+  else if (a.perg === 'horario') { v = lerHora(valor); erro = 'Não entendi o horário. Ex.: 9h, 14:30.'; }
+  else if (a.perg === 'duracao') { v = E.DURACOES.find((f) => f === valor) || E.DURACOES.find((f) => semAcento(f) === semAcento(valor)) || ''; erro = 'Escolhe uma das opções, por favor.'; }
+  else if (a.perg === 'estado') { v = lerUF(valor, E.ESTADOS); erro = 'Não achei esse estado. Pode mandar a sigla, tipo SP?'; }
+  else if (a.perg === 'cidade') { v = lerCidade(valor, E.CIDADES[a.campos.estado || s.slots.estado] || []); erro = 'Não achei essa cidade nesse estado. Confere o nome?'; }
+  if (!v) { await deps.enviar({ tipo: 'texto', texto: erro }); return proximaPergunta(s, deps); }
+  a.campos[a.perg] = v;
+  if (a.perg === 'formato' && /online/i.test(v)) { a.campos.estado = 'Online'; a.campos.cidade = ''; }
+  return proximaPergunta(s, deps);
+}
+async function enviarPedidos(s, deps) {
+  const a = s.agenda, id = s.mesa.id, sessao = s.conta && s.conta.sessao;
+  if (Object.keys(a.campos).length && !a.briefingSalvo) {
+    const c = { ...a.campos };
+    if (c.estado) c.local = c.estado;
+    const r = await deps.briefing(id, sessao, c).catch(() => null);
+    if (!r || !r.ok) return deps.enviar({ tipo: 'botoes', texto: (r && r.erro) || 'Não consegui salvar os dados do evento agora. Tenta de novo?', botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }] });
+    a.briefingSalvo = true;
+    Object.assign(s.slots, a.campos);
+  }
+  const dataIso = a.campos.data || s.slots.data;
+  const datas = dataIso.split('-').reverse().join('/');
+  const ok = [];
+  for (const nome of [...a.nomes]) {
+    const extra = { ...(a.documento ? { documento: a.documento } : {}), ...(a.empresa ? { empresa: a.empresa } : {}) };
+    const r = await deps.disponibilidade(id, sessao, nome, datas, extra).catch(() => ({ status: 500, j: {} }));
+    if (r.status === 428 && r.j && r.j.precisaCnpj) {
+      a.cnpj = r.j.campo === 'empresa' ? 'empresa' : 'cnpj';
+      if (a.cnpj === 'cnpj') delete a.documento;
+      if (ok.length) await deps.enviar({ tipo: 'texto', texto: `Pedi a agenda de ${ok.join(', ')}.` });
+      return deps.enviar({ tipo: 'texto', texto: r.j.campo === 'empresa' ? 'E qual o nome da empresa?' : (r.j.erro || 'Para pedir a agenda, preciso do CNPJ da empresa. Qual é?') });
+    }
+    if (r.status === 200 && r.j && r.j.ok) { ok.push(nome); a.pedidos.push(nome); a.nomes = a.nomes.filter((n) => n !== nome); continue; }
+    s.fase = 'mesa-fim';
+    if (ok.length) await deps.enviar({ tipo: 'texto', texto: `Pedi a agenda e o valor de ${ok.join(', ')}.` });
+    return deps.enviar({ tipo: 'botoes', texto: (r.j && r.j.erro) || `Não consegui pedir a agenda de ${nome} agora.`, botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
+  }
+  s.fase = 'mesa-fim';
+  return deps.enviar({ tipo: 'texto', texto: `Pronto! Pedi a agenda e o valor de ${ok.join(', ')} para ${datas}. A PSA consulta cada palestrante e te avisa aqui assim que ele responder, em até 1 dia útil.` });
+}
+
+// ── etapa 9: quero contratar (botão que vem com a resposta do palestrante) ──
+async function queroContratar(s, nome, deps) {
+  const id = s.mesa && s.mesa.id;
+  if (!id || !s.conta) return equipe(s, deps);
+  const r = await deps.escolher(id, s.conta.sessao, nome).catch(() => null);
+  if (!r || !r.ok) return deps.enviar({ tipo: 'botoes', texto: (r && r.erro) || 'Não consegui registrar agora.', botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
+  const q = await deps.equipe(id).catch(() => null);
+  await deps.enviar({ tipo: 'texto', texto: `Anotado! ${q && q.nome && q.nome !== 'equipe' ? `A ${q.nome}, da PSA,` : 'A nossa equipe'} vai seguir com a proposta de ${nome}. Se preferir adiantar, o WhatsApp é este:` });
+  if (q && q.fone) await deps.enviar({ tipo: 'contato', nome: `${q.nome || 'Equipe'} · PSA`, fone: q.fone });
 }
