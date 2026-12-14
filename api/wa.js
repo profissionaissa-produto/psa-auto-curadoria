@@ -197,6 +197,15 @@ async function corpoCru(req) {
   return typeof b === 'string' ? b : b ? JSON.stringify(b) : '';
 }
 
+// diário curto do webhook (sem log da Vercel à mão): motivo de cada decisão, telefone só com 4 dígitos
+async function diario(motivo, extra = {}) {
+  try {
+    const r = redis();
+    await r.lpush('ac:wa:diario', JSON.stringify({ em: new Date().toISOString(), motivo, ...extra }));
+    await r.ltrim('ac:wa:diario', 0, 79);
+  } catch (e) {}
+}
+
 async function superAdmin(sessao) {
   const s = await lerSessao(sessao).catch(() => null);
   return s && s.superAdmin ? s : null;
@@ -227,9 +236,10 @@ export default async function handler(req, res) {
   try { b = cru ? JSON.parse(cru) : (await lerCorpo(req)); } catch (e) { return res.status(400).json({ erro: 'json' }); }
 
   // ── painel: configurar e simular (super admin) ──
-  if (b.acao === 'config' || b.acao === 'simular' || b.acao === 'desvincular') {
+  if (b.acao === 'config' || b.acao === 'simular' || b.acao === 'desvincular' || b.acao === 'diario') {
     const sess = await superAdmin(b.sessao);
     if (!sess) return res.status(403).json({ erro: 'só super admin' });
+    if (b.acao === 'diario') return res.status(200).json({ ok: true, itens: (await redis().lrange('ac:wa:diario', 0, 39)).map((x) => JSON.parse(x)) });
     if (b.acao === 'desvincular') {
       const f = canonFone(b.fone || '').replace(/^\+/, '');
       if (!f) return res.status(400).json({ erro: 'fone: telefone' });
@@ -255,8 +265,13 @@ export default async function handler(req, res) {
   }
 
   // ── Meta ──
-  if (!assinaturaOk(cru, req.headers['x-hub-signature-256'], cfg.appSecret)) return res.status(401).json({ erro: 'assinatura' });
+  if (!assinaturaOk(cru, req.headers['x-hub-signature-256'], cfg.appSecret)) {
+    await diario('assinatura', { tam: cru.length, temCab: !!req.headers['x-hub-signature-256'] });
+    return res.status(401).json({ erro: 'assinatura' });
+  }
   res.status(200).json({ ok: true });
+  const resumo = (b.entry || []).flatMap((e) => (e.changes || []).map((c) => ({ campo: c.field, num: String(c.value?.metadata?.phone_number_id || ''), msgs: (c.value?.messages || []).length, st: (c.value?.statuses || []).length })));
+  if (resumo.some((x) => x.msgs)) waitUntil(diario('recebido', { ligado: cfg.ligado, nosso: cfg.phoneId, resumo }));
   if (!cfg.ligado) return;
   const trabalhos = [];
   for (const ent of b.entry || []) {
@@ -272,7 +287,8 @@ export default async function handler(req, res) {
           if (!(await r.set(`ac:wa:msg:${m.id}`, '1', 'EX', 86400, 'NX'))) return;   // a Meta reenvia: trata uma vez só
           const fone = canonFone(m.from).replace(/^\+/, '');
           const entrada = entradaDaMeta(m);
-          if (!(await r.exists(`ac:wa:s:${fone}`)) && !portaDeEntrada(entrada, cfg.gatilho)) return;   // não é da Auto Curadoria: fica com o HubSpot
+          if (!(await r.exists(`ac:wa:s:${fone}`)) && !portaDeEntrada(entrada, cfg.gatilho)) { await diario('porta', { f: fone.slice(-4), tipo: entrada.tipo }); return; }   // não é da Auto Curadoria: fica com o HubSpot
+          await diario('entrou', { f: fone.slice(-4), tipo: entrada.tipo });
           // freio contra robô do outro lado (anti-loop): mais de 20 mensagens por minuto, ignora
           const n = await r.incr(`ac:wa:ritmo:${fone}`); if (n === 1) await r.expire(`ac:wa:ritmo:${fone}`, 60);
           if (n > 20) return;
@@ -281,7 +297,7 @@ export default async function handler(req, res) {
           await r.set(`ac:wa:ultima:${fone}`, String(Date.now()), 'EX', 23 * 3600);   // janela da Meta (24 h) para mensagem livre   // o cron responde para o mesmo número da Meta
           await tratar(fone, entrada, saidaMeta(m.from));
           await esperarNomes(fone, m.from);
-        })().catch((e) => console.error('WA_MSG_FALHOU', e.message)));
+        })().catch((e) => { console.error('WA_MSG_FALHOU', e.message); return diario('erro', { msg: String(e.message).slice(0, 200) }); }));
       }
     }
   }
