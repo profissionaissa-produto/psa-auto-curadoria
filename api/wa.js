@@ -262,6 +262,9 @@ export default async function handler(req, res) {
   for (const ent of b.entry || []) {
     for (const ch of ent.changes || []) {
       const v = ch.value || {};
+      // a WABA pode ter outros números (ex.: os dos Farmers no HubSpot): o webhook recebe todos,
+      // mas o Márcio só responde ao número da Auto Curadoria. Sem phoneId configurado, não responde nada.
+      if (String(v.metadata?.phone_number_id || '') !== String(cfg.phoneId || '')) continue;
       for (const st of v.statuses || []) if (st.status === 'failed') console.error('WA_ENVIO_FALHOU', String(st.recipient_id || '').slice(-4), JSON.stringify(st.errors || []).slice(0, 300));
       for (const m of v.messages || []) {
         trabalhos.push((async () => {
