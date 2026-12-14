@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { processar, novaSessao, telaWhats, ehConfirmacao, lerValor, rotulo, lerData, lerHora } from '../api/_wa-fluxo.js';
 import { FORMATOS, DURACOES, ESTADOS, CIDADES } from '../api/_enums.js';
 import { canonFone, nacionais } from '../api/_wa-pessoa.js';
-import { paraMeta, caber } from '../api/_wa.js';
+import { paraMeta, caber, portaDeEntrada } from '../api/_wa.js';
 
 let ok = 0;
 const t = async (nome, fn) => { try { await fn(); ok++; } catch (e) { console.error('FALHOU:', nome, '\n ', e.message); process.exitCode = 1; } };
@@ -385,6 +385,17 @@ await t('Utilidades iguais às da LP', () => {
   assert.equal(lerValor('R$ 15.000'), 15000); assert.equal(lerValor('8 mil'), 8000); assert.equal(lerValor('5'), 5000);
   assert.ok(ehConfirmacao('tá ótimo, pode mandar')); assert.ok(!ehConfirmacao('pode mudar o tema'));
   assert.equal(rotulo('1. LIDERANÇA E GESTÃO'), 'Liderança e gestão'); assert.equal(rotulo('SIPAT'), 'SIPAT');
+});
+
+await t('Porta de entrada do número compartilhado com o marketing', () => {
+  assert.ok(portaDeEntrada({ tipo: 'texto', texto: 'Quero fazer minha Auto Curadoria' }));
+  assert.ok(portaDeEntrada({ tipo: 'texto', texto: 'oi, vi a AUTO-CURADORIA no site' }));
+  assert.ok(portaDeEntrada({ tipo: 'botao', id: 'qc|Ana Silva', titulo: 'Quero contratar' }));
+  assert.ok(!portaDeEntrada({ tipo: 'texto', texto: 'Oi, recebi a mensagem sobre a curadoria de palestras' }));
+  assert.ok(!portaDeEntrada({ tipo: 'texto', texto: 'oi' }));
+  assert.ok(!portaDeEntrada({ tipo: 'botao', id: 'tenho interesse', titulo: 'Tenho interesse' }));
+  assert.ok(!portaDeEntrada({ tipo: 'audio', mediaId: '1' }));
+  assert.ok(portaDeEntrada({ tipo: 'texto', texto: 'quero o márcio' }, 'auto curadoria, quero o marcio'));
 });
 
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);

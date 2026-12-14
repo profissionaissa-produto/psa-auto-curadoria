@@ -16,7 +16,7 @@ import chatHandler from './chat.js';
 import curarHandler from './curar.js';
 import contaHandler from './conta.js';
 import resultadoHandler from './resultado.js';
-import { cfgWA, K_CFG_WA, assinaturaOk, saidaMeta, saidaSimulada, marcarLido, transcrever } from './_wa.js';
+import { cfgWA, K_CFG_WA, assinaturaOk, saidaMeta, saidaSimulada, marcarLido, transcrever, portaDeEntrada } from './_wa.js';
 import { localizarPessoa, canonFone, vincularFone, desvincularFone } from './_wa-pessoa.js';
 import { processar, novaSessao, TTL_SESSAO_S } from './_wa-fluxo.js';
 import { FORMATOS, DURACOES, ESTADOS, CIDADES } from './_enums.js';
@@ -239,10 +239,10 @@ export default async function handler(req, res) {
     }
     if (b.acao === 'config') {
       const campos = {};
-      for (const k of ['token', 'phoneId', 'verify', 'appSecret', 'transcricao', 'ligado']) if (typeof b[k] === 'string') campos[k] = b[k].trim();
+      for (const k of ['token', 'phoneId', 'verify', 'appSecret', 'transcricao', 'ligado', 'gatilho']) if (typeof b[k] === 'string') campos[k] = b[k].trim();
       if (Object.keys(campos).length) await redis().hset(K_CFG_WA, campos);
       const c = await cfgWA(true);
-      return res.status(200).json({ ok: true, phoneId: c.phoneId, token: c.token ? '…' + c.token.slice(-4) : '', verify: !!c.verify, appSecret: !!c.appSecret, transcricao: c.transcricao || '(board)', ligado: c.ligado });
+      return res.status(200).json({ ok: true, phoneId: c.phoneId, token: c.token ? '…' + c.token.slice(-4) : '', verify: !!c.verify, appSecret: !!c.appSecret, transcricao: c.transcricao || '(board)', ligado: c.ligado, gatilho: c.gatilho });
     }
     const fone = canonFone(b.de || '').replace(/^\+/, '');
     if (!fone) return res.status(400).json({ erro: 'de: telefone' });
@@ -271,13 +271,15 @@ export default async function handler(req, res) {
           const r = redis();
           if (!(await r.set(`ac:wa:msg:${m.id}`, '1', 'EX', 86400, 'NX'))) return;   // a Meta reenvia: trata uma vez só
           const fone = canonFone(m.from).replace(/^\+/, '');
+          const entrada = entradaDaMeta(m);
+          if (!(await r.exists(`ac:wa:s:${fone}`)) && !portaDeEntrada(entrada, cfg.gatilho)) return;   // não é da Auto Curadoria: fica com o HubSpot
           // freio contra robô do outro lado (anti-loop): mais de 20 mensagens por minuto, ignora
           const n = await r.incr(`ac:wa:ritmo:${fone}`); if (n === 1) await r.expire(`ac:wa:ritmo:${fone}`, 60);
           if (n > 20) return;
           marcarLido(m.id);
           await r.set(`ac:wa:waid:${fone}`, m.from, 'EX', 30 * 86400);
           await r.set(`ac:wa:ultima:${fone}`, String(Date.now()), 'EX', 23 * 3600);   // janela da Meta (24 h) para mensagem livre   // o cron responde para o mesmo número da Meta
-          await tratar(fone, entradaDaMeta(m), saidaMeta(m.from));
+          await tratar(fone, entrada, saidaMeta(m.from));
           await esperarNomes(fone, m.from);
         })().catch((e) => console.error('WA_MSG_FALHOU', e.message)));
       }

@@ -25,9 +25,24 @@ export async function cfgWA(forcar = false) {
     // fluxo de transcrição do n8n (decisão do Renato, 14/12). Sem ele, usa o do board (o mesmo da LP).
     transcricao: h.transcricao || process.env.WA_TRANSCRICAO_URL || '',
     ligado: String(h.ligado ?? process.env.WA_LIGADO ?? '1') !== '0',
+    // porta de entrada (14/12): o número é compartilhado com o marketing e a caixa do HubSpot, então
+    // conversa NOVA só abre se a mensagem tiver uma destas frases (vírgula separa). O link wa.me da
+    // Auto Curadoria já vem com "Quero fazer minha Auto Curadoria".
+    gatilho: h.gatilho || 'auto curadoria',
   };
   _cfgEm = Date.now();
   return _cfg;
+}
+
+// Número compartilhado (marketing + caixa do HubSpot): quem NÃO está numa conversa com o Márcio só
+// entra se a mensagem trouxer a frase do link da Auto Curadoria, ou se for o botão "Quero contratar"
+// do aviso de resposta do palestrante (payload qc|). O resto fica só na caixa do HubSpot, sem resposta.
+const normPorta = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export function portaDeEntrada(entrada, gatilho = 'auto curadoria') {
+  if (entrada.tipo === 'botao' && /^qc\|/.test(entrada.id || '')) return true;
+  const texto = normPorta(entrada.tipo === 'texto' ? entrada.texto : entrada.titulo);
+  if (!texto) return false;
+  return String(gatilho).split(',').map(normPorta).filter(Boolean).some((g) => texto.includes(g));
 }
 
 // assinatura da Meta (X-Hub-Signature-256 = sha256=HMAC(appSecret, corpo cru))
