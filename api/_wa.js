@@ -50,7 +50,8 @@ export function paraMeta(para, m) {
   const base = { messaging_product: 'whatsapp', recipient_type: 'individual', to: para };
   const corpo = (t) => ({ text: String(t || '').slice(0, 1024) || '…' });
   if (m.tipo === 'botoes') {
-    return { ...base, type: 'interactive', interactive: { type: 'button', body: corpo(m.texto),
+    // cartão da Mesa: foto do palestrante no topo da mensagem com os botões
+    return { ...base, type: 'interactive', interactive: { type: 'button', ...(m.imagem ? { header: { type: 'image', image: { link: m.imagem } } } : {}), body: corpo(m.texto),
       action: { buttons: m.botoes.slice(0, 3).map(b => ({ type: 'reply', reply: { id: String(b.id).slice(0, 256), title: corta(b.titulo, 20) } })) } } };
   }
   if (m.tipo === 'lista') {
@@ -93,7 +94,15 @@ export function saidaMeta(para) {
     simulada: false,
     async enviar(m) {
       const c = await cfgWA();
-      for (const p of caber(m)) await graph(`/${c.phoneId}/messages`, 'POST', paraMeta(para, p));
+      for (const p of caber(m)) {
+        try { await graph(`/${c.phoneId}/messages`, 'POST', paraMeta(para, p)); }
+        catch (e) {
+          if (!p.imagem) throw e;
+          // foto que a Meta não conseguiu baixar: manda o cartão sem a foto
+          console.error('WA_FOTO_FALHOU', e.message.slice(0, 200));
+          await graph(`/${c.phoneId}/messages`, 'POST', paraMeta(para, { ...p, imagem: '' }));
+        }
+      }
     },
   };
 }

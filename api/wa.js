@@ -13,6 +13,8 @@ import { lerSessao, sessaoDoWhats } from './_auth.js';
 import { criarPreviaCuradoria } from './_previa.js';
 import chatHandler from './chat.js';
 import curarHandler from './curar.js';
+import contaHandler from './conta.js';
+import resultadoHandler from './resultado.js';
 import { cfgWA, K_CFG_WA, assinaturaOk, saidaMeta, saidaSimulada, marcarLido, transcrever } from './_wa.js';
 import { localizarPessoa, canonFone } from './_wa-pessoa.js';
 import { processar, novaSessao, TTL_SESSAO_S } from './_wa-fluxo.js';
@@ -20,18 +22,44 @@ import { processar, novaSessao, TTL_SESSAO_S } from './_wa-fluxo.js';
 const NOMES_DONAS = { '80454582': 'Katyeli' };
 
 // chama um handler da própria API sem passar pela rede
-function chamar(handler, body) {
+function chamar(handler, body, { method = 'POST', headers = {}, query = {} } = {}) {
   return new Promise((ok, falha) => {
     const res = {
       statusCode: 200, setHeader() {}, status(c) { this.statusCode = c; return this; },
       json(j) { ok({ status: this.statusCode, j }); return this; }, end() { ok({ status: this.statusCode, j: null }); return this; },
     };
-    Promise.resolve(handler({ method: 'POST', body, headers: {}, query: {} }, res)).catch(falha);
+    Promise.resolve(handler({ method, body, headers, query }, res)).catch(falha);
   });
+}
+// o registro do aceite guarda "IP" e "navegador": no WhatsApp, o número e o canal
+const doWhats = (fone) => ({ 'x-forwarded-for': `whatsapp +${fone}`, 'user-agent': 'WhatsApp (Auto Curadoria)' });
+
+// dublês do simulador: nada é criado nem avisado
+const SIM_NOMES = [
+  { nome: 'Palestrante Teste 1', perfil: 'Especialista em vendas', porque: ['Fala com equipes comerciais', 'Bem avaliado pelos clientes', 'Cabe no orçamento'] },
+  { nome: 'Palestrante Teste 2', perfil: 'Liderança', porque: ['Conteúdo prático', 'Experiência em convenções'] },
+  { nome: 'Palestrante Teste 3', perfil: 'Motivação', porque: ['Público grande', 'Boa nota de NPS'] },
+];
+function depsSimuladas() {
+  let trocas = 0;
+  return {
+    cadastro: async (d) => ({ ok: true, sessao: 'sim', previaId: d.previaId || 'simulada' }),
+    aceite: async () => ({ ok: true, em: new Date().toISOString() }),
+    resultado: async () => ({ pronto: true, resultado: { indicacoes: SIM_NOMES } }),
+    trocar: async () => (++trocas > 2 ? { ok: false, semReserva: true } : { ok: true, indicacao: { nome: `Reserva Teste ${trocas}`, perfil: 'Reserva', porque: ['Entrou na troca'] } }),
+  };
 }
 
 function depsReais(saida, fone, simulado = false) {
+  const prefixo = simulado ? 'ac:wa:sim:' : 'ac:wa:';
   return {
+    pendente: async (on) => { const r = redis(); if (on) await r.zadd(`${prefixo}pendentes`, Date.now(), fone); else await r.zrem(`${prefixo}pendentes`, fone); },
+    ...(simulado ? depsSimuladas() : {
+      cadastro: async (dados) => { const r = await chamar(contaHandler, { acao: 'cadastro-lp', ...dados }, { headers: { 'x-forwarded-for': `wa:${fone}` } }); return r.j; },
+      aceite: async (sessao, curadoria) => { const r = await chamar(contaHandler, { acao: 'aceite-protegida', sessao, origem: 'whatsapp', curadoria: curadoria || '' }, { headers: doWhats(fone) }); return r.j; },
+      resultado: async (id, sessao) => { const r = await chamar(resultadoHandler, null, { method: 'GET', query: { id }, headers: sessao ? { 'x-sessao': sessao } : {} }); return r.j; },
+      trocar: async (id, sessao, palestrante) => { const r = await chamar(resultadoHandler, { acao: 'trocar-um', sessao, palestrante }, { query: { id } }); return { ...(r.j || {}), ...(r.status !== 200 && r.j ? { ok: false } : {}) }; },
+    }),
     enviar: (m) => saida.enviar(m),
     chat: async (corpo) => { const r = await chamar(chatHandler, corpo); if (r.status !== 200 || !r.j) throw new Error('chat ' + r.status); return r.j; },
     previa: simulado ? async () => ({ ok: true, id: 'simulada-' + Date.now() }) : (corpo) => criarPreviaCuradoria(corpo, 'wa:' + fone),
@@ -74,6 +102,18 @@ async function tratar(fone, entrada, saida, prefixo = 'ac:wa:', simulado = false
   }
 }
 
+// Aceitou os Termos e os nomes ainda não saíram: olha a cada 15 s, por até 4 min e meio (a função
+// vive 5 min). Sem cron por minuto (a conta da Vercel pode não ter). Se passar disso, qualquer
+// mensagem da pessoa olha de novo e, depois de 20 min, o Márcio chama a equipe.
+async function esperarNomes(fone, waId) {
+  const ini = Date.now();
+  while (Date.now() - ini < 270000) {
+    if (!(await redis().zscore('ac:wa:pendentes', fone))) return;
+    await new Promise((ok) => setTimeout(ok, 15000));
+    await tratar(fone, { tipo: 'interno', acao: 'pendente' }, saidaMeta(waId));
+  }
+}
+
 // mensagem da Meta -> entrada do fluxo
 export function entradaDaMeta(m) {
   if (m.type === 'text') return { tipo: 'texto', texto: m.text?.body || '' };
@@ -103,6 +143,17 @@ export default async function handler(req, res) {
   const cfg = await cfgWA();
   if (req.method === 'GET') {
     const q = req.query || {};
+    // cron (se um dia ligarmos no vercel.json): quem aceitou os Termos e espera os nomes recebe a Mesa assim que ficam prontos
+    if (q.cron === 'pendentes') {
+      const seg = process.env.CRON_SECRET;
+      const ok = seg ? req.headers.authorization === `Bearer ${seg}` : /vercel-cron/i.test(req.headers['user-agent'] || '');
+      if (!ok) return res.status(401).json({ ok: false });
+      const fones = await redis().zrange('ac:wa:pendentes', 0, 30);
+      for (const f of fones) {
+        try { await tratar(f, { tipo: 'interno', acao: 'pendente' }, saidaMeta((await redis().get(`ac:wa:waid:${f}`)) || f)); } catch (e) { console.error('WA_PENDENTE', f.slice(-4), e.message); }
+      }
+      return res.status(200).json({ ok: true, olhados: fones.length });
+    }
     if (q['hub.mode'] === 'subscribe' && cfg.verify && q['hub.verify_token'] === cfg.verify) return res.status(200).send(String(q['hub.challenge'] || ''));
     return res.status(403).send('não');
   }
@@ -151,7 +202,9 @@ export default async function handler(req, res) {
           const n = await r.incr(`ac:wa:ritmo:${fone}`); if (n === 1) await r.expire(`ac:wa:ritmo:${fone}`, 60);
           if (n > 20) return;
           marcarLido(m.id);
+          await r.set(`ac:wa:waid:${fone}`, m.from, 'EX', 30 * 86400);   // o cron responde para o mesmo número da Meta
           await tratar(fone, entradaDaMeta(m), saidaMeta(m.from));
+          await esperarNomes(fone, m.from);
         })().catch((e) => console.error('WA_MSG_FALHOU', e.message)));
       }
     }

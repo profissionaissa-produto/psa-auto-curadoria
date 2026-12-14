@@ -45,17 +45,15 @@ await t('T1 número sem cadastro: boas-vindas e escolha do produto, sem nome', a
   assert.equal(s.fase, 'produto');
 });
 
-await t('T2 conta da LP: chama pelo nome e segue no produto da conta', async () => {
-  const d = dubles({ pessoa: { fonte: 'lp', nome: 'Carla Souza', email: 'carla@empresa.com.br', produto: 'essencial' },
-    roteiro: [{ mensagem: 'Prazer, Carla! Me conta do evento.', widget: { campo: 'relato', tipo: 'texto' } }] });
+await t('T2/T9 conta da LP: chama pelo nome e segue a regra da LP (uma grátis por e-mail, convite da Essencial)', async () => {
+  const d = dubles({ pessoa: { fonte: 'lp', nome: 'Carla Souza', email: 'carla@empresa.com.br', produto: 'gratis' } });
   const s = novaSessao('5541999887766');
   await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);
-  assert.match(txt(d.enviadas[0]), /^Oi, Carla!.*Essencial/);
-  assert.equal(s.produto, 'essencial');
-  assert.equal(s.slots.email, 'carla@empresa.com.br');
-  assert.equal(d.chamadas[0].persona, 'marcio');
-  assert.equal(d.chamadas[0].campoRespondido, 'nome');
-  assert.ok(!d.enviadas.some((m) => m.tipo === 'botoes' && m.botoes.some((b) => b.id === 'p:gratis')), 'não pergunta o produto de novo');
+  assert.match(txt(d.enviadas[0]), /^Oi, Carla!/);
+  assert.match(txt(d.enviadas[0]), /checkout/);
+  assert.equal(d.chamadas.length, 0, 'não abre outra conversa grátis');
+  await processar(s, { tipo: 'texto', texto: 'e agora?' }, d.deps);
+  assert.equal(ultima(d).tipo, 'contato');
 });
 
 await t('Assinante Completa: conversa da ferramenta (Santiago, continuacao, sem persona) e /api/curar', async () => {
@@ -152,6 +150,77 @@ await t('Primeira mensagem já contando o evento: vira o relato', async () => {
   await processar(s, { tipo: 'texto', texto: 'Bia' }, d.deps);
   assert.equal(d.chamadas[1].historico.at(-1).content, relato);
   assert.equal(txt(ultima(d)), 'Qual o público?');
+});
+
+// estado logo depois da prévia: e-mail é a próxima resposta
+function aposPrevia(extra = {}) {
+  return Object.assign(novaSessao('5541999887766'), { fase: 'cadastro', modo: 'lp', produto: 'gratis', campo: 'email', teto: 20000, confirmou: true,
+    previa: { estado: 'gerando', id: 'prev-1' }, slots: { nome: 'Rafa', telefone: '5541999887766', orcamento: 'x' } }, extra);
+}
+function dublesMesa(roteiro, extra = {}) {
+  const d = dubles({ roteiro });
+  const log = { cadastro: [], aceite: [], trocas: [], pendente: [] };
+  let pronto = false;
+  Object.assign(d.deps, {
+    cadastro: async (dados) => { log.cadastro.push(dados); return extra.cadastro ? extra.cadastro(dados, log) : { ok: true, sessao: 'S1', previaId: dados.previaId }; },
+    aceite: async (sessao, cur) => { log.aceite.push([sessao, cur]); return { ok: true, em: new Date().toISOString() }; },
+    resultado: async () => (pronto ? { pronto: true, resultado: { indicacoes: [
+      { nome: 'Ana A', foto: 'https://x/a.jpg', perfil: 'Vendas', porque: ['p1', 'p2', 'p3', 'p4'] }, { nome: 'Beto B', foto: 'data:x', porque: [] }, { nome: 'Caio C', porque: ['p'] }] } } : { pronto: false }),
+    trocar: async (id, sessao, nome) => { log.trocas.push(nome); return log.trocas.length === 1 ? { ok: true, indicacao: { nome: 'Dani D', porque: ['novo'] } } : { ok: false, semReserva: true }; },
+    pendente: async (on) => { log.pendente.push(on); },
+  });
+  return { d, log, ficarPronto: () => { pronto = true; } };
+}
+
+await t('T7/T10/T11 cadastro, Termos e Mesa: nenhum nome antes do aceite; Fica, Trocar e resumo', async () => {
+  const { d, log, ficarPronto } = dublesMesa([{ mensagem: 'Pronto!', add: { email: 'rafa@empresa.com.br' }, completo: true }]);
+  const s = aposPrevia();
+  await processar(s, { tipo: 'texto', texto: 'rafa@empresa.com.br' }, d.deps);
+  assert.equal(log.cadastro[0].celular, '5541999887766'); assert.equal(log.cadastro[0].previaId, 'prev-1'); assert.equal(log.cadastro[0].produto, 'gratis');
+  assert.equal(s.fase, 'termos'); assert.equal(ultima(d).botoes[0].id, 'aceite');
+  assert.match(ultima(d).texto, /termos-auto-curadoria/);
+  await processar(s, { tipo: 'texto', texto: 'quero ver os nomes' }, d.deps);   // T10: sem aceite, sem nomes
+  assert.equal(log.aceite.length, 0); assert.equal(s.fase, 'termos');
+  await processar(s, { tipo: 'botao', id: 'aceite' }, d.deps);
+  assert.deepEqual(log.aceite[0], ['S1', 'prev-1']);
+  assert.equal(s.fase, 'aguardando'); assert.deepEqual(log.pendente, [true]);
+  assert.ok(!d.enviadas.some((m) => /Ana A/.test(txt(m))), 'nenhum nome antes de ficar pronto');
+  ficarPronto();
+  await processar(s, { tipo: 'interno', acao: 'pendente' }, d.deps);
+  assert.equal(s.fase, 'mesa');
+  const c1 = ultima(d);
+  assert.equal(c1.imagem, 'https://x/a.jpg'); assert.match(c1.texto, /1 de 3 · Ana A/); assert.ok(!/p4/.test(c1.texto), 'no máximo 3 porquês');
+  assert.ok(!/Faixa/.test(c1.texto), 'Grátis não mostra faixa');
+  await processar(s, { tipo: 'botao', id: 'fica' }, d.deps);
+  assert.equal(ultima(d).imagem, '', 'foto que não é https não vai');
+  await processar(s, { tipo: 'botao', id: 'trocar' }, d.deps);
+  assert.match(ultima(d).texto, /2 de 3 · Dani D/);
+  await processar(s, { tipo: 'texto', texto: 'fica' }, d.deps);
+  await processar(s, { tipo: 'botao', id: 'trocar' }, d.deps);   // sem reserva: sai e encerra
+  assert.equal(s.fase, 'mesa-fim');
+  assert.match(ultima(d).texto, /• Ana A\n• Dani D\n/);
+  assert.match(ultima(d).texto, /ferramenta\?id=prev-1/);
+  await processar(s, { tipo: 'botao', id: 'rever' }, d.deps);
+  assert.equal(s.fase, 'mesa'); assert.equal(s.mesa.manter.length, 0);
+});
+
+await t('T9 e-mail que já usou a grátis: oferece a Essencial e pede outro e-mail', async () => {
+  const { d, log } = dublesMesa([{ mensagem: 'ok', add: { email: 'velho@empresa.com.br' }, completo: true }, { mensagem: 'ok', add: { email: 'novo@empresa.com.br' }, completo: true }],
+    { cadastro: (dados) => (dados.email === 'velho@empresa.com.br' ? { ok: false, campo: 'email', motivo: 'ja_testou', assinar: 'https://checkout/x' } : { ok: true, sessao: 'S2' }) });
+  const s = aposPrevia();
+  await processar(s, { tipo: 'texto', texto: 'velho@empresa.com.br' }, d.deps);
+  assert.match(txt(ultima(d)), /assinar a Essencial: https:\/\/checkout\/x/);
+  assert.equal(s.campo, 'email'); assert.equal(s.slots.email, undefined);
+  await processar(s, { tipo: 'texto', texto: 'novo@empresa.com.br' }, d.deps);
+  assert.equal(log.cadastro.length, 2); assert.equal(s.fase, 'termos');
+});
+
+await t('Essencial na Mesa mostra a faixa de valor', async () => {
+  const { d, ficarPronto } = dublesMesa([]);
+  ficarPronto();
+  const s = aposPrevia({ produto: 'essencial', fase: 'aguardando', conta: { sessao: 'S' }, aceite: { em: new Date().toISOString() } });
+  await processar(s, { tipo: 'interno', acao: 'pendente' }, d.deps);
+  assert.match(ultima(d).texto, /Faixa de valor: sob consulta/);
 });
 
 await t('Tela: limites do WhatsApp (3 botões de 20, lista de 10 de 24)', () => {

@@ -20,6 +20,10 @@ const ATALHOS_ORC_ESS = ['Até R$ 3 mil', 'Até R$ 5 mil', 'Até R$ 8 mil', 'At�
 const MSG_MONTANDO = 'Perfeito! Já tenho tudo o que preciso e estou montando os seus nomes.';
 const BOAS_VINDAS = 'Oi! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Me conta o seu evento e eu te mostro 5 palestrantes com o porquê de cada um, aqui mesmo. Pode ser por texto ou por áudio.';
 const PRODUTOS = 'Por onde você quer começar?\n\n*Curadoria Grátis*: busco no banco inteiro da PSA.\n*Essencial*: só palestrantes com cachê até R$ 10 mil.';
+const LINK_FERRAMENTA = 'https://psa-auto-curadoria.vercel.app/ferramenta';
+const CHECKOUT_ESSENCIAL = 'https://checkout.profissionaissa.com.br/curadoria/checkout/f3624a16-5d41-47c6-9ab1-f6e72ddb6f72';   // o mesmo do _auth.js
+const TERMOS_URL = 'https://psa-auto-curadoria.vercel.app/termos-auto-curadoria';
+const linkCuradoria = (id) => `${LINK_FERRAMENTA}?id=${id}`;
 export const TTL_SESSAO_S = 14 * 24 * 3600;   // some no meio e volta: o Márcio retoma por 14 dias
 
 export function novaSessao(fone) {
@@ -130,6 +134,7 @@ async function equipe(s, deps) {
 
 /** Processa uma mensagem do cliente. Muda `s` (o chamador salva). */
 export async function processar(s, e, deps) {
+  if (e.tipo === 'interno') return e.acao === 'pendente' ? checarPendente(s, deps) : undefined;   // cron: os nomes ficaram prontos?
   s.em = Date.now();
   if (e.tipo === 'botao' && e.id === 'equipe') return equipe(s, deps);
   if (e.tipo === 'texto' && QUER_EQUIPE.test(String(e.texto || '').trim())) return equipe(s, deps);
@@ -147,7 +152,13 @@ export async function processar(s, e, deps) {
   if (s.fase === 'produto') return escolherProduto(s, r.valor, r.id, deps);
   if (s.fase === 'assinante') return deps.enviar({ tipo: 'botoes', texto: 'Ainda estou terminando a ligação dos assinantes por aqui. Enquanto isso, entre pela ferramenta: https://lps.profissionaissa.com/auto-curadoria-briefing\n\nSe quiser, monte uma curadoria comigo agora:', botoes: [{ id: 'p:gratis', titulo: 'Curadoria Grátis' }, { id: 'p:essencial', titulo: 'Essencial até 10 mil' }] }).then(() => { s.fase = 'produto'; });
   if (s.fase === 'conversa') return responder(s, r.valor, r.id, deps);
+  if (s.fase === 'cadastro' && r.id === 'cadastro') return cadastrar(s, deps);
   if (s.fase === 'montando' || s.fase === 'cadastro') return responder(s, r.valor, r.id, deps);
+  if (s.fase === 'termos') return responderTermos(s, r.valor, r.id, deps);
+  if (s.fase === 'aguardando') return checarPendente(s, deps, true);
+  if (s.fase === 'mesa') return responderMesa(s, r.valor, r.id, deps);
+  if (s.fase === 'mesa-fim') return responderFim(s, r.valor, r.id, deps);
+  if (s.fase === 'lp-conta') return equipe(s, deps);
   return deps.enviar({ tipo: 'texto', texto: 'Estou com a sua curadoria aqui. Se quiser começar outra, escreva "recomeçar".' });
 }
 
@@ -171,11 +182,12 @@ async function inicio(s, e, deps, recomeco = false) {
     await deps.enviar({ tipo: 'texto', texto: `${recomeco ? 'Vamos lá' : 'Oi'}, ${nome || 'tudo bem'}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Vi que você é assinante da ${nomeProd}: vamos montar uma curadoria nova? Pode me contar por texto ou por áudio.` });
     return comecarConversa(s, deps);
   }
-  if (p.fonte === 'lp' && !recomeco) {
-    s.modo = 'lp';
-    s.produto = p.produto === 'essencial' ? 'essencial' : 'gratis';
-    await deps.enviar({ tipo: 'texto', texto: `Oi, ${nome || 'tudo bem'}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Vi que você já tem acesso à Curadoria ${s.produto === 'essencial' ? 'Essencial' : 'Grátis'}: vamos montar uma curadoria? Pode me contar por texto ou por áudio.` });
-    return comecarConversa(s, deps);
+  if (p.fonte === 'lp') {
+    // conta da LP: a mesma regra da LP (uma curadoria grátis por e-mail; quem volta recebe o convite
+    // da Essencial). A curadoria que ela já tem continua na conta.
+    s.modo = 'lp'; s.fase = 'lp-conta';
+    return deps.enviar({ tipo: 'botoes', texto: `Oi, ${nome || 'tudo bem'}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Vi que você já fez a sua curadoria com a gente: ela continua na sua conta, em ${LINK_FERRAMENTA}\n\nA curadoria grátis é uma por e-mail. Para montar outras, é só assinar a Auto Curadoria Essencial: ${CHECKOUT_ESSENCIAL}`,
+      botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
   }
   s.modo = 'lp';
   const ola = nome ? `Oi, ${nome}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Me conta o seu evento e eu te mostro 5 palestrantes com o porquê de cada um, aqui mesmo. Pode ser por texto ou por áudio.` : BOAS_VINDAS;
@@ -339,12 +351,153 @@ async function comecarPrevia(s, deps) {
   return falar(s, deps, msg);
 }
 
-// conversa terminada (e-mail em mãos). Cadastro, Termos e os nomes: próxima etapa do desenho.
+// conversa terminada (e-mail em mãos): cadastro, igual ao mostrarCadastro da LP
 async function conversaCompleta(s, deps) {
   s.fase = 'cadastro'; s.campo = ''; s.completo = true;
   if (!s.previa) return comecarPrevia(s, deps);
-  if (deps.cadastro) return deps.cadastro(s);
-  return deps.enviar({ tipo: 'texto', texto: 'Anotado! Estou terminando de montar os seus nomes e já te mando tudo por aqui.' });
+  return cadastrar(s, deps);
+}
+
+// ── etapa 4: cadastro (o mesmo cadastro-lp da LP; o telefone é o do WhatsApp) ──
+async function cadastrar(s, deps) {
+  if (s.conta && s.conta.sessao) return pedirTermos(s, deps);
+  const sl = s.slots || {};
+  const dados = { nome: sl.nome || '', empresa: sl.empresa || '', email: String(sl.email || '').toLowerCase(), celular: s.fone,
+    documento: '', produto: s.produto === 'essencial' ? 'essencial' : 'gratis', origem: 'whatsapp',
+    ...(s.previa && s.previa.id ? { previaId: s.previa.id } : {}) };
+  const j = await deps.cadastro(dados).catch(() => null);
+  if (j && j.ok) {
+    s.conta = { sessao: j.sessao, email: dados.email };
+    if (j.previaId) s.previa = { ...(s.previa || {}), id: j.previaId, estado: s.previa?.estado === 'pronta' ? 'pronta' : 'gerando' };
+    await falar(s, deps, `Prontinho, seu acesso está criado! Mandei para o seu e-mail (${dados.email}) o link para você criar a sua senha e ver tudo também pelo computador. Agora só um combinado rápido antes dos nomes.`);
+    return pedirTermos(s, deps);
+  }
+  if (!j) return deps.enviar({ tipo: 'botoes', texto: 'Não consegui criar seu acesso agora, foi coisa do meu lado. Tenta de novo?', botoes: [{ id: 'cadastro', titulo: 'Tentar de novo' }] });
+  return problemaNoCadastro(s, j, dados, deps);
+}
+// mesmo texto e mesmos caminhos do problemaNoCadastro da LP
+async function problemaNoCadastro(s, j, dados, deps) {
+  let msg = j.erro || 'Não consegui criar seu acesso com esses dados.';
+  if (j.motivo === 'ja_tem') msg = `Esse e-mail já tem acesso à Auto Curadoria. Você pode entrar com ele em ${LINK_FERRAMENTA} ou me passar outro e-mail da empresa.`;
+  else if (j.motivo === 'ja_testou') msg = `Esse e-mail já usou a curadoria gratuita. Para seguir com ele, é só assinar a Essencial: ${j.assinar || CHECKOUT_ESSENCIAL}\n\nOu me passa outro e-mail da empresa.`;
+  else if (j.motivo === 'empresa_tem') msg = 'A sua empresa já tem acesso à Auto Curadoria. Peça para quem administra te convidar, ou fale com a nossa equipe.';
+  else if (j.motivo === 'empresa_testou') msg = 'A sua empresa já usou a curadoria gratuita. Fala com a nossa equipe que a gente te ajuda.';
+  const campo = /^empresa_/.test(j.motivo || '') ? '' : j.campo;
+  if (!campo) {
+    return deps.enviar({ tipo: 'botoes', texto: msg, botoes: /^empresa_/.test(j.motivo || '') ? [{ id: 'equipe', titulo: 'Falar com a equipe' }] : [{ id: 'cadastro', titulo: 'Tentar de novo' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
+  }
+  // volta a conversa para aquele dado: a próxima resposta passa de novo pelo Márcio
+  delete s.slots[campo];
+  s.completo = false; s.campo = campo; s.widget = { campo, tipo: 'texto' };
+  return falar(s, deps, msg);
+}
+
+// ── etapa 5: Termos (o mesmo combinado do pop-up da LP, com o botão de aceite) ──
+async function pedirTermos(s, deps) {
+  s.fase = 'termos';
+  const texto = '*Contratação Protegida PSA*\nEsta curadoria é um serviço da PSA: 15 anos de experiência e o olhar do Márcio Spagnolo para conectar a sua empresa aos palestrantes certos.\n\n' +
+    'Por isso, qualquer palestrante desta curadoria que venha a ser contratado por você ou por sua empresa deve seguir o rito de contratação por intermédio da PSA. Para a sua segurança, cuidamos do contrato, da agenda e da logística, com um investimento total claro para o palestrante escolhido.\n\n' +
+    'Ao confirmar, a PSA avisa cada palestrante desta curadoria de que o nome dele foi apresentado à sua empresa.\n\n' +
+    `Termos de Uso e Aceite: ${TERMOS_URL}`;
+  s.hist.push({ role: 'santiago', content: texto });
+  return deps.enviar({ tipo: 'botoes', texto, botoes: [{ id: 'aceite', titulo: 'Li e concordo' }] });
+}
+async function responderTermos(s, valor, id, deps) {
+  const aceitou = id === 'aceite' || /\b(li e )?concordo\b|\baceito\b/i.test(String(valor || '')) || ehConfirmacao(valor);
+  if (!aceitou) {
+    return deps.enviar({ tipo: 'botoes', texto: 'Os nomes liberam assim que você confirmar o combinado acima. Se tiver alguma dúvida, a nossa equipe te ajuda.', botoes: [{ id: 'aceite', titulo: 'Li e concordo' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
+  }
+  const r = await deps.aceite(s.conta && s.conta.sessao, s.previa && s.previa.id).catch(() => null);
+  if (!r || !r.ok) return deps.enviar({ tipo: 'botoes', texto: (r && r.erro) || 'Não consegui registrar agora. Tenta de novo?', botoes: [{ id: 'aceite', titulo: 'Li e concordo' }] });
+  s.aceite = { em: r.em || new Date().toISOString() };
+  s.fase = 'aguardando';
+  return verNomes(s, deps, false);
+}
+
+// ── nomes prontos? (na hora do aceite, e depois pelo cron a cada minuto) ──
+async function verNomes(s, deps, perguntou) {
+  const id = s.previa && s.previa.id;
+  if (!id) {
+    await deps.pendente(false);
+    return deps.enviar({ tipo: 'botoes', texto: 'Não consegui montar a sua lista agora. A nossa equipe termina com você.', botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
+  }
+  const j = await deps.resultado(id, s.conta && s.conta.sessao).catch(() => null);
+  const inds = (j && j.pronto && !j.bloqueada && j.resultado && j.resultado.indicacoes) || [];
+  if (inds.length) { await deps.pendente(false); return iniciarMesa(s, j, deps); }
+  if (!s.avisouEspera || perguntou) {
+    s.avisouEspera = true;
+    await deps.pendente(true);
+    return deps.enviar({ tipo: 'texto', texto: 'Combinado! Estou terminando os seus nomes, leva uns minutinhos. Assim que ficarem prontos, eu te mando aqui, um por vez.' });
+  }
+}
+export async function checarPendente(s, deps, perguntou = false) {
+  if (s.fase !== 'aguardando') return deps.pendente(false);
+  const velho = Date.now() - ((s.aceite && Date.parse(s.aceite.em)) || s.em) > 20 * 60 * 1000;
+  await verNomes(s, deps, perguntou && !velho);
+  // passou de 20 min sem nomes: chama a equipe uma vez e para de olhar
+  if (s.fase === 'aguardando' && velho && (!s.demorouAvisado || perguntou)) {
+    s.demorouAvisado = true;
+    await deps.pendente(false);
+    return deps.enviar({ tipo: 'botoes', texto: 'Os seus nomes estão demorando mais que o normal. Já avisei a nossa equipe; se preferir, fale direto com ela.', botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
+  }
+}
+
+// ── etapa 6: Mesa, um nome por vez (Fica / Trocar), igual à Mesa da LP ──
+const pequeno = (i) => ({ nome: i.nome, foto: i.foto || '', perfil: i.perfil || '', porque: (i.porque || []).slice(0, 3), faixa: i.faixa || '', valorVenda: i.valorVenda || '' });
+async function iniciarMesa(s, j, deps) {
+  const inds = j.resultado.indicacoes;
+  s.fase = 'mesa';
+  s.mesa = { id: s.previa.id, idx: 0, manter: [], lista: inds.map(pequeno) };
+  await falar(s, deps, `Seus ${inds.length} nomes estão prontos! 🎯 Vou te mostrar um por vez: toque em *✓ Fica* para manter ou *✕ Trocar* que eu trago outro na hora.\n\nSe preferir ver todos juntos: ${linkCuradoria(s.previa.id)}`);
+  return mostrarCartao(s, deps);
+}
+function textoCartao(s, ind, i, tot) {
+  const l = [`*${i + 1} de ${tot} · ${ind.nome}*`];
+  if (ind.perfil) l.push(ind.perfil);
+  if (s.produto === 'essencial') l.push(`Faixa de valor: ${ind.faixa || ind.valorVenda || 'sob consulta'}`);
+  if (ind.porque.length) l.push('', '*Por que esse nome*', ...ind.porque.map((p) => `• ${p}`));
+  let t = l.join('\n');
+  if (t.length > 1000) t = t.slice(0, 999) + '…';
+  return t;
+}
+async function mostrarCartao(s, deps) {
+  const m = s.mesa, ind = m.lista[m.idx];
+  return deps.enviar({ tipo: 'botoes', imagem: /^https:\/\//.test(ind.foto) ? ind.foto : '', texto: textoCartao(s, ind, m.idx, m.lista.length),
+    botoes: [{ id: 'fica', titulo: '✓ Fica' }, { id: 'trocar', titulo: '✕ Trocar' }] });
+}
+async function responderMesa(s, valor, id, deps) {
+  const t = semAcento(valor);
+  const acao = id === 'fica' || id === 'trocar' ? id : /\b(troc\w*|outro|nao|tira\w*)\b/.test(t) ? 'trocar' : (/\b(fica|mant\w*|gostei|quero)\b/.test(t) || ehConfirmacao(valor)) ? 'fica' : '';
+  if (!acao) return mostrarCartao(s, deps);
+  const m = s.mesa, ind = m.lista[m.idx];
+  if (acao === 'trocar') {
+    const r = await deps.trocar(m.id, s.conta && s.conta.sessao, ind.nome).catch(() => null);
+    if (r && r.ok && r.indicacao) {
+      m.lista[m.idx] = pequeno(r.indicacao);
+      await deps.enviar({ tipo: 'texto', texto: `Troquei ${ind.nome}. No lugar dele:` });
+      return mostrarCartao(s, deps);
+    }
+    if (r && r.semReserva) await deps.enviar({ tipo: 'texto', texto: `Não tenho mais nomes na reserva para trocar ${ind.nome}, então ele fica de fora da sua seleção. Se quiser outro nome, a nossa equipe busca para você.` });
+    else return deps.enviar({ tipo: 'botoes', texto: (r && r.erro) || 'Não consegui trocar agora. Tenta de novo?', botoes: [{ id: 'trocar', titulo: '✕ Trocar' }, { id: 'fica', titulo: '✓ Fica' }] });
+  } else if (!m.manter.includes(ind.nome)) m.manter.push(ind.nome);
+  m.idx++;
+  if (m.idx < m.lista.length) return mostrarCartao(s, deps);
+  return fimMesa(s, deps);
+}
+async function fimMesa(s, deps) {
+  s.fase = 'mesa-fim';
+  const m = s.mesa;
+  const lista = m.manter.length ? m.manter.map((n) => `• ${n}`).join('\n') : '(nenhum nome ficou)';
+  return deps.enviar({ tipo: 'botoes', texto: `Sua seleção:\n${lista}\n\nA curadoria completa, com o porquê de cada nome: ${linkCuradoria(m.id)}`,
+    botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'rever', titulo: 'Rever a seleção' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
+}
+async function responderFim(s, valor, id, deps) {
+  if (id === 'rever') { s.mesa.idx = 0; s.mesa.manter = []; s.fase = 'mesa'; return mostrarCartao(s, deps); }
+  if (id === 'agenda' || /agenda|valor|dispon/i.test(String(valor || ''))) {
+    // etapa 7 (pedido de agenda pelo WhatsApp) é a próxima; até lá, o pedido sai pela página da curadoria
+    return deps.enviar({ tipo: 'texto', texto: `Para pedir a agenda e o valor de quem ficou, é por aqui: ${linkCuradoria(s.mesa.id)}\n\nA PSA consulta cada palestrante e te avisa assim que ele responder.` });
+  }
+  return fimMesa(s, deps);
 }
 
 // ── Assinante (Completa ou Essencial paga): a conversa da ferramenta (chatTurno/chatFinaliza) ──
