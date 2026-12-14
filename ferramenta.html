@@ -5905,7 +5905,7 @@ function wireNomes(d) {
       .then((r) => r.json()).then((j) => { if (j && j.ok && j.limiteDisp) { d.limiteDisp = j.limiteDisp; pintarLimiteDisp(d.limiteDisp); } }).catch(() => {});
   }
 
-  // Essencial: pedido de cotação de palestrante acima da faixa (abre negócio no B2B)
+  // Essencial: pedido de cotação de palestrante acima da faixa (anota no negócio da curadoria)
   ligarCotacao(d, $('#resultado'));
   // curador humano sem descrição: os 3 porquês são escritos na hora (wiki + briefing) e entram no card
   $('#resultado').querySelectorAll('ul[data-porques-humano]').forEach(async (ul) => {

@@ -343,41 +343,14 @@ async function distribuirPeloSAL(dealId) {
     return j;
   } catch (e) { console.error('COTACAO_DIST falhou:', e.message); return null; }
 }
+// Pedido de cotação acima da faixa (Renato, 14/12/2026): NÃO abre mais negócio no Funil de Vendas B2B.
+// Só vai para o B2B quando fechar (moverFechamentoParaB2B). Aqui vira nota no próprio negócio da
+// curadoria; o aviso para a equipe sai pelo evento fora_faixa (aba Eventos + proprietário).
 export async function criarCotacaoB2B(curadoriaDealId, briefing, nomePalestrante, urlCuradoria) {
-  const assoc = async (tipo) => {
-    try {
-      const j = await hs(`/crm/v4/objects/deals/${curadoriaDealId}/associations/${tipo}`);
-      return (j.results || []).map((r) => String(r.toObjectId));
-    } catch { return []; }
-  };
-  const [contatos, empresas] = await Promise.all([assoc('contacts'), assoc('companies')]);
-  const props = _propsBriefing(briefing || {});
-  const emp = (briefing && (briefing.empresaPalestra || briefing.empresa)) || '';
-  props.dealname = `COTAÇÃO ESSENCIAL | ${nomePalestrante}${emp ? ` | ${emp}` : ''}`.slice(0, 240);
-  props.pipeline = PIPE_B2B;
-  props.dealstage = STAGE_COTACAO;
-  props.origem_do_lead = 'Auto Curadoria Essencial';
-  props.description = `Cliente da Auto Curadoria Essencial pediu cotação de ${nomePalestrante}, que está acima da faixa de R$ 10 mil da Essencial. Curadoria: ${urlCuradoria}`.slice(0, 4000);
-  const associations = [
-    ...contatos.map((id) => ({ to: { id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 3 }] })),
-    ...empresas.map((id) => ({ to: { id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 5 }] })),
-  ];
-  let deal;
-  for (let tentativa = 0; tentativa < 6; tentativa++) {
-    try { deal = await hs('/crm/v3/objects/deals', 'POST', { properties: props, associations }); break; }
-    catch (e) {
-      const recusadas = [...e.message.matchAll(/"name\\?":\\?"([a-z0-9_]+)\\?"/g)].map((m) => m[1])
-        .filter((k) => k in props && !['dealname', 'pipeline', 'dealstage'].includes(k));
-      if (!recusadas.length) throw e;
-      for (const k of recusadas) delete props[k];
-      console.error('COTACAO_PROP_RECUSADA', recusadas.join(','), '— criando sem ela');
-    }
-  }
   try {
-    await nota(deal.id, `<p><strong>Pedido de cotação pela Auto Curadoria Essencial</strong></p><p>O cliente quer uma proposta para <strong>${nomePalestrante}</strong>, que ficou fora da curadoria por estar acima de R$ 10 mil.</p><p>Curadoria: <a href="${urlCuradoria}">${urlCuradoria}</a></p>`);
+    await nota(curadoriaDealId, `<p><strong>Pedido de cotação pela Auto Curadoria Essencial</strong></p><p>O cliente quer uma proposta para <strong>${nomePalestrante}</strong>, que ficou fora da curadoria por estar acima de R$ 10 mil.</p><p>Curadoria: <a href="${urlCuradoria}">${urlCuradoria}</a></p>`);
   } catch (e) { console.error('nota da cotação falhou:', e.message); }
-  const dist = await distribuirPeloSAL(deal.id);
-  return { negocioId: deal.id, dono: dist?.primary || null, distribuicao: dist ? (dist.skip || dist.papel || 'ok') : 'falhou' };
+  return { negocioId: String(curadoriaDealId), dono: null, distribuicao: 'nota no negócio da curadoria' };
 }
 
 export async function anexarBriefingAoNegocio(dealId, briefing, id) {

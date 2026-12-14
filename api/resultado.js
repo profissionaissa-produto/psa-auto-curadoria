@@ -644,7 +644,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, briefingCompleto: true });
     }
 
-    // Essencial: palestrante pedido pelo cliente acima do teto -> negócio de cotação no B2B
+    // Essencial: palestrante pedido pelo cliente acima do teto -> nota no negócio da curadoria (sem negócio novo no B2B desde 14/12)
     if (acao === 'cotacao') {
       const alvo = String((Array.isArray(palestrantes) ? palestrantes[0] : palestrantes) || '').trim();
       const k = chaveDeNome(alvo);
@@ -659,7 +659,7 @@ export default async function handler(req, res) {
       reg.acoes = reg.acoes || [];
       reg.acoes.push({ acao, palestrantes: [nome], em: reg.cotacoes[nome].em });
       await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
-      waitUntil(registrarEvento('fora_faixa', { ...reg, id }, { palestrantes: [nome], quem: sess ? (sess.realEmail || sess.email) : (reg.usuario?.email || ''), detalhe: r2.negocioId ? `Negócio de cotação no B2B: https://app.hubspot.com/contacts/49656171/record/0-3/${r2.negocioId}` : '' }));
+      waitUntil(registrarEvento('fora_faixa', { ...reg, id }, { palestrantes: [nome], quem: sess ? (sess.realEmail || sess.email) : (reg.usuario?.email || ''), detalhe: r2.negocioId ? `Pedido anotado no negócio da curadoria: https://app.hubspot.com/contacts/49656171/record/0-3/${r2.negocioId}` : '' }));
       return res.status(200).json({ ok: true, cotacoes: Object.keys(reg.cotacoes) });
     }
 
