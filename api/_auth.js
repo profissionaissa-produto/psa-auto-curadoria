@@ -817,6 +817,10 @@ async function abrirSessao(doc, email) {
   return t;
 }
 
+// (14/12/2026) Auto Curadoria pelo WhatsApp: o assinante achado pelo celular da conta monta a
+// curadoria com a sessão dele (o /api/curar confere assinatura e produto como na ferramenta).
+export const sessaoDoWhats = (doc, email) => abrirSessao(doc, normEmail(email));
+
 // Valida a sessão e devolve { doc, email, nome, papel } — ou null. Usuário removido perde
 // o acesso na hora (a sessão aponta pra um e-mail que não está mais na empresa).
 export async function lerSessao(t) {

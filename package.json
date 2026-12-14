@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dataset": "node scripts/build-dataset.mjs",
-    "test": "node scripts/test-curadoria.mjs",
+    "test": "node scripts/test-curadoria.mjs && node scripts/test-wa.mjs",
     "embed": "node scripts/build-essencial.mjs && node scripts/build-completa.mjs && node scripts/build-embed.mjs",
     "auditoria": "node scripts/auditoria.mjs",
     "enums": "node scripts/sync-enums.mjs",
