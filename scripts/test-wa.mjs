@@ -354,6 +354,14 @@ await t('Assinante: sem assinatura ativa não abre conversa; com assinatura a em
   assert.equal(d2.chamadas[0].slots.empresa, 'ACME');
 });
 
+await t('Pedido de gente no meio da conversa chama a equipe (achado no teste ao vivo)', async () => {
+  for (const frase of ['quero falar com um humano', 'me passa pra um atendente', 'posso falar com alguém?']) {
+    const d = dubles(); const s = Object.assign(novaSessao('5541911112222'), { fase: 'conversa', modo: 'lp' });
+    await processar(s, { tipo: 'texto', texto: frase }, d.deps);
+    assert.equal(ultima(d).tipo, 'contato', frase); assert.equal(d.chamadas.length, 0, frase);
+  }
+});
+
 await t('Datas e horas em português', () => {
   const a = new Date().getFullYear() + 1;
   assert.equal(lerData(`5/3/${a}`), `${a}-03-05`);

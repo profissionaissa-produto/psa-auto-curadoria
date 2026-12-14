@@ -117,7 +117,8 @@ async function lerEntrada(s, e, deps) {
   return { outro: true };
 }
 
-const QUER_EQUIPE = /^(falar com (a |uma |um )?(equipe|atendente|algu[eé]m|humano|pessoa|consultor\w*)|atendente|humano|quero falar com (uma pessoa|algu[eé]m|a equipe))\W*$/i;
+// pedido de gente (mensagem curta): "quero falar com um humano", "me passa pra um atendente", "tem alguém aí?"
+const QUER_EQUIPE = /^(?=.{0,80}$).*\b((falar|conversar) com|me (passa|transfere|coloca)\w* (pra|para|com)|chama(r)?)\s+(a |o |uma |um |alguma |algum )?(equipe|atendente|algu[eé]m|humano|pessoa( de verdade| real)?|consultor\w*|vendedor\w*|especialista|gente)\b|^\W*(atendente|humano|atendimento humano|pessoa real)\W*$/i;
 const RECOMECAR = /^(recome[cç]ar|come[cç]ar de novo|reiniciar|nova curadoria|zerar)\W*$/i;
 
 async function falar(s, deps, texto, w = null) {
