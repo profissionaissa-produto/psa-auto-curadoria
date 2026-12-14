@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { processar, novaSessao, telaWhats, ehConfirmacao, lerValor, rotulo, lerData, lerHora } from '../api/_wa-fluxo.js';
 import { FORMATOS, DURACOES, ESTADOS, CIDADES } from '../api/_enums.js';
 import { canonFone, nacionais } from '../api/_wa-pessoa.js';
-import { paraMeta, caber, portaDeEntrada } from '../api/_wa.js';
+import { paraMeta, caber, portaDeEntrada, tipoDaImagem } from '../api/_wa.js';
 
 let ok = 0;
 const t = async (nome, fn) => { try { await fn(); ok++; } catch (e) { console.error('FALHOU:', nome, '\n ', e.message); process.exitCode = 1; } };
@@ -396,6 +396,15 @@ await t('Porta de entrada do número compartilhado com o marketing', () => {
   assert.ok(!portaDeEntrada({ tipo: 'botao', id: 'tenho interesse', titulo: 'Tenho interesse' }));
   assert.ok(!portaDeEntrada({ tipo: 'audio', mediaId: '1' }));
   assert.ok(portaDeEntrada({ tipo: 'texto', texto: 'quero o márcio' }, 'auto curadoria, quero o marcio'));
+});
+
+await t('Foto do cartão: tipo pelos bytes e envio por id', () => {
+  assert.equal(tipoDaImagem(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0])), 'image/jpeg');
+  assert.equal(tipoDaImagem(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])), 'image/png');
+  assert.equal(tipoDaImagem(Buffer.from('RIFF0000WEBP', 'ascii')), 'image/webp');
+  assert.equal(tipoDaImagem(Buffer.from('<html>nada aqui', 'ascii')), '');
+  const m = paraMeta('5551999990000', { tipo: 'botoes', imagem: 'https://x/f.jpg', imagemId: '123', texto: 'oi', botoes: [{ id: 'fica', titulo: 'Fica' }] });
+  assert.deepEqual(m.interactive.header, { type: 'image', image: { id: '123' } });
 });
 
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);

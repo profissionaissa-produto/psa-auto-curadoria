@@ -69,7 +69,7 @@ export function paraMeta(para, m) {
   const corpo = (t) => ({ text: String(t || '').slice(0, 1024) || '…' });
   if (m.tipo === 'botoes') {
     // cartão da Mesa: foto do palestrante no topo da mensagem com os botões
-    return { ...base, type: 'interactive', interactive: { type: 'button', ...(m.imagem ? { header: { type: 'image', image: { link: m.imagem } } } : {}), body: corpo(m.texto),
+    return { ...base, type: 'interactive', interactive: { type: 'button', ...(m.imagem ? { header: { type: 'image', image: m.imagemId ? { id: m.imagemId } : { link: m.imagem } } } : {}), body: corpo(m.texto),
       action: { buttons: m.botoes.slice(0, 3).map(b => ({ type: 'reply', reply: { id: String(b.id).slice(0, 256), title: corta(b.titulo, 20) } })) } } };
   }
   if (m.tipo === 'lista') {
@@ -106,13 +106,50 @@ async function graph(caminho, metodo, corpo) {
   return t ? JSON.parse(t) : {};
 }
 
+// Foto por link falha DEPOIS do envio quando o servidor da foto responde com tipo genérico
+// (application/octet-stream: erro 131053 no status, teste de 14/12) e aí o cartão some. Então a
+// gente baixa, descobre o tipo pelos primeiros bytes e sobe na Meta; o id vale 30 dias (cache 25).
+export function tipoDaImagem(buf) {
+  const b = buf.subarray(0, 12);
+  if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg';
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return '';
+}
+async function idDaFoto(url) {
+  const chave = `ac:wa:midia:${crypto.createHash('sha1').update(url).digest('hex')}`;
+  const r = redis();
+  const salvo = await r.get(chave).catch(() => null);
+  if (salvo) return salvo;
+  const f = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  if (!f.ok) throw new Error(`foto ${f.status}`);
+  const buf = Buffer.from(await f.arrayBuffer());
+  if (buf.length > 5 * 1024 * 1024) throw new Error('foto maior que 5 MB');
+  const tipo = tipoDaImagem(buf);
+  if (!tipo) throw new Error('foto em formato que o WhatsApp não aceita');
+  const c = await cfgWA();
+  const fd = new FormData();
+  fd.append('messaging_product', 'whatsapp');
+  fd.append('type', tipo);
+  fd.append('file', new Blob([buf], { type: tipo }), `foto.${tipo.split('/')[1]}`);
+  const up = await fetch(`${GRAPH}/${c.phoneId}/media`, { method: 'POST', headers: { Authorization: `Bearer ${c.token}` }, body: fd });
+  const j = await up.json().catch(() => ({}));
+  if (!up.ok || !j.id) throw new Error(`upload ${up.status} ${JSON.stringify(j).slice(0, 200)}`);
+  await r.set(chave, j.id, 'EX', 25 * 86400).catch(() => {});
+  return j.id;
+}
+
 // Saída real (Meta) ou simulada (testes e simulador: guarda e não envia nada).
 export function saidaMeta(para) {
   return {
     simulada: false,
     async enviar(m) {
       const c = await cfgWA();
-      for (const p of caber(m)) {
+      for (let p of caber(m)) {
+        if (p.imagem) {
+          try { p = { ...p, imagemId: await idDaFoto(p.imagem) }; }
+          catch (e) { console.error('WA_FOTO_FALHOU', e.message.slice(0, 200)); p = { ...p, imagem: '' }; }   // sem foto, mas o cartão vai
+        }
         try { await graph(`/${c.phoneId}/messages`, 'POST', paraMeta(para, p)); }
         catch (e) {
           if (!p.imagem) throw e;
