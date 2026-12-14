@@ -29,6 +29,9 @@ export async function cfgWA(forcar = false) {
     // conversa NOVA só abre se a mensagem tiver uma destas frases (vírgula separa). O link wa.me da
     // Auto Curadoria já vem com "Quero fazer minha Auto Curadoria".
     gatilho: h.gatilho || 'auto curadoria',
+    // modelo aprovado da resposta do palestrante (fora da janela de 24 h), ver _wa-avisos.js
+    tplResposta: h.tplResposta || '',
+    tplIdioma: h.tplIdioma || 'pt_BR',
   };
   _cfgEm = Date.now();
   return _cfg;

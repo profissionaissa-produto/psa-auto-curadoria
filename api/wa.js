@@ -249,10 +249,10 @@ export default async function handler(req, res) {
     }
     if (b.acao === 'config') {
       const campos = {};
-      for (const k of ['token', 'phoneId', 'verify', 'appSecret', 'transcricao', 'ligado', 'gatilho']) if (typeof b[k] === 'string') campos[k] = b[k].trim();
+      for (const k of ['token', 'phoneId', 'verify', 'appSecret', 'transcricao', 'ligado', 'gatilho', 'tplResposta', 'tplIdioma']) if (typeof b[k] === 'string') campos[k] = b[k].trim();
       if (Object.keys(campos).length) await redis().hset(K_CFG_WA, campos);
       const c = await cfgWA(true);
-      return res.status(200).json({ ok: true, phoneId: c.phoneId, token: c.token ? '…' + c.token.slice(-4) : '', verify: !!c.verify, appSecret: !!c.appSecret, transcricao: c.transcricao || '(board)', ligado: c.ligado, gatilho: c.gatilho });
+      return res.status(200).json({ ok: true, phoneId: c.phoneId, token: c.token ? '…' + c.token.slice(-4) : '', verify: !!c.verify, appSecret: !!c.appSecret, transcricao: c.transcricao || '(board)', ligado: c.ligado, gatilho: c.gatilho, tplResposta: c.tplResposta, tplIdioma: c.tplIdioma });
     }
     const fone = canonFone(b.de || '').replace(/^\+/, '');
     if (!fone) return res.status(400).json({ erro: 'de: telefone' });
