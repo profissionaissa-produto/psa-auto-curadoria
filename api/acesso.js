@@ -17,11 +17,11 @@ export default async function handler(req, res) {
     sess = await lerSessao(sessao);
     if (!sess) return res.status(200).json({ ok: false, motivo: 'sessao', erro: 'Sua sessão expirou. Entre de novo.' });
     const usuario = { ...publico({ ...sess, status: 'ativo' }) };
-    // conta provisória da LP grátis (sem CNPJ ainda): vê só as curadorias dela, sem criar nova
+    // conta provisória da LP grátis (sem CNPJ ainda): vê só as curadorias dela. Para montar outras, cadastra
+    // a empresa (CNPJ) na Essencial, que é gratuita (Renato, 15/12/2026): `virarEssencial` mostra esse cadastro.
     if (ehProvisoria(sess.doc)) {
       const [, curadorias] = await Promise.all([marcarAcesso(sess.doc, sess.email).catch(() => {}), curadoriasProvisorias(sess.doc)]);
-      if (!curadorias.length) return res.status(200).json({ ok: false, motivo: 'nao_encontrado', usuario, erro: 'Ainda não encontramos a sua curadoria. Fale com a nossa equipe que a gente te ajuda.' });
-      return res.status(200).json({ ok: true, modo: 'escolher', usuario, curadorias, podeNova: false, contato: null });
+      return res.status(200).json({ ok: true, modo: 'escolher', usuario, curadorias, podeNova: false, contato: null, virarEssencial: true });
     }
     // em paralelo: gravar o último acesso não precisa atrasar a abertura do painel
     const [, dec] = await Promise.all([marcarAcesso(sess.doc, sess.email), decidirAcesso(sess.doc)]);

@@ -1172,7 +1172,7 @@ export async function pedirTeste(emailBruto) {
   if (!emailValido(email)) return { ok: false, erro: 'Informe um e-mail válido.' };
   if (await excedeu(`teste:${email}`, 3)) return { ok: false, erro: 'Já enviamos o link. Confira sua caixa de entrada (e o spam).' };
   if (await redis().get(kUsuario(email))) return { ok: false, motivo: 'ja_tem', erro: 'Este e-mail já tem acesso à Auto Curadoria. Entre com sua senha ou use "Esqueci minha senha".' };
-  if (await redis().get(kTesteEmail(email))) return { ok: false, motivo: 'ja_testou', erro: 'Este e-mail já usou a curadoria gratuita. Para continuar, assine a Auto Curadoria Essencial.', assinar: CHECKOUT_ESSENCIAL };
+  if (await redis().get(kTesteEmail(email))) return { ok: false, motivo: 'ja_testou', erro: MSG_JA_FEZ };
   const l = await criarLink('', email, 'teste');
   const env = await enviarLinkPorEmail({ email, url: l.url, tipo: 'teste' });
   if (!env.enviado) return { ok: false, erro: 'Não conseguimos enviar o e-mail agora. Tente de novo em instantes.' };
@@ -1220,7 +1220,7 @@ export async function cadastroDireto(b = {}, ip = '') {
   if (!emailValido(email)) return { ok: false, erro: 'Informe um e-mail válido.' };
   if (ip && await excedeu(`cadastro-ip:${ip}`, 5)) return { ok: false, erro: 'Muitos cadastros seguidos. Espere alguns minutos.' };
   if (await redis().get(kUsuario(email))) return { ok: false, motivo: 'ja_tem', erro: 'Este e-mail já tem acesso. Entre com sua senha ao lado.' };
-  if (await redis().get(kTesteEmail(email))) return { ok: false, motivo: 'ja_testou', erro: 'Este e-mail já usou a curadoria gratuita. Para continuar, assine a Auto Curadoria Essencial.', assinar: CHECKOUT_ESSENCIAL };
+  if (await redis().get(kTesteEmail(email))) return { ok: false, motivo: 'ja_testou', erro: MSG_JA_FEZ };
   const { _crm, ...r } = await criarAcessoTeste(email, b, ''); return r;
 }
 
@@ -1236,7 +1236,7 @@ export async function checarEmailLP(b = {}, ip = '') {
   if (!emailValido(email)) return { ok: true };   // formato errado o chat já trata
   if (ip && await excedeu(`checar-email-ip:${ip}`, 30)) return { ok: true };
   if (await redis().get(kUsuario(email))) return { ok: false, campo: 'email', motivo: 'ja_tem' };
-  if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', assinar: CHECKOUT_ESSENCIAL };
+  if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou' };
   return { ok: true };
 }
 export async function cadastroLP(b = {}, ip = '') {
@@ -1244,7 +1244,7 @@ export async function cadastroLP(b = {}, ip = '') {
   if (!emailValido(email)) return { ok: false, campo: 'email', erro: 'Não consegui usar esse e-mail para criar o seu acesso. Me passa de novo o seu e-mail da empresa?' };
   if (ip && await excedeu(`cadastro-ip:${ip}`, 5)) return { ok: false, erro: 'Muitos cadastros seguidos. Espere alguns minutos e tente de novo.' };
   if (await redis().get(kUsuario(email))) return { ok: false, campo: 'email', motivo: 'ja_tem', erro: 'Este e-mail já tem acesso à Auto Curadoria.' };
-  if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', erro: 'Este e-mail já usou a curadoria gratuita.', assinar: CHECKOUT_ESSENCIAL };
+  if (await redis().get(kTesteEmail(email))) return { ok: false, campo: 'email', motivo: 'ja_testou', erro: 'Este e-mail já usou a curadoria gratuita.' };
   // (Renato, 08/12/2026) a LP não pede mais CNPJ: a conta nasce provisória (pelo e-mail) e vira a conta
   // da empresa quando a pessoa pede a disponibilidade de um palestrante (migrarProvisoria)
   // (QA 3) sem prova de posse do CNPJ, quem informasse o de outra empresa virava admin dela: a LP ignora o CNPJ
@@ -1389,7 +1389,9 @@ export async function migrarProvisoria(sess, token, b = {}) {
     const [guardaU, guardaT] = await Promise.all([redis().get(kUsuario(email)), redis().get(kTesteEmail(email))]);
     await redis().del(kUsuario(email), kTesteEmail(email));
     const nome = String(velho.nome || '').trim().length >= 3 ? velho.nome : `${velho.nome || ''} ${email.split('@')[0]}`.trim();
-    const { _crm: crm = {}, ...r } = await criarAcessoTeste(email, { nome, empresa: b.empresa, documento: dig, celular: velho.celular, semSenha: true, produto: velho.produtoLP || (await redis().get(`ac:org:${prov}:produto`).catch(() => '')) || 'essencial' }, '');
+    // (Renato, 15/12/2026) a Essencial é gratuita e é onde segue quem já fez a curadoria da LP (Grátis ou Essencial):
+    // a conta da empresa nasce sempre Essencial. A curadoria da LP continua como foi gerada (o produto dela está no briefing).
+    const { _crm: crm = {}, ...r } = await criarAcessoTeste(email, { nome, empresa: b.empresa, documento: dig, celular: velho.celular, semSenha: true, produto: 'essencial' }, '');
     if (!r.ok) {
       if (guardaU) await redis().set(kUsuario(email), guardaU);
       if (guardaT) await redis().set(kTesteEmail(email), guardaT);
@@ -1424,6 +1426,15 @@ export async function migrarProvisoria(sess, token, b = {}) {
     await redis().del(`ac:migra:${prov}`).catch(() => {});
   }
 }
+
+// (Renato, 15/12/2026) "quem já fez tem que cadastrar na nossa ferramenta como essencial": a conta da LP
+// informa o CNPJ na ferramenta e vira a empresa na Essencial (gratuita). Mesma migração do pedido de disponibilidade.
+export async function virarEssencial(sess, token, b = {}) {
+  if (!sess) return { ok: false, motivo: 'sessao', erro: 'Sua sessão expirou. Entre de novo.' };
+  if (!ehProvisoria(sess.doc)) return { ok: false, erro: 'Sua conta já está cadastrada com a empresa.' };
+  return migrarProvisoria(sess, token, { documento: b.documento, empresa: b.empresa });
+}
+export const MSG_JA_FEZ = 'Este e-mail já fez a curadoria gratuita. Para montar outras, entre com ele na ferramenta (ou use "Esqueci minha senha") e cadastre a sua empresa na Auto Curadoria Essencial, que é gratuita.';
 
 // nome da empresa pelo CNPJ (Receita, via BrasilAPI): usado quando a pessoa digita um número no lugar do nome
 async function nomeEmpresaPorCnpj(cnpj) {

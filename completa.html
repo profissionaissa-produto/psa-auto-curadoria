@@ -2023,8 +2023,8 @@ html.embed .chat{height:min(640px,96vh)}
       msg = 'Esse e-mail já tem acesso à Auto Curadoria. Você pode entrar com ele (os nomes saem logo depois) ou me passar outro e-mail da empresa.';
       links.push(['Entrar com ' + dados.email, '/ferramenta']);
     } else if (j.motivo === 'ja_testou') {
-      msg = 'Esse e-mail já usou a curadoria gratuita. Para seguir com ele, é só assinar a Essencial; ou me passa outro e-mail da empresa.';
-      if (j.assinar) links.push(['Assinar a Essencial', j.assinar]);
+      msg = 'Esse e-mail já fez a curadoria gratuita. Para seguir com ele, entre na ferramenta e cadastre a sua empresa na Essencial, que é gratuita; ou me passa outro e-mail da empresa.';
+      links.push(['Entrar com ' + dados.email, '/ferramenta']);
     } else if (j.motivo === 'empresa_tem') {
       msg = 'A sua empresa já tem acesso à Auto Curadoria. Peça para quem administra te convidar, ou fale com a nossa equipe.';
       links.push(['Falar com a equipe', 'https://psa-auto-curadoria.vercel.app/api/whats']);

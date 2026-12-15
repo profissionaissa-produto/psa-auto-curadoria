@@ -1249,6 +1249,17 @@ html.tema-lp .ev-card h4,html.tema-lp .ev-funil-et span,html.tema-lp .ev-funil-c
         <div class="acoes"><button class="btn btn--primary" id="btnMeuCelular">Salvar celular →</button></div>
       </div>
 
+      <div id="boxEssencial" style="display:none;margin-top:var(--s-5);border:1px solid #16a34a;border-radius:var(--r-md);padding:18px 20px;background:#16a34a10">
+        <strong style="display:block;font-size:17px;margin-bottom:4px">Monte novas curadorias na Essencial</strong>
+        <p class="sub" style="margin:0 0 var(--s-4)">A sua curadoria gratuita está aqui embaixo. Para montar outras, cadastre a sua empresa na Auto Curadoria Essencial: é gratuita e indica palestrantes com valores até R$ 10 mil.</p>
+        <div class="campos">
+          <div><label for="veCnpj">CNPJ da empresa <span>*</span></label><input id="veCnpj" type="text" inputmode="numeric" autocomplete="off" placeholder="00.000.000/0000-00"></div>
+          <div id="veEmpresaBox" style="display:none"><label for="veEmpresa">Nome da empresa <span>*</span></label><input id="veEmpresa" type="text" autocomplete="organization"></div>
+        </div>
+        <p class="erro" id="eEssencial"></p>
+        <div class="acoes"><button class="btn btn--primary" id="btnVirarEssencial">Cadastrar na Essencial →</button></div>
+      </div>
+
       <p class="sub" id="painelCarregando" style="display:none;margin-top:var(--s-5);font-size:14px;color:var(--fg-3)">Carregando suas curadorias…</p>
       <div id="escolha">
         <div class="acoes" style="margin-top:var(--s-5)">
@@ -2204,6 +2215,7 @@ async function abrirPainel() {
     postJSON('/api/conta', { acao: 'usuarios', op: 'listar', sessao: sessaoAtual })
       .then((r) => { if (r && r.ok) $('#abaUsuQtd').textContent = `${r.usados}/${r.limite}`; }).catch(() => {});
   }
+  $('#boxEssencial').style.display = j.ok && j.virarEssencial && !semCel ? '' : 'none';
   $('#btnLogadoAssinar').style.display = j.assinar ? '' : 'none';
   if (j.assinar) $('#btnLogadoAssinar').href = j.assinar;
   if (j.ok && j.aviso) $('#eLogado').textContent = j.aviso;
@@ -2608,6 +2620,27 @@ $('#btnMeuCelular').addEventListener('click', async () => {
   finally { $('#btnMeuCelular').disabled = false; }
 });
 comEnter('#meuCelular', '#btnMeuCelular');
+
+// (Renato, 15/12/2026) conta da LP: cadastra a empresa na Essencial (gratuita) e passa a montar curadorias
+$('#btnVirarEssencial').addEventListener('click', async () => {
+  const cnpj = $('#veCnpj').value.replace(/\D/g, '');
+  $('#eEssencial').textContent = '';
+  if (cnpj.length !== 14) { $('#eEssencial').textContent = 'Informe o CNPJ da empresa (14 números).'; return; }
+  $('#btnVirarEssencial').disabled = true;
+  try {
+    const r = await postJSON('/api/conta', { acao: 'virar-essencial', sessao: sessaoAtual, documento: cnpj, empresa: $('#veEmpresa').value.trim() });
+    if (!r.ok && r.motivo === 'sessao') return sessaoCaiu(r.erro);
+    if (!r.ok) {
+      if (r.campo === 'empresa') { $('#veEmpresaBox').style.display = ''; $('#veEmpresa').focus(); }
+      $('#eEssencial').textContent = r.erro || 'Não foi possível cadastrar agora.';
+      return;
+    }
+    try { localStorage.removeItem(CACHE_USU); } catch (e) {}
+    await abrirPainel();
+  } catch (e) { $('#eEssencial').textContent = 'Não conseguimos cadastrar agora. Tente de novo.'; }
+  finally { $('#btnVirarEssencial').disabled = false; }
+});
+comEnter('#veCnpj', '#btnVirarEssencial');
 
 // abas do painel (admin): Curadorias | Usuários
 function abaConta(aba) {

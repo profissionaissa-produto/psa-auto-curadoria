@@ -54,7 +54,7 @@ await t('T2/T9 conta da LP: chama pelo nome e segue a regra da LP (uma grátis p
   const s = novaSessao('5541999887766');
   await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);
   assert.match(txt(d.enviadas[0]), /^Oi, Carla!/);
-  assert.match(txt(d.enviadas[0]), /checkout/);
+  assert.match(txt(d.enviadas[0]), /Essencial, que é gratuita/); assert.doesNotMatch(txt(d.enviadas[0]), /checkout/);
   assert.equal(d.chamadas.length, 0, 'não abre outra conversa grátis');
   await processar(s, { tipo: 'texto', texto: 'e agora?' }, d.deps);
   assert.equal(ultima(d).tipo, 'contato');
@@ -213,10 +213,10 @@ await t('T7/T10/T11 cadastro, Termos e Mesa: nenhum nome antes do aceite; Fica, 
 
 await t('T9 e-mail que já usou a grátis: oferece a Essencial e pede outro e-mail', async () => {
   const { d, log } = dublesMesa([{ mensagem: 'ok', add: { email: 'velho@empresa.com.br' }, completo: true }, { mensagem: 'ok', add: { email: 'novo@empresa.com.br' }, completo: true }],
-    { cadastro: (dados) => (dados.email === 'velho@empresa.com.br' ? { ok: false, campo: 'email', motivo: 'ja_testou', assinar: 'https://checkout/x' } : { ok: true, sessao: 'S2' }) });
+    { cadastro: (dados) => (dados.email === 'velho@empresa.com.br' ? { ok: false, campo: 'email', motivo: 'ja_testou' } : { ok: true, sessao: 'S2' }) });
   const s = aposPrevia();
   await processar(s, { tipo: 'texto', texto: 'velho@empresa.com.br' }, d.deps);
-  assert.match(txt(ultima(d)), /assinar a Essencial: https:\/\/checkout\/x/);
+  assert.match(txt(ultima(d)), /cadastre a sua empresa na Essencial, que é gratuita/);
   assert.equal(s.campo, 'email'); assert.equal(s.slots.email, undefined);
   await processar(s, { tipo: 'texto', texto: 'novo@empresa.com.br' }, d.deps);
   assert.equal(log.cadastro.length, 2); assert.equal(s.fase, 'termos');
@@ -331,7 +331,7 @@ await t('Nova curadoria de quem criou a conta na conversa: cai na regra da conta
   const s = noFimDaMesa(); s.pessoa = { fonte: 'nenhuma' }; s.conta = { sessao: 'x', email: 'ana@empresa.com.br' }; s.slots = { nome: 'Ana' };
   await processar(s, { tipo: 'texto', texto: 'quero criar outra curadoria' }, d.deps);
   assert.equal(s.fase, 'lp-conta');
-  assert.match(txt(ultima(d)), /^Oi, Ana!/); assert.match(txt(ultima(d)), /checkout/);
+  assert.match(txt(ultima(d)), /^Oi, Ana!/); assert.match(txt(ultima(d)), /Essencial, que é gratuita/);
   assert.equal(d.chamadas.length, 0, 'não abre outra conversa grátis');
   // o índice já achou a conta: usa a de lá
   const d2 = dubles({ pessoa: { fonte: 'lp', nome: 'Ana Lima', email: 'ana@empresa.com.br', produto: 'essencial' } });

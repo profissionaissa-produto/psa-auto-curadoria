@@ -21,7 +21,6 @@ const MSG_MONTANDO = 'Perfeito! Já tenho tudo o que preciso e estou montando os
 const BOAS_VINDAS = 'Oi! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Me conta o seu evento e eu te mostro 5 palestrantes com o porquê de cada um, aqui mesmo. Pode ser por texto ou por áudio.';
 const PRODUTOS = 'Por onde você quer começar?\n\n*Curadoria Grátis*: busco no banco inteiro da PSA.\n*Essencial*: só palestrantes com cachê até R$ 10 mil.';
 const LINK_FERRAMENTA = 'https://psa-auto-curadoria.vercel.app/ferramenta';
-const CHECKOUT_ESSENCIAL = 'https://checkout.profissionaissa.com.br/curadoria/checkout/f3624a16-5d41-47c6-9ab1-f6e72ddb6f72';   // o mesmo do _auth.js
 const TERMOS_URL = 'https://psa-auto-curadoria.vercel.app/termos-auto-curadoria';
 const linkCuradoria = (id) => `${LINK_FERRAMENTA}?id=${id}`;
 export const TTL_SESSAO_S = 14 * 24 * 3600;   // some no meio e volta: o Márcio retoma por 14 dias
@@ -210,9 +209,9 @@ async function inicio(s, e, deps, recomeco = false) {
   }
   if (p.fonte === 'lp') {
     // conta da LP: a mesma regra da LP (uma curadoria grátis por e-mail; quem volta recebe o convite
-    // da Essencial). A curadoria que ela já tem continua na conta.
+    // da Essencial, gratuita, cadastrando a empresa na ferramenta: Renato 15/12/2026). A curadoria que ela já tem continua na conta.
     s.modo = 'lp'; s.fase = 'lp-conta';
-    return deps.enviar({ tipo: 'botoes', texto: `Oi, ${nome || 'tudo bem'}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Vi que você já fez a sua curadoria com a gente: ela continua na sua conta, em ${LINK_FERRAMENTA}\n\nA curadoria grátis é uma por e-mail. Para montar outras, é só assinar a Auto Curadoria Essencial: ${CHECKOUT_ESSENCIAL}`,
+    return deps.enviar({ tipo: 'botoes', texto: `Oi, ${nome || 'tudo bem'}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Vi que você já fez a sua curadoria com a gente: ela continua na sua conta, em ${LINK_FERRAMENTA}\n\nA curadoria grátis é uma por e-mail. Para montar outras, entre em ${LINK_FERRAMENTA} e cadastre a sua empresa (CNPJ) na Auto Curadoria Essencial, que é gratuita.`,
       botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
   }
   s.modo = 'lp';
@@ -405,7 +404,7 @@ async function cadastrar(s, deps) {
 async function problemaNoCadastro(s, j, dados, deps) {
   let msg = j.erro || 'Não consegui criar seu acesso com esses dados.';
   if (j.motivo === 'ja_tem') msg = `Esse e-mail já tem acesso à Auto Curadoria. Você pode entrar com ele em ${LINK_FERRAMENTA} ou me passar outro e-mail da empresa.`;
-  else if (j.motivo === 'ja_testou') msg = `Esse e-mail já usou a curadoria gratuita. Para seguir com ele, é só assinar a Essencial: ${j.assinar || CHECKOUT_ESSENCIAL}\n\nOu me passa outro e-mail da empresa.`;
+  else if (j.motivo === 'ja_testou') msg = `Esse e-mail já fez a curadoria gratuita. Para seguir com ele, entre em ${LINK_FERRAMENTA} e cadastre a sua empresa na Essencial, que é gratuita.\n\nOu me passa outro e-mail da empresa.`;
   else if (j.motivo === 'empresa_tem') msg = 'A sua empresa já tem acesso à Auto Curadoria. Peça para quem administra te convidar, ou fale com a nossa equipe.';
   else if (j.motivo === 'empresa_testou') msg = 'A sua empresa já usou a curadoria gratuita. Fala com a nossa equipe que a gente te ajuda.';
   const campo = /^empresa_/.test(j.motivo || '') ? '' : j.campo;
