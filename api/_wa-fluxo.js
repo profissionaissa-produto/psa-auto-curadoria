@@ -163,7 +163,7 @@ export async function processar(s, e, deps) {
   if (s.fase === 'aguardando') return checarPendente(s, deps, true);
   if (s.fase === 'mesa') return responderMesa(s, r.valor, r.id, deps);
   if (s.fase === 'mesa-fim') return responderFim(s, r.valor, r.id, deps);
-  if (s.fase === 'agenda') return responderAgenda(s, r.valor, deps);
+  if (s.fase === 'agenda') return responderAgenda(s, r.valor, deps, r.id);
   if (s.fase === 'lp-conta') return equipe(s, deps);
   return deps.enviar({ tipo: 'texto', texto: 'Estou com a sua curadoria aqui. Se quiser começar outra, escreva "recomeçar".' });
 }
@@ -654,14 +654,15 @@ async function pedirAgenda(s, deps) {
   }
   s.agenda = { ...(s.agenda || {}), nomes, campos: (s.agenda && s.agenda.campos) || {}, pedidos: [...jaPedidos] };
   s.fase = 'agenda';
-  await deps.enviar({ tipo: 'texto', texto: `Vou pedir a agenda e o valor de ${nomes.join(', ')}. Para o palestrante responder, ele precisa saber quando, onde e como é o evento.` });
+  s.agenda.confirmar = false;
+  if (faltaAgenda(s).length) await deps.enviar({ tipo: 'texto', texto: `Vou pedir a agenda e o valor de ${nomes.map(nomeBonito).join(', ')}. Para o palestrante responder, ele precisa saber quando, onde e como é o evento.` });
   return proximaPergunta(s, deps);
 }
 async function proximaPergunta(s, deps) {
   if (s.agenda.cnpj) return deps.enviar({ tipo: 'texto', texto: s.agenda.cnpj === 'empresa' ? 'E qual o nome da empresa?' : 'Para pedir a agenda, preciso do CNPJ da empresa: a proposta e o contrato saem no nome dela. Qual é?' });
   const falta = faltaAgenda(s);
   s.agenda.perg = falta[0] || '';
-  if (!s.agenda.perg) return enviarPedidos(s, deps);
+  if (!s.agenda.perg) return confirmarAgenda(s, deps);
   const E = deps.enums;
   if (s.agenda.perg === 'data') return falar(s, deps, 'Qual a data do evento? (ex.: 15/03)');
   if (s.agenda.perg === 'formato') return falar(s, deps, 'É palestra, treinamento ou mentoria? Presencial ou online?', { campo: 'formato', tipo: 'chips', opcoes: E.FORMATOS });
@@ -670,8 +671,25 @@ async function proximaPergunta(s, deps) {
   if (s.agenda.perg === 'estado') return falar(s, deps, 'Em que estado vai ser? (ex.: PR ou Paraná)');
   return falar(s, deps, 'E em qual cidade?');
 }
-async function responderAgenda(s, valor, deps) {
+// Antes de pedir: o pedido vai de verdade para a equipe e para o palestrante (fluxo de
+// disponibilidade do HubSpot), então o cliente confere nomes e evento e confirma (14/12).
+async function confirmarAgenda(s, deps) {
+  const a = s.agenda, c = { ...(s.slots || {}), ...(a.campos || {}) };
+  a.confirmar = true;
+  const data = String(c.data || '').split('-').reverse().join('/');
+  const onde = ehOnlineEv(c) ? 'online' : `em ${[c.cidade, c.estado].filter(Boolean).join('/')}`;
+  const evento = [data, c.horario, onde, c.formato, c.duracao].filter(Boolean).join(' · ');
+  const lista = a.nomes.map((n) => `• ${nomeBonito(n)}`).join('\n');
+  return deps.enviar({ tipo: 'botoes', texto: `Vou pedir a agenda e o valor de:\n${lista}\n\nEvento: ${evento}\n\nO pedido vai para a nossa equipe e para cada palestrante. Confirma?`,
+    botoes: [{ id: 'agenda-ok', titulo: 'Confirmar pedido' }, { id: 'rever', titulo: 'Rever a seleção' }] });
+}
+async function responderAgenda(s, valor, deps, id = '') {
   const a = s.agenda, E = deps.enums;
+  if (a.confirmar) {
+    if (id === 'agenda-ok' || (!id && ehConfirmacao(valor))) { a.confirmar = false; return enviarPedidos(s, deps); }
+    if (id === 'rever') { a.confirmar = false; s.mesa.idx = 0; s.mesa.manter = []; s.fase = 'mesa'; return mostrarCartao(s, deps); }
+    return confirmarAgenda(s, deps);
+  }
   if (a.cnpj === 'cnpj') { const d = String(valor || '').replace(/\D/g, ''); if (d.length !== 14) return deps.enviar({ tipo: 'texto', texto: 'Esse CNPJ não fechou: são 14 números. Pode mandar de novo?' }); a.documento = d; a.cnpj = ''; return enviarPedidos(s, deps); }
   if (a.cnpj === 'empresa') { if (String(valor || '').trim().length < 2) return proximaPergunta(s, deps); a.empresa = String(valor).trim(); a.cnpj = ''; return enviarPedidos(s, deps); }
   let v = '', erro = '';

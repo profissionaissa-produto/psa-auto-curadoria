@@ -259,6 +259,12 @@ await t('Etapa 7 agenda: pergunta só o que falta, salva o evento e pede um nome
   await processar(s, { tipo: 'texto', texto: 'Paraná' }, d.deps);
   assert.equal(s.agenda.campos.estado, 'PR');
   await processar(s, { tipo: 'texto', texto: 'curitiba' }, d.deps);
+  // nada sai antes de o cliente confirmar nomes e evento
+  assert.equal(log.disp.length, 0); assert.equal(log.briefing.length, 0);
+  assert.match(txt(ultima(d)), /Vou pedir a agenda e o valor de:[\s\S]*Ana A[\s\S]*Curitiba\/PR[\s\S]*Confirma\?/);
+  await processar(s, { tipo: 'texto', texto: 'quero mudar' }, d.deps);
+  assert.equal(log.disp.length, 0, 'texto que não é confirmação não dispara');
+  await processar(s, { tipo: 'botao', id: 'agenda-ok' }, d.deps);
   assert.equal(log.briefing[0].cidade, 'Curitiba'); assert.equal(log.briefing[0].local, 'PR'); assert.equal(log.briefing[0].formato, undefined);
   assert.deepEqual(log.disp.map((x) => x.nome), ['Ana A', 'Dani D']);
   assert.equal(log.disp[0].datas, `15/03/${ano}`);
@@ -272,6 +278,8 @@ await t('Etapa 7 online não pergunta estado nem cidade; conta sem CNPJ pede o C
   const s = noFimDaMesa({ slots: { data: '2099-05-10', horario: '09:00', duracao: '1 hora' } });
   await processar(s, { tipo: 'botao', id: 'agenda' }, d.deps);
   await processar(s, { tipo: 'texto', texto: 'Palestra online' }, d.deps);
+  assert.match(txt(ultima(d)), /online[\s\S]*Confirma\?/);
+  await processar(s, { tipo: 'texto', texto: 'sim, pode pedir' }, d.deps);
   assert.match(txt(ultima(d)), /CNPJ/);
   await processar(s, { tipo: 'texto', texto: '12.345' }, d.deps);
   assert.match(txt(d.enviadas.at(-1)), /14 números/);
@@ -280,6 +288,16 @@ await t('Etapa 7 online não pergunta estado nem cidade; conta sem CNPJ pede o C
   assert.equal(log.briefing.length, 1, 'evento salvo uma vez só');
   assert.equal(log.briefing[0].estado, 'Online');
   assert.match(txt(ultima(d)), /Pronto! Pedi a agenda/);
+});
+
+await t('Etapa 7: "Rever a seleção" na confirmação volta para a Mesa sem pedir nada', async () => {
+  const { d, log } = dublesAgenda();
+  const s = noFimDaMesa({ slots: { data: '2099-05-10', horario: '09:00', duracao: '1 hora', formato: 'Palestra', estado: 'RS', cidade: 'Porto Alegre' } });
+  s.mesa.lista = [{ nome: 'Ana A', foto: '', perfil: '', porque: [] }, { nome: 'Dani D', foto: '', perfil: '', porque: [] }];
+  await processar(s, { tipo: 'texto', texto: 'quero pedir o valor' }, d.deps);
+  assert.match(txt(ultima(d)), /Confirma\?/);
+  await processar(s, { tipo: 'botao', id: 'rever' }, d.deps);
+  assert.equal(log.disp.length, 0); assert.equal(s.fase, 'mesa');
 });
 
 await t('Etapa 9 quero contratar: botão da resposta registra a escolha e manda o contato', async () => {
