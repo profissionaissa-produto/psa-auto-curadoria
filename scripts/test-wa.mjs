@@ -1,7 +1,7 @@
 // Conversas simuladas do WhatsApp (sem Meta, sem IA, sem Redis): o /api/chat é um dublê que
 // responde um roteiro. Rodam no `npm test`. Cenários do desenho de 14/12/2026 (T1-T6 e produto).
 import assert from 'node:assert/strict';
-import { processar, novaSessao, telaWhats, ehConfirmacao, lerValor, rotulo, lerData, lerHora } from '../api/_wa-fluxo.js';
+import { processar, novaSessao, telaWhats, ehConfirmacao, lerValor, rotulo, lerData, lerHora, nomeCitado } from '../api/_wa-fluxo.js';
 import { FORMATOS, DURACOES, ESTADOS, CIDADES } from '../api/_enums.js';
 import { canonFone, nacionais } from '../api/_wa-pessoa.js';
 import { paraMeta, caber, portaDeEntrada, tipoDaImagem } from '../api/_wa.js';
@@ -319,6 +319,26 @@ await t('Fim da Mesa: "oi" não repete a seleção e "quero criar outra curadori
   const s4 = noFimDaMesa(); const d4 = dubles();
   await processar(s4, { tipo: 'texto', texto: 'já fiz outra curadoria com vocês e gostei' }, d4.deps);
   assert.equal(s4.fase, 'mesa-fim');
+});
+
+await t('Fim da Mesa: "me fala mais do cafu?" responde com a ficha do nome (teste ao vivo 15/12)', async () => {
+  const lista = [{ nome: 'Cafu', foto: 'https://x/c.jpg', perfil: 'Capitão do penta', porque: ['Liderança'] }, { nome: 'carlos bertoldi', foto: '', perfil: 'Especialista em vendas', porque: ['Vendas B2B'] }, { nome: 'Thiago Ribeiro', foto: '', perfil: '', porque: [] }];
+  assert.equal(nomeCitado(lista, 'pode me falar um pouco mais do cafu?').nome, 'Cafu');
+  assert.equal(nomeCitado(lista, 'e o Bertoldi, quem é?').nome, 'carlos bertoldi');
+  assert.equal(nomeCitado(lista, 'oi tudo bem'), null);
+  const d = dubles();
+  const s = noFimDaMesa(); s.mesa.lista = lista;
+  await processar(s, { tipo: 'texto', texto: 'pode me falar um pouco mais do cafu?' }, d.deps);
+  const m = ultima(d);
+  assert.match(txt(m), /\*Cafu\*[\s\S]*Capitão do penta[\s\S]*Liderança/);
+  assert.equal(m.imagem, 'https://x/c.jpg');
+  assert.equal(s.fase, 'mesa-fim');
+  // na Mesa, perguntar de outro nome mostra a ficha dele e volta para o cartão atual
+  const d2 = dubles();
+  const s2 = noFimDaMesa({ fase: 'mesa' }); s2.mesa.lista = lista; s2.mesa.idx = 0;
+  await processar(s2, { tipo: 'texto', texto: 'me conta do Thiago Ribeiro' }, d2.deps);
+  assert.match(txt(d2.enviadas.at(-2)), /\*Thiago Ribeiro\*/);
+  assert.match(txt(ultima(d2)), /1 de 3 · Cafu/);
 });
 
 await t('Etapa 9 quero contratar: botão da resposta registra a escolha e manda o contato', async () => {

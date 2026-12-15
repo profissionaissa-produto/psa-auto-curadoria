@@ -486,6 +486,27 @@ function textoCartao(s, ind, i, tot) {
   if (t.length > 1000) t = t.slice(0, 999) + '…';
   return t;
 }
+// "me fala mais do cafu?", "e o Thiago?": acha o nome da curadoria citado na frase (nome inteiro ou
+// um pedaço com 4+ letras que só um nome da lista tem). Só usa o que já veio na curadoria (perfil e porquês).
+const PALAVRAS_COMUNS = new Set(['sobre', 'mais', 'pouco', 'falar', 'fala', 'quem', 'esse', 'essa', 'pode', 'como', 'qual', 'quero', 'para', 'saber']);
+export function nomeCitado(lista, texto) {
+  const t = ` ${semAcento(texto).replace(/[^a-z0-9 ]+/g, ' ')} `;
+  const norm = (n) => semAcento(n).replace(/[^a-z0-9 ]+/g, ' ').trim();
+  const inteiro = (lista || []).filter((i) => norm(i.nome) && t.includes(` ${norm(i.nome)} `));
+  if (inteiro.length === 1) return inteiro[0];
+  const achados = (lista || []).filter((i) => norm(i.nome).split(/\s+/).some((p) => p.length >= 4 && !PALAVRAS_COMUNS.has(p) && t.includes(` ${p} `)));
+  return achados.length === 1 ? achados[0] : null;
+}
+function textoFicha(s, ind) {
+  const l = [`*${nomeBonito(ind.nome)}*`];
+  if (ind.perfil) l.push(ind.perfil);
+  if (s.produto === 'essencial') l.push(`Faixa de valor: ${ind.faixa || ind.valorVenda || 'sob consulta'}`);
+  if (ind.porque.length) l.push('', '*Por que esse nome*', ...ind.porque.map((p) => `• ${p}`));
+  l.push('', `Mais detalhes na curadoria completa:${linkCuradoria(s.mesa.id)}`);
+  let t = l.join('\n');
+  if (t.length > 1000) t = t.slice(0, 999) + '…';
+  return t;
+}
 async function mostrarCartao(s, deps) {
   const m = s.mesa, ind = m.lista[m.idx];
   return deps.enviar({ tipo: 'botoes', imagem: /^https:\/\//.test(ind.foto) ? ind.foto : '', texto: textoCartao(s, ind, m.idx, m.lista.length),
@@ -494,7 +515,11 @@ async function mostrarCartao(s, deps) {
 async function responderMesa(s, valor, id, deps) {
   const t = semAcento(valor);
   const acao = id === 'pular' ? 'pular' : id === 'fica' || id === 'trocar' ? id : s.modo === 'ferramenta' && /\b(nao|pula\w*|proximo)\b/.test(t) ? 'pular' : /\b(troc\w*|outro|nao|tira\w*)\b/.test(t) ? 'trocar' : (/\b(fica|mant\w*|gostei|quero)\b/.test(t) || ehConfirmacao(valor)) ? 'fica' : '';
-  if (!acao) return mostrarCartao(s, deps);
+  if (!acao) {
+    const outro = nomeCitado(s.mesa.lista, valor);
+    if (outro && outro !== s.mesa.lista[s.mesa.idx]) await deps.enviar({ tipo: 'texto', texto: textoFicha(s, outro) });
+    return mostrarCartao(s, deps);
+  }
   const m = s.mesa, ind = m.lista[m.idx];
   if (acao === 'trocar' && s.modo !== 'ferramenta') {
     const r = await deps.trocar(m.id, s.conta && s.conta.sessao, ind.nome).catch(() => null);
@@ -520,6 +545,9 @@ async function fimMesa(s, deps) {
 async function responderFim(s, valor, id, deps) {
   if (id === 'rever') { s.mesa.idx = 0; s.mesa.manter = []; s.fase = 'mesa'; return mostrarCartao(s, deps); }
   if (id === 'agenda' || /agenda|valor|dispon/i.test(String(valor || ''))) return pedirAgenda(s, deps);
+  const citado = nomeCitado(s.mesa.lista, valor);
+  if (citado) return deps.enviar({ tipo: 'botoes', imagem: /^https:\/\//.test(citado.foto) ? citado.foto : '', texto: textoFicha(s, citado),
+    botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'rever', titulo: 'Rever a seleção' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
   // texto solto ("oi", uma pergunta): não repete a seleção inteira, oferece seguir ou começar outra
   return deps.enviar({ tipo: 'botoes', texto: `A sua última curadoria segue aqui: ${linkCuradoria(s.mesa.id)}\n\nQuer seguir com ela ou começar uma nova?`,
     botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'nova', titulo: 'Nova curadoria' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
