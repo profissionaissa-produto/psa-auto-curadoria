@@ -215,16 +215,31 @@ export default async function handler(req, res) {
   const cfg = await cfgWA();
   if (req.method === 'GET') {
     const q = req.query || {};
-    // cron (se um dia ligarmos no vercel.json): quem aceitou os Termos e espera os nomes recebe a Mesa assim que ficam prontos
+    // agendador (n8n "Auto Curadoria WhatsApp | Pendentes", a cada 5 min): quem espera os nomes recebe a
+    // Mesa assim que ficam prontos. Cada chamada responde na hora e fica olhando a fila por até 4min30
+    // (a cada 20 s, enquanto houver alguém); a trava impede duas rodadas ao mesmo tempo. Só confere a
+    // fila, então o "user-agent" basta como porta.
     if (q.cron === 'pendentes') {
       const seg = process.env.CRON_SECRET;
       const ok = seg ? req.headers.authorization === `Bearer ${seg}` : /vercel-cron/i.test(req.headers['user-agent'] || '');
       if (!ok) return res.status(401).json({ ok: false });
-      const fones = await redis().zrange('ac:wa:pendentes', 0, 30);
-      for (const f of fones) {
-        try { await tratar(f, { tipo: 'interno', acao: 'pendente' }, saidaMeta((await redis().get(`ac:wa:waid:${f}`)) || f)); } catch (e) { console.error('WA_PENDENTE', f.slice(-4), e.message); }
-      }
-      return res.status(200).json({ ok: true, olhados: fones.length });
+      const r = redis();
+      if (!(await r.set('ac:wa:cron:trava', '1', 'EX', 285, 'NX'))) return res.status(200).json({ ok: true, rodando: true });
+      const rodada = async () => {
+        const ini = Date.now();
+        try {
+          while (Date.now() - ini < 270000) {
+            const fones = await r.zrange('ac:wa:pendentes', 0, 30);
+            if (!fones.length) return;
+            for (const f of fones) {
+              try { await tratar(f, { tipo: 'interno', acao: 'pendente' }, saidaMeta((await r.get(`ac:wa:waid:${f}`)) || f)); } catch (e) { console.error('WA_PENDENTE', f.slice(-4), e.message); }
+            }
+            await new Promise((ok2) => setTimeout(ok2, 20000));
+          }
+        } finally { await r.del('ac:wa:cron:trava').catch(() => {}); }
+      };
+      waitUntil(rodada());
+      return res.status(200).json({ ok: true, fila: await r.zcard('ac:wa:pendentes') });
     }
     if (q['hub.mode'] === 'subscribe' && cfg.verify && q['hub.verify_token'] === cfg.verify) return res.status(200).send(String(q['hub.challenge'] || ''));
     return res.status(403).send('não');
