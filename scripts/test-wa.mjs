@@ -300,6 +300,27 @@ await t('Etapa 7: "Rever a seleção" na confirmação volta para a Mesa sem ped
   assert.equal(log.disp.length, 0); assert.equal(s.fase, 'mesa');
 });
 
+await t('Fim da Mesa: "oi" não repete a seleção e "quero criar outra curadoria" recomeça (teste ao vivo 15/12)', async () => {
+  const d = dubles();
+  const s = noFimDaMesa();
+  await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);
+  assert.doesNotMatch(txt(ultima(d)), /Sua seleção/);
+  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['agenda', 'nova', 'equipe']);
+  assert.equal(s.fase, 'mesa-fim');
+  for (const frase of ['quero criar outra curadoria', 'nova curadoria', 'Recomeçar', 'vamos fazer uma nova seleção', 'queria montar outra curadoria pra outro evento']) {
+    const s2 = noFimDaMesa(); const d2 = dubles();
+    await processar(s2, { tipo: 'texto', texto: frase }, d2.deps);
+    assert.notEqual(s2.fase, 'mesa-fim', frase); assert.deepEqual(s2.mesa, novaSessao('x').mesa, frase);
+  }
+  const s3 = noFimDaMesa(); const d3 = dubles();
+  await processar(s3, { tipo: 'botao', id: 'nova' }, d3.deps);
+  assert.notEqual(s3.fase, 'mesa-fim');
+  // frase que só cita outra curadoria no meio não recomeça
+  const s4 = noFimDaMesa(); const d4 = dubles();
+  await processar(s4, { tipo: 'texto', texto: 'já fiz outra curadoria com vocês e gostei' }, d4.deps);
+  assert.equal(s4.fase, 'mesa-fim');
+});
+
 await t('Etapa 9 quero contratar: botão da resposta registra a escolha e manda o contato', async () => {
   const d = dubles(); let escolha = null;
   d.deps.escolher = async (id, sessao, nome) => { escolha = [id, sessao, nome]; return { ok: true }; };

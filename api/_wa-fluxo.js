@@ -119,7 +119,8 @@ async function lerEntrada(s, e, deps) {
 
 // pedido de gente (mensagem curta): "quero falar com um humano", "me passa pra um atendente", "tem alguém aí?"
 const QUER_EQUIPE = /^(?=.{0,80}$).*\b((falar|conversar) com|me (passa|transfere|coloca)\w* (pra|para|com)|chama(r)?)\s+(a |o |uma |um |alguma |algum )?(equipe|atendente|algu[eé]m|humano|pessoa( de verdade| real)?|consultor\w*|vendedor\w*|especialista|gente)\b|^\W*(atendente|humano|atendimento humano|pessoa real)\W*$/i;
-const RECOMECAR = /^(recome[cç]ar|come[cç]ar de novo|reiniciar|nova curadoria|zerar)\W*$/i;
+// "recomeçar", "nova curadoria", "quero criar outra curadoria", "vamos fazer uma nova seleção" (achado no teste ao vivo 15/12)
+const RECOMECAR = /^(?=.{0,80}$)\W*((eu\s+)?(quero|queria|gostaria de|vamos|bora|posso|pode|preciso)\s+)?((fazer|criar|montar|come[cç]ar|abrir|iniciar|pedir)\s+)?((uma|um)\s+)?(recome[cç]ar|come[cç]ar de novo|reiniciar|zerar|(nova|outra)\s+(curadoria|sele[cç][aã]o|busca|lista)|outro evento)\b/i;
 
 async function falar(s, deps, texto, w = null) {
   s.hist.push({ role: 'santiago', content: texto });
@@ -142,8 +143,10 @@ export async function processar(s, e, deps) {
   if (e.tipo === 'botao' && e.id === 'equipe') return equipe(s, deps);
   if (e.tipo === 'botao' && /^qc\|/.test(e.id || '')) return queroContratar(s, e.id.slice(3), deps);   // veio com a resposta do palestrante
   if (e.tipo === 'texto' && QUER_EQUIPE.test(String(e.texto || '').trim())) return equipe(s, deps);
-  if (e.tipo === 'texto' && RECOMECAR.test(String(e.texto || '').trim())) {
-    const pessoa = s.pessoa; Object.assign(s, novaSessao(s.fone), { pessoa });
+  if ((e.tipo === 'texto' && RECOMECAR.test(String(e.texto || '').trim())) || (e.tipo === 'botao' && e.id === 'nova')) {
+    const pessoa = s.pessoa, nova = novaSessao(s.fone);
+    for (const k of Object.keys(s)) if (!(k in nova)) delete s[k];   // nada da curadoria anterior (mesa, agenda) vaza para a nova
+    Object.assign(s, nova, { pessoa });
     return inicio(s, { tipo: 'outro' }, deps, true);
   }
   if (s.fase === 'inicio') return inicio(s, e, deps);
@@ -517,7 +520,9 @@ async function fimMesa(s, deps) {
 async function responderFim(s, valor, id, deps) {
   if (id === 'rever') { s.mesa.idx = 0; s.mesa.manter = []; s.fase = 'mesa'; return mostrarCartao(s, deps); }
   if (id === 'agenda' || /agenda|valor|dispon/i.test(String(valor || ''))) return pedirAgenda(s, deps);
-  return fimMesa(s, deps);
+  // texto solto ("oi", uma pergunta): não repete a seleção inteira, oferece seguir ou começar outra
+  return deps.enviar({ tipo: 'botoes', texto: `A sua última curadoria segue aqui: ${linkCuradoria(s.mesa.id)}\n\nQuer seguir com ela ou começar uma nova?`,
+    botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'nova', titulo: 'Nova curadoria' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
 }
 
 // ── Assinante (Completa ou Essencial paga): a conversa da ferramenta (chatTurno/chatFinaliza) ──
