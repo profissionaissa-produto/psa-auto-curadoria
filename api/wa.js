@@ -19,6 +19,7 @@ import resultadoHandler from './resultado.js';
 import { cfgWA, K_CFG_WA, assinaturaOk, saidaMeta, saidaSimulada, marcarLido, transcrever, portaDeEntrada } from './_wa.js';
 import { localizarPessoa, canonFone, vincularFone, desvincularFone } from './_wa-pessoa.js';
 import { processar, novaSessao, TTL_SESSAO_S } from './_wa-fluxo.js';
+import { perguntarCuradoria } from './_wa-pergunta.js';
 import { FORMATOS, DURACOES, ESTADOS, CIDADES } from './_enums.js';
 
 const NOMES_DONAS = { '80454582': 'Katyeli' };
@@ -101,6 +102,9 @@ function depsReais(saida, fone, simulado = false) {
       return { podeNova, empresa: (c && c.empresa) || '' };
     },
     transcrever: (mediaId, pergunta) => transcrever(mediaId, pergunta),
+    // pergunta livre sobre a curadoria (fim da Mesa e cartões): IA só com os dados da curadoria
+    pergunta: simulado ? async () => ({ tipo: 'curadoria', resposta: 'Resposta simulada sobre a curadoria.' }) : (d) => perguntarCuradoria(d),
+    registrar: (motivo, extra) => diario(motivo, { f: fone.slice(-4), ...extra }),
     equipe: async (curadoriaId = '') => { const d = await whatsDaDona(simulado ? '' : curadoriaId); return { fone: d.fone, nome: NOMES_DONAS[d.dono] || 'equipe' }; },
   };
 }

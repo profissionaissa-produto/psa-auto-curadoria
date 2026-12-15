@@ -512,10 +512,44 @@ async function mostrarCartao(s, deps) {
   return deps.enviar({ tipo: 'botoes', imagem: /^https:\/\//.test(ind.foto) ? ind.foto : '', texto: textoCartao(s, ind, m.idx, m.lista.length),
     botoes: [{ id: 'fica', titulo: '✓ Fica na curadoria' }, s.modo === 'ferramenta' ? { id: 'pular', titulo: 'Agora não, próximo' } : { id: 'trocar', titulo: '✕ Trocar por outro' }] });
 }
+// ── pergunta livre sobre a curadoria (IA em _wa-pergunta.js, só com os dados da curadoria) ──
+const SAUDACAO = /^\W*(oi+|ol[aá]|opa|bom dia|boa tarde|boa noite|e a[ií]|tudo (bem|bom)|ok|okay|blz|beleza|obrigad[oa]|valeu|show|legal|top)\W*$/i;
+export const LIMITE_PERGUNTAS = 15;   // por conversa por dia; passou disso, a equipe assume
+const botoesDoCartao = (s) => [{ id: 'fica', titulo: '✓ Fica na curadoria' }, s.modo === 'ferramenta' ? { id: 'pular', titulo: 'Agora não, próximo' } : { id: 'trocar', titulo: '✕ Trocar por outro' }];
+const BOTOES_FIM = [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'rever', titulo: 'Rever a seleção' }, { id: 'equipe', titulo: 'Falar com a equipe' }];
+async function perguntaLivre(s, valor, deps, naMesa) {
+  const p = String(valor || '').trim();
+  if (!deps.pergunta || p.length < 4 || SAUDACAO.test(p)) return false;
+  const reg = (motivo, extra) => (deps.registrar ? deps.registrar(motivo, extra).catch(() => {}) : null);
+  const botoes = naMesa ? botoesDoCartao(s) : BOTOES_FIM;
+  const hoje = new Date().toISOString().slice(0, 10);
+  if (!s.qa || s.qa.dia !== hoje) s.qa = { dia: hoje, n: 0, h: [] };
+  if (s.qa.n >= LIMITE_PERGUNTAS) {
+    await reg('pergunta-limite', { p: p.slice(0, 200) });
+    await deps.enviar({ tipo: 'botoes', texto: 'Para irmos mais a fundo, o melhor é conversar com a nossa equipe. Ela te atende por aqui mesmo.', botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
+    return true;
+  }
+  s.qa.n++;
+  const r = await deps.pergunta({ pergunta: p, briefing: s.slots || {}, lista: s.mesa.lista, manter: s.mesa.manter, anteriores: s.qa.h }).catch(() => null) || { tipo: 'erro', resposta: '' };
+  await reg('pergunta', { tipo: r.tipo, p: p.slice(0, 200) });
+  if (!r || r.tipo === 'erro') return false;   // IA fora do ar: segue o caminho antigo (ficha ou menu)
+  s.qa.h = [...s.qa.h, { p: p.slice(0, 300), t: r.tipo, r: String(r.resposta || '').slice(0, 500) }].slice(-3);
+  if (r.tipo === 'equipe') { await equipe(s, deps); return true; }
+  const texto = r.tipo === 'curadoria' ? r.resposta
+    : r.tipo === 'preco' ? (naMesa ? 'Valor e agenda quem confirma é cada palestrante, por isso não passo de cabeça. Quando você terminar de ver os nomes, eu peço agenda e valor dos que ficarem.' : 'Valor e agenda quem confirma é cada palestrante, por isso não passo de cabeça. Toque em *Pedir agenda e valor* que a nossa equipe consulta para você.')
+    : 'Por aqui eu te ajudo com a sua curadoria de palestrantes. Vamos seguir com ela?';
+  const citado = r.tipo === 'curadoria' && !naMesa ? nomeCitado(s.mesa.lista, p) : null;
+  await deps.enviar({ tipo: 'botoes', imagem: citado && /^https:\/\//.test(citado.foto) ? citado.foto : '', texto, botoes });
+  return true;
+}
+
 async function responderMesa(s, valor, id, deps) {
   const t = semAcento(valor);
+  // pergunta ("não entendi por que o Cafu?") não pode virar Trocar só por ter um "não" no meio
+  if (!id && (/\?\s*$/.test(String(valor || '')) || String(valor || '').length > 60) && (await perguntaLivre(s, valor, deps, true))) return;
   const acao = id === 'pular' ? 'pular' : id === 'fica' || id === 'trocar' ? id : s.modo === 'ferramenta' && /\b(nao|pula\w*|proximo)\b/.test(t) ? 'pular' : /\b(troc\w*|outro|nao|tira\w*)\b/.test(t) ? 'trocar' : (/\b(fica|mant\w*|gostei|quero)\b/.test(t) || ehConfirmacao(valor)) ? 'fica' : '';
   if (!acao) {
+    if (!id && (await perguntaLivre(s, valor, deps, true))) return;
     const outro = nomeCitado(s.mesa.lista, valor);
     if (outro && outro !== s.mesa.lista[s.mesa.idx]) await deps.enviar({ tipo: 'texto', texto: textoFicha(s, outro) });
     return mostrarCartao(s, deps);
@@ -545,9 +579,9 @@ async function fimMesa(s, deps) {
 async function responderFim(s, valor, id, deps) {
   if (id === 'rever') { s.mesa.idx = 0; s.mesa.manter = []; s.fase = 'mesa'; return mostrarCartao(s, deps); }
   if (id === 'agenda' || /agenda|valor|dispon/i.test(String(valor || ''))) return pedirAgenda(s, deps);
+  if (!id && (await perguntaLivre(s, valor, deps, false))) return;
   const citado = nomeCitado(s.mesa.lista, valor);
-  if (citado) return deps.enviar({ tipo: 'botoes', imagem: /^https:\/\//.test(citado.foto) ? citado.foto : '', texto: textoFicha(s, citado),
-    botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'rever', titulo: 'Rever a seleção' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
+  if (citado) return deps.enviar({ tipo: 'botoes', imagem: /^https:\/\//.test(citado.foto) ? citado.foto : '', texto: textoFicha(s, citado), botoes: BOTOES_FIM });
   // texto solto ("oi", uma pergunta): não repete a seleção inteira, oferece seguir ou começar outra
   return deps.enviar({ tipo: 'botoes', texto: `A sua última curadoria segue aqui: ${linkCuradoria(s.mesa.id)}\n\nQuer seguir com ela ou começar uma nova?`,
     botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'nova', titulo: 'Nova curadoria' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });

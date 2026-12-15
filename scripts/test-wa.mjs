@@ -1,7 +1,8 @@
 // Conversas simuladas do WhatsApp (sem Meta, sem IA, sem Redis): o /api/chat é um dublê que
 // responde um roteiro. Rodam no `npm test`. Cenários do desenho de 14/12/2026 (T1-T6 e produto).
 import assert from 'node:assert/strict';
-import { processar, novaSessao, telaWhats, ehConfirmacao, lerValor, rotulo, lerData, lerHora, nomeCitado } from '../api/_wa-fluxo.js';
+import { processar, novaSessao, telaWhats, ehConfirmacao, lerValor, rotulo, lerData, lerHora, nomeCitado, LIMITE_PERGUNTAS } from '../api/_wa-fluxo.js';
+import { lerSaida } from '../api/_wa-pergunta.js';
 import { FORMATOS, DURACOES, ESTADOS, CIDADES } from '../api/_enums.js';
 import { canonFone, nacionais } from '../api/_wa-pessoa.js';
 import { paraMeta, caber, portaDeEntrada, tipoDaImagem } from '../api/_wa.js';
@@ -339,6 +340,55 @@ await t('Fim da Mesa: "me fala mais do cafu?" responde com a ficha do nome (test
   await processar(s2, { tipo: 'texto', texto: 'me conta do Thiago Ribeiro' }, d2.deps);
   assert.match(txt(d2.enviadas.at(-2)), /\*Thiago Ribeiro\*/);
   assert.match(txt(ultima(d2)), /1 de 3 · Cafu/);
+});
+
+await t('Pergunta livre: IA responde sobre a curadoria; preço, equipe, fora do assunto e limite têm resposta fixa', async () => {
+  const lista = [{ nome: 'Cafu', foto: 'https://x/c.jpg', perfil: 'Capitão do penta', porque: ['Liderança'] }, { nome: 'Thiago Ribeiro', foto: '', perfil: '', porque: [] }];
+  const fila = [];
+  const d = dubles(); const log = [];
+  Object.assign(d.deps, { pergunta: async (x) => { log.push(x); return fila.shift(); }, registrar: async () => {} });
+  const s = noFimDaMesa(); s.mesa.lista = lista; s.slots.tema = 'liderança';
+  fila.push({ tipo: 'curadoria', resposta: 'O *Cafu* combina pela liderança.' });
+  await processar(s, { tipo: 'texto', texto: 'qual deles combina mais com liderança?' }, d.deps);
+  assert.equal(txt(ultima(d)), 'O *Cafu* combina pela liderança.');
+  assert.equal(log[0].briefing.tema, 'liderança'); assert.equal(log[0].lista.length, 2);
+  fila.push({ tipo: 'fora', resposta: 'receita' });
+  await processar(s, { tipo: 'texto', texto: 'me passa uma receita de bolo' }, d.deps);
+  assert.match(txt(ultima(d)), /te ajudo com a sua curadoria/); assert.doesNotMatch(txt(ultima(d)), /receita/);
+  fila.push({ tipo: 'preco', resposta: '' });
+  await processar(s, { tipo: 'texto', texto: 'quanto cobra o cafu?' }, d.deps);
+  assert.match(txt(ultima(d)), /não passo de cabeça/);
+  fila.push({ tipo: 'equipe', resposta: '' });
+  await processar(s, { tipo: 'texto', texto: 'preciso de nota fiscal' }, d.deps);
+  assert.equal(ultima(d).tipo, 'contato');
+  assert.equal(log.at(-1).anteriores.length, 3, 'leva as 3 últimas trocas');
+  // "oi" não gasta IA
+  const n = log.length;
+  await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);
+  assert.equal(log.length, n);
+  // IA fora do ar: cai na ficha do nome citado
+  fila.push(null);
+  await processar(s, { tipo: 'texto', texto: 'me fala do cafu' }, d.deps);
+  assert.match(txt(ultima(d)), /\*Cafu\*[\s\S]*Capitão do penta/);
+  // limite por dia
+  s.qa.n = LIMITE_PERGUNTAS;
+  await processar(s, { tipo: 'texto', texto: 'mais uma pergunta sobre eles' }, d.deps);
+  assert.match(txt(ultima(d)), /nossa equipe/); assert.equal(log.length, n + 1);
+  // na Mesa: pergunta com "não" não troca o nome, responde e mantém os botões do cartão
+  const d2 = dubles(); let trocou = 0;
+  Object.assign(d2.deps, { pergunta: async () => ({ tipo: 'curadoria', resposta: 'Ele entrou pela liderança.' }), trocar: async () => { trocou++; return { ok: true, indicacao: { nome: 'X' } }; } });
+  const s2 = noFimDaMesa({ fase: 'mesa' }); s2.mesa.lista = lista; s2.mesa.idx = 0;
+  await processar(s2, { tipo: 'texto', texto: 'não entendi por que o cafu?' }, d2.deps);
+  assert.equal(trocou, 0); assert.equal(s2.mesa.idx, 0);
+  assert.deepEqual(ultima(d2).botoes.map((b) => b.id), ['fica', 'trocar']);
+});
+
+await t('Pergunta livre: saída da IA passa pelas travas', () => {
+  assert.deepEqual(lerSaida('{"tipo":"curadoria","resposta":"O Cafu cobra R$ 50 mil"}'), { tipo: 'preco', resposta: '' });
+  assert.deepEqual(lerSaida('{"tipo":"fora","resposta":"bolo de cenoura"}'), { tipo: 'fora', resposta: '' });
+  assert.equal(lerSaida('lixo').tipo, 'erro');
+  assert.equal(lerSaida('{"tipo":"hackear","resposta":"x"}').tipo, 'erro');
+  assert.equal(lerSaida('{"tipo":"curadoria","resposta":"Ele fala de liderança — e de time."}').resposta, 'Ele fala de liderança, e de time.');
 });
 
 await t('Etapa 9 quero contratar: botão da resposta registra a escolha e manda o contato', async () => {
