@@ -69,10 +69,18 @@ export const corta = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').
 export function paraMeta(para, m) {
   const base = { messaging_product: 'whatsapp', recipient_type: 'individual', to: para };
   const corpo = (t) => ({ text: String(t || '').slice(0, 1024) || '…' });
+  // título (cabecalho, até 60) e rodapé cinza (rodape, até 60) das mensagens interativas
+  const cab = (m) => (m.imagem ? { header: { type: 'image', image: m.imagemId ? { id: m.imagemId } : { link: m.imagem } } } : m.cabecalho ? { header: { type: 'text', text: corta(m.cabecalho, 60) } } : {});
+  const rod = (m) => (m.rodape ? { footer: { text: corta(m.rodape, 60) } } : {});
   if (m.tipo === 'botoes') {
     // cartão da Mesa: foto do palestrante no topo da mensagem com os botões
-    return { ...base, type: 'interactive', interactive: { type: 'button', ...(m.imagem ? { header: { type: 'image', image: m.imagemId ? { id: m.imagemId } : { link: m.imagem } } } : {}), body: corpo(m.texto),
+    return { ...base, type: 'interactive', interactive: { type: 'button', ...cab(m), body: corpo(m.texto), ...rod(m),
       action: { buttons: m.botoes.slice(0, 3).map(b => ({ type: 'reply', reply: { id: String(b.id).slice(0, 256), title: corta(b.titulo, 20) } })) } } };
+  }
+  // {tipo:'link', texto, botao, url, cabecalho?, rodape?}: botão que abre o link, no lugar da URL crua
+  if (m.tipo === 'link') {
+    return { ...base, type: 'interactive', interactive: { type: 'cta_url', ...cab(m), body: corpo(m.texto), ...rod(m),
+      action: { name: 'cta_url', parameters: { display_text: corta(m.botao || 'Abrir', 20), url: String(m.url) } } } };
   }
   if (m.tipo === 'lista') {
     return { ...base, type: 'interactive', interactive: { type: 'list', body: corpo(m.texto),
@@ -90,7 +98,7 @@ export function paraMeta(para, m) {
 
 // texto interativo passa de 1024 caracteres: manda o texto antes e os botões com uma linha curta
 export function caber(m) {
-  if ((m.tipo === 'botoes' || m.tipo === 'lista') && String(m.texto || '').length > 1024) {
+  if ((m.tipo === 'botoes' || m.tipo === 'lista' || m.tipo === 'link') && String(m.texto || '').length > 1024) {
     return [{ tipo: 'texto', texto: m.texto }, { ...m, texto: m.tipo === 'lista' ? 'Escolha uma opção:' : 'Toque numa opção:' }];
   }
   return [m];
@@ -170,6 +178,8 @@ export function saidaMeta(para) {
         }
         try { await graph(`/${c.phoneId}/messages`, 'POST', paraMeta(para, p)); }
         catch (e) {
+          // botão de link recusado: manda o texto com a URL, que sempre funciona
+          if (p.tipo === 'link') { await graph(`/${c.phoneId}/messages`, 'POST', paraMeta(para, { tipo: 'texto', texto: `${p.cabecalho ? `*${p.cabecalho}*\n` : ''}${p.texto}\n\n${p.botao}: ${p.url}` })); continue; }
           if (!p.imagem) throw e;
           // foto que a Meta não conseguiu baixar: manda o cartão sem a foto
           console.error('WA_FOTO_FALHOU', e.message.slice(0, 200));

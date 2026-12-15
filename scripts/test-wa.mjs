@@ -202,8 +202,11 @@ await t('T7/T10/T11 cadastro, Termos e Mesa: nenhum nome antes do aceite; Fica, 
   await processar(s, { tipo: 'texto', texto: 'fica' }, d.deps);
   await processar(s, { tipo: 'botao', id: 'trocar' }, d.deps);   // sem reserva: sai e encerra
   assert.equal(s.fase, 'mesa-fim');
-  assert.match(ultima(d).texto, /• Ana A\n• Dani D\n/);
-  assert.match(ultima(d).texto, /ferramenta\?id=prev-1/);
+  const res = d.enviadas.at(-2);   // seleção com botão de link, depois as opções
+  assert.equal(res.tipo, 'link'); assert.match(res.cabecalho, /2 nomes/);
+  assert.match(res.texto, /✅ \*Ana A\*\n✅ \*Dani D\*/);
+  assert.match(res.url, /ferramenta\?id=prev-1/); assert.doesNotMatch(res.texto, /https/);
+  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['agenda', 'rever', 'equipe']);
   await processar(s, { tipo: 'botao', id: 'rever' }, d.deps);
   assert.equal(s.fase, 'mesa'); assert.equal(s.mesa.manter.length, 0);
 });
@@ -507,6 +510,14 @@ await t('Porta de entrada do número compartilhado com o marketing', () => {
   assert.ok(portaDeEntrada({ tipo: 'texto', texto: 'quero o márcio' }, 'auto curadoria, quero o marcio'));
   assert.ok(portaDeEntrada({ tipo: 'texto', texto: 'oi' }, '*'), 'número só da Auto Curadoria: libera tudo');
   assert.ok(portaDeEntrada({ tipo: 'audio', mediaId: '1' }, ' * '));
+});
+
+await t('Tela: botão de link (cta_url) com título e rodapé', () => {
+  const j = paraMeta('5541999887766', { tipo: 'link', cabecalho: '🎯 Sua seleção', texto: '✅ *Ana*', rodape: 'Com o porquê', botao: 'Ver curadoria', url: 'https://x/y' });
+  assert.equal(j.interactive.type, 'cta_url');
+  assert.deepEqual(j.interactive.header, { type: 'text', text: '🎯 Sua seleção' });
+  assert.equal(j.interactive.footer.text, 'Com o porquê');
+  assert.deepEqual(j.interactive.action, { name: 'cta_url', parameters: { display_text: 'Ver curadoria', url: 'https://x/y' } });
 });
 
 await t('Foto do cartão: tipo pelos bytes e envio por id', () => {

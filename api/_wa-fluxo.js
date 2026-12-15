@@ -502,7 +502,6 @@ function textoFicha(s, ind) {
   if (ind.perfil) l.push(ind.perfil);
   if (s.produto === 'essencial') l.push(`Faixa de valor: ${ind.faixa || ind.valorVenda || 'sob consulta'}`);
   if (ind.porque.length) l.push('', '*Por que esse nome*', ...ind.porque.map((p) => `• ${p}`));
-  l.push('', `Mais detalhes na curadoria completa:${linkCuradoria(s.mesa.id)}`);
   let t = l.join('\n');
   if (t.length > 1000) t = t.slice(0, 999) + '…';
   return t;
@@ -572,9 +571,19 @@ async function responderMesa(s, valor, id, deps) {
 async function fimMesa(s, deps) {
   s.fase = 'mesa-fim';
   const m = s.mesa;
-  const lista = m.manter.length ? m.manter.map((n) => `• ${nomeBonito(n)}`).join('\n') : '(nenhum nome ficou)';
-  return deps.enviar({ tipo: 'botoes', texto: `Sua seleção:\n${lista}\n\nA curadoria completa, com o porquê de cada nome: ${linkCuradoria(m.id)}`,
-    botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'rever', titulo: 'Rever a seleção' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
+  const n = m.manter.length;
+  // 1ª mensagem: a seleção com o botão que abre a curadoria (sem URL crua); 2ª: o que fazer agora
+  await deps.enviar({ tipo: 'link', cabecalho: n ? `🎯 Sua seleção · ${n} ${n === 1 ? 'nome' : 'nomes'}` : '🎯 Sua seleção',
+    texto: n ? m.manter.map((x) => `✅ *${nomeBonito(x)}*`).join('\n') : 'Nenhum nome ficou na seleção.',
+    rodape: 'Com o porquê de cada nome', botao: 'Ver curadoria', url: linkCuradoria(m.id) });
+  return deps.enviar({ tipo: 'botoes', texto: n ? 'E agora? Eu peço agenda e valor para cada um, sem compromisso.' : 'Quer rever os nomes ou falar com a nossa equipe?', botoes: BOTOES_FIM });
+}
+// a curadoria anterior com o botão de abrir, e as opções de seguir
+async function lembrarCuradoria(s, deps) {
+  await deps.enviar({ tipo: 'link', cabecalho: '📋 Sua última curadoria', texto: s.mesa.manter.length ? s.mesa.manter.map((x) => `✅ *${nomeBonito(x)}*`).join('\n') : 'Os nomes e o porquê de cada um estão na curadoria.',
+    botao: 'Ver curadoria', url: linkCuradoria(s.mesa.id) });
+  return deps.enviar({ tipo: 'botoes', texto: 'Quer seguir com ela ou começar uma nova?',
+    botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'nova', titulo: 'Nova curadoria' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
 }
 async function responderFim(s, valor, id, deps) {
   if (id === 'rever') { s.mesa.idx = 0; s.mesa.manter = []; s.fase = 'mesa'; return mostrarCartao(s, deps); }
@@ -583,8 +592,7 @@ async function responderFim(s, valor, id, deps) {
   const citado = nomeCitado(s.mesa.lista, valor);
   if (citado) return deps.enviar({ tipo: 'botoes', imagem: /^https:\/\//.test(citado.foto) ? citado.foto : '', texto: textoFicha(s, citado), botoes: BOTOES_FIM });
   // texto solto ("oi", uma pergunta): não repete a seleção inteira, oferece seguir ou começar outra
-  return deps.enviar({ tipo: 'botoes', texto: `A sua última curadoria segue aqui: ${linkCuradoria(s.mesa.id)}\n\nQuer seguir com ela ou começar uma nova?`,
-    botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'nova', titulo: 'Nova curadoria' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
+  return lembrarCuradoria(s, deps);
 }
 
 // ── Assinante (Completa ou Essencial paga): a conversa da ferramenta (chatTurno/chatFinaliza) ──
