@@ -83,7 +83,7 @@ export function redis() {
 //   ac:ia:regras  hash persona ('marcio' | 'santiago') -> JSON [{id, texto, em, por}]
 // Leitura com memória de 60s por instância: o chat não paga um GET a cada turno.
 export const CONFIG_EDITAVEL = {
-  teste_dias: { rotulo: 'Dias de acesso do teste da Essencial', padrao: () => Number(process.env.TESTE_DIAS || 60), min: 7, max: 120 },
+  teste_dias: { rotulo: 'Dias de acesso do teste da Completa (a Essencial não expira)', padrao: () => Number(process.env.TESTE_DIAS || 60), min: 7, max: 120 },
   disp_pendente_dias: { rotulo: 'Dias até um pedido de disponibilidade sem resposta liberar a vaga', padrao: () => Number(process.env.DISP_PENDENTE_DIAS || 7), min: 2, max: 30 },
 };
 let _cfgMemo = { em: 0, v: {} }, _regrasMemo = { em: 0, v: {} };
@@ -2030,6 +2030,11 @@ export async function assinaturaAtivaPorDocumento(bruto) {
   const ts = /^\d{10,}$/.test(raw) ? Number(raw) : Date.parse(raw);
   // sem data legível -> considera ativa (não travar acesso por falta de campo)
   const teste = ehTeste(found);
+  // (Renato, 15/12/2026) "não expira, a essencial é gratuita": acesso da Essencial (teste ou não) não vence.
+  // O prazo (1 ano, ou teste_dias no teste) vale só para a Completa.
+  if (produtoDaAssinatura(found) === 'essencial') {
+    return { dealId: found.dealId, contatoId: found.contatoId, doc: found.doc, ativa: true, vence: null, teste, props: found.props };
+  }
   const dur = teste ? (await cfgNum('teste_dias')) * 24 * 60 * 60 * 1000 : ANO_MS;   // aba Melhorias pode ajustar
   const ativa = Number.isFinite(ts) ? (Date.now() - ts) < dur : true;
   const vence = Number.isFinite(ts) ? new Date(ts + dur).toISOString() : null;

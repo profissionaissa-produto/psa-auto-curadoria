@@ -9,7 +9,7 @@
 // fila e trava no Redis: duas mensagens seguidas são tratadas em ordem, sem atropelar a conversa.
 import { waitUntil } from '@vercel/functions';
 import { redis, whatsDaDona, lerCorpo, decidirAcesso, dadosContato } from './_lib.js';
-import { lerSessao, sessaoDoWhats, usuarioPorEmail, enviarCodigoWhats, testeDaEmpresa, MSG_TESTE_FIM, CHECKOUT_ESSENCIAL } from './_auth.js';
+import { lerSessao, sessaoDoWhats, usuarioPorEmail, enviarCodigoWhats, testeDaEmpresa, MSG_TESTE_FIM } from './_auth.js';
 import crypto from 'node:crypto';
 import { criarPreviaCuradoria } from './_previa.js';
 import chatHandler from './chat.js';
@@ -96,7 +96,7 @@ function depsReais(saida, fone, simulado = false) {
       const podeNova = dec.modo === 'novo' || !!dec.podeNova;
       if (!podeNova) {
         const fimTeste = await testeDaEmpresa(p.doc).catch(() => false);
-        return { podeNova, erro: fimTeste ? MSG_TESTE_FIM : dec.modo === 'esgotado' ? 'A assinatura da sua empresa expirou. Fale com a PSA para renovar.' : 'Não encontrei uma assinatura ativa para a sua empresa.', assinar: fimTeste ? CHECKOUT_ESSENCIAL : '' };
+        return { podeNova, erro: fimTeste ? MSG_TESTE_FIM : dec.modo === 'esgotado' ? 'A assinatura da sua empresa expirou. Fale com a PSA para renovar.' : 'Não encontrei uma assinatura ativa para a sua empresa.', assinar: '' };
       }
       const c = await dadosContato(dec.contatoId).catch(() => ({}));
       return { podeNova, empresa: (c && c.empresa) || '' };

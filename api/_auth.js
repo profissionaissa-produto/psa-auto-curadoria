@@ -1164,7 +1164,8 @@ export async function gerenciar(sess, acao, b = {}) {
 const kTesteDoc = (doc) => `ac:teste:doc:${doc}`;
 const kTesteEmail = (email) => `ac:teste:email:${email}`;
 export const testeDaEmpresa = async (doc) => (doc ? !!(await redis().get(kTesteDoc(doc))) : false);
-export const MSG_TESTE_FIM = 'Seu acesso de teste terminou. Para continuar montando curadorias, assine a Auto Curadoria Essencial.';
+// (15/12/2026) só o teste da Completa termina (a Essencial é gratuita e não expira): segue com a equipe, sem checkout
+export const MSG_TESTE_FIM = 'Seu acesso de teste terminou. Para continuar montando curadorias, fale com a nossa equipe.';
 export const CHECKOUT_ESSENCIAL = process.env.CHECKOUT_ESSENCIAL || 'https://checkout.profissionaissa.com.br/curadoria/checkout/f3624a16-5d41-47c6-9ab1-f6e72ddb6f72';
 
 export async function pedirTeste(emailBruto) {
