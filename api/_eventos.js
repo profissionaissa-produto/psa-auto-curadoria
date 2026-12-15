@@ -66,6 +66,23 @@ export function ehTeste(empresa, autores) {
 const GRATIS = /^(gmail|hotmail|outlook|live|yahoo|icloud|uol|bol|terra|ig|msn|me)\./i;
 const dominioEmp = (reg) => { const d = String(reg.usuario?.email || reg.briefing?.email || '').split('@')[1] || ''; return d && !GRATIS.test(d) ? d.toLowerCase() : ''; };
 const nomeEmpresa = (reg) => String(reg.briefing?.empresa || reg.empresa || dominioEmp(reg) || reg.usuario?.nome || reg.briefing?.nome || 'Empresa sem nome').trim();
+// (15/12/2026) LP grátis sem empresa no briefing: o nome da empresa do contato no HubSpot ("Sicredi Raízes")
+// em vez do domínio. Uma consulta por contato, guardada 7 dias (o histórico refaz a cada 5 min).
+async function empresaDoContatoLP(reg) {
+  const c = String(reg.contatoId || '').trim();
+  if (!/^\d+$/.test(c)) return '';
+  const k = `ac:painel:empresa-contato:${c}`;
+  const guardado = await redis().get(k).catch(() => null);
+  if (guardado !== null && guardado !== undefined) return guardado === '-' ? '' : guardado;
+  let nome = '';
+  try {
+    const a = await hs(`/crm/v4/objects/contacts/${c}/associations/companies`, 'GET');
+    const cid = a.results?.[0]?.toObjectId;
+    if (cid) nome = String((await hs(`/crm/v3/objects/companies/${cid}?properties=name`, 'GET')).properties?.name || '').trim();
+  } catch (e) { console.error('EVENTOS_EMPRESA_CONTATO', c, String(e.message || e).slice(0, 150)); return ''; }   // falhou: tenta de novo no próximo
+  await redis().set(k, nome || '-', 'EX', 7 * 86400).catch(() => {});
+  return nome;
+}
 const tema = (reg) => [reg.briefing?.macroTema, reg.briefing?.microTema].filter(Boolean).join(' · ').replace(/^\d+\.\s*/, '');
 
 function montar(tipo, reg, d) {
@@ -143,6 +160,10 @@ async function historico() {
     for (const v of vals) {
       let reg; try { reg = JSON.parse(v || 'null'); } catch (e) { continue; }
       if (!reg || !reg.id) continue;
+      if (reg.origem === 'lp-gratis' && reg.documento && !String(reg.briefing?.empresa || reg.empresa || '').trim()) {
+        const nomeHS = await empresaDoContatoLP(reg);
+        if (nomeHS) reg.empresa = nomeHS;
+      }
       const base = {
         empresa: nomeEmpresa(reg), doc: reg.documento || '', dono: donos[String(reg.assinaturaDealId || '')] || donos[String(reg.documento || '')] || '',
         dealId: String(reg.hubspot?.negocioId || ''), curadoriaId: reg.id, produto: reg.briefing?.produto || '', origem: reg.origem || '', historico: true, autor: autorDe(reg),
