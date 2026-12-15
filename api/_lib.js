@@ -1528,7 +1528,9 @@ export async function curadoresHumanos(negocioId, excluir = {}) {
     // de um vendedor: nunca vira card de curador humano (caso Softville 69018072690, 04/12/2026)
     itens = (r.results || [])
       .map(li => ({ id: String(li.id), ...(li.properties || {}) }))
-      .filter(li => li.hs_product_id && !String(li.id_da_proposta || '').trim() && !exNomes.has(chaveDeNome(li.name)))
+      // (15/12/2026) item sem produto da biblioteca (o vendedor digitou o nome) também vale: o contato
+      // sai pela busca do nome, que só aceita um palestrante; frete, hospedagem etc. não acham ninguém
+      .filter(li => (li.hs_product_id || String(li.name || '').trim()) && !String(li.id_da_proposta || '').trim() && !exNomes.has(chaveDeNome(li.name)))
       .sort((a, b) => String(a.createdate || '').localeCompare(String(b.createdate || '')));
   } catch (e) { console.error('curador humano: leitura dos itens de linha falhou:', e.message); return null; }
   if (!itens.length) return [];
@@ -1538,10 +1540,10 @@ export async function curadoresHumanos(negocioId, excluir = {}) {
   try {
     const r = await hs('/crm/v3/objects/products/batch/read', 'POST', {
       properties: ['name', 'slug', 'price'],
-      inputs: [...new Set(itens.map(li => String(li.hs_product_id)))].map(id => ({ id })),
+      inputs: [...new Set(itens.filter(li => li.hs_product_id).map(li => String(li.hs_product_id)))].map(id => ({ id })),
     });
     for (const p of (r.results || [])) prod[String(p.id)] = p.properties || {};
-  } catch (e) { console.error('curador humano: leitura dos produtos falhou:', e.message); return null; }
+  } catch (e) { if (itens.some(li => li.hs_product_id)) { console.error('curador humano: leitura dos produtos falhou:', e.message); return null; } }
 
   // slug -> contato (uma busca para todos)
   const slugs = [...new Set(itens.map(li => String(prod[li.hs_product_id]?.slug || '').trim()).filter(Boolean))];
@@ -1583,7 +1585,9 @@ export async function curadoresHumanos(negocioId, excluir = {}) {
     const porque = String(li.description || '')
       .replace(/<br\s*\/?>|<\/p>|<\/li>/gi, '\n').replace(/<[^>]+>/g, '')
       .split('\n').map(s => limpar(s.replace(/^\s*[-–—•*]\s*/, ''))).filter(Boolean);
-    const preco = Number(li.price || p.price || 0);
+    // preço simbólico (R$ 1, R$ 0) é só para o item existir: sem faixa no card
+    const precoBruto = Number(li.price || p.price || 0);
+    const preco = precoBruto >= 100 ? precoBruto : 0;
     saida.push({
       nome, categoria: 'humano', curadorHumano: true, lineItemId: li.id,
       id_contato: idContato, perfil: '', aderencia: 'alta', porque,
