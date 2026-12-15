@@ -15,7 +15,7 @@ import { hs, redis } from './_lib.js';
 // desliga sem deploy: aí só registra no log (simulado).
 const LIGADO = 'ac:aviso-ind:ligado';
 const TIPO = 'Aviso de indicação';
-const GRATIS_DOMINIOS = /^(gmail|hotmail|outlook|live|yahoo|icloud|uol|bol|terra|ig|msn|me)\./i;
+export const GRATIS_DOMINIOS = /^(gmail|hotmail|outlook|live|yahoo|icloud|uol|bol|terra|ig|msn|me)\./i;
 
 // Teste de ponta a ponta (10/12/2026): conta da LP com e-mail da PSA não avisa palestrante nenhum.
 // O primeiro aviso vai para o contato do Renato (com a empresa e o evento reais); os outros só vão ao log.
@@ -36,7 +36,7 @@ function telefoneE164(v) {
 
 // A LP grátis não pergunta a empresa: vem da empresa ligada ao contato do cliente no HubSpot
 // (o HubSpot associa pelo domínio do e-mail), senão do domínio do e-mail, senão do nome da pessoa.
-async function empresaDoCliente(reg) {
+export async function empresaDoCliente(reg) {
   const b = reg.briefing || {};
   const direto = String(b.empresaPalestra || b.empresa || '').trim();
   if (direto) return direto;

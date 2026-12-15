@@ -62,7 +62,10 @@ export function ehTeste(empresa, autores) {
   const lista = [...autores].filter(Boolean);
   return lista.length > 0 && lista.every((e) => RE_EMAIL_TESTE.test(e));
 }
-const nomeEmpresa = (reg) => String(reg.briefing?.empresa || reg.empresa || reg.usuario?.nome || reg.briefing?.nome || 'Empresa sem nome').trim();
+// LP grátis não pede empresa: domínio do e-mail corporativo antes do nome da pessoa
+const GRATIS = /^(gmail|hotmail|outlook|live|yahoo|icloud|uol|bol|terra|ig|msn|me)\./i;
+const dominioEmp = (reg) => { const d = String(reg.usuario?.email || reg.briefing?.email || '').split('@')[1] || ''; return d && !GRATIS.test(d) ? d.toLowerCase() : ''; };
+const nomeEmpresa = (reg) => String(reg.briefing?.empresa || reg.empresa || dominioEmp(reg) || reg.usuario?.nome || reg.briefing?.nome || 'Empresa sem nome').trim();
 const tema = (reg) => [reg.briefing?.macroTema, reg.briefing?.microTema].filter(Boolean).join(' · ').replace(/^\d+\.\s*/, '');
 
 function montar(tipo, reg, d) {
@@ -123,6 +126,8 @@ export async function registrarEvento(tipo, reg = {}, d = {}) {
 // gravadas em reg.acoes. Retorno de disponibilidade e fechamento antigos não têm data guardada,
 // então só entram a partir de agora. Cache de 5 min (varre todas as curadorias).
 const INICIO_AO_VIVO = Date.parse('2026-12-11T15:00:00Z');
+// LP grátis só entrou ao vivo em 15/12/2026 (curadoriaLPNoPainel); antes disso vem do histórico
+const INICIO_LP_AO_VIVO = Date.parse('2026-12-15T16:00:00Z');
 const RE_CUR = /^autocuradoria:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const K_HIST = 'ac:painel:eventos:hist';
 const ACAO_TIPO = { disponibilidade: 'disp_pedido', cotacao: 'fora_faixa', escolher: 'quero_contratar' };
@@ -142,11 +147,13 @@ async function historico() {
         empresa: nomeEmpresa(reg), doc: reg.documento || '', dono: donos[String(reg.assinaturaDealId || '')] || donos[String(reg.documento || '')] || '',
         dealId: String(reg.hubspot?.negocioId || ''), curadoriaId: reg.id, produto: reg.briefing?.produto || '', origem: reg.origem || '', historico: true, autor: autorDe(reg),
       };
+      const lp = reg.origem === 'lp-gratis';
+      if (lp && !reg.documento) continue;   // prévia que ninguém assumiu: visitante anônimo da LP
       const ev = (tipo, em, d = {}) => {
-        const t = Date.parse(em || ''); if (!t || t >= INICIO_AO_VIVO) return;
+        const t = Date.parse(em || ''); if (!t || t >= (lp && tipo === 'curadoria_nova' ? INICIO_LP_AO_VIVO : INICIO_AO_VIVO)) return;
         out.push({ ...base, id: `h-${reg.id.slice(0, 8)}-${tipo}-${t}`, em: new Date(t).toISOString(), tipo, titulo: montar(tipo, reg, d).slice(0, 250), palestrantes: (d.palestrantes || []).slice(0, 10), quem: d.quem || '', detalhe: d.detalhe || '' });
       };
-      ev('curadoria_nova', reg.criadoEm, { quem: reg.usuario?.email || '' });
+      ev('curadoria_nova', reg.criadoEm, { quem: reg.usuario?.email || '', ...(lp ? { detalhe: 'LP grátis' } : {}) });
       if ((reg.disponibilidade?.palestrantes || []).length && base.dealId) comPedido.push({ reg, base, ev });
       if (base.dealId) comNegocio.push({ reg, ev });
       for (const a of reg.acoes || []) {
@@ -238,6 +245,23 @@ async function retornosAntigos(lista) {
   }
 }
 
+// LP grátis (Renato, 15/12/2026: a Sicredi Raízes não aparecia): quando os nomes aparecem liberados
+// pela primeira vez, vira "Nova curadoria"; e a primeira curadoria daquele e-mail vira "Nova empresa".
+// `nomeDaEmpresa(reg)` é o mesmo do aviso ao palestrante (empresa do contato no HubSpot). Nunca lança.
+export async function curadoriaLPNoPainel(reg, nomeDaEmpresa) {
+  try {
+    const empresa = await Promise.resolve(nomeDaEmpresa ? nomeDaEmpresa(reg) : '').catch(() => '');
+    const r2 = { ...reg, ...(empresa && empresa !== 'um cliente da PSA' ? { empresa } : {}) };
+    const email = autorDe(r2);
+    await registrarEvento('curadoria_nova', r2, { quem: email, detalhe: 'LP grátis' });
+    if (email && await redis().set(`ac:painel:empresa-lp:${email}`, '1', 'EX', 60 * 60 * 24 * 365, 'NX')) {
+      await redis().lpush('ac:painel:avisos', JSON.stringify({ id: Math.random().toString(36).slice(2, 14), em: new Date().toISOString(), origem: 'lp-gratis',
+        doc: reg.documento || '', empresa: r2.empresa || '', nome: reg.usuario?.nome || '', email }));
+      await redis().ltrim('ac:painel:avisos', 0, 199);
+    }
+  } catch (e) { console.error('EVENTO_LP_FALHOU', String(e.message || e).slice(0, 200)); }
+}
+
 // lista para o painel (equipe PSA): ao vivo + histórico de todas as empresas; filtros no navegador
 export async function listarEventos(limite = 3000) {
   const vivo = ((await redis().lrange(K_EVENTOS, 0, Math.min(limite, 3000) - 1)) || [])
@@ -249,7 +273,7 @@ export async function listarEventos(limite = 3000) {
   try {
     const donos = (await redis().hgetall(K_DONOS).catch(() => null)) || {};
     const nomePorDoc = {}; for (const e of [...vivo, ...hist]) if (e.doc && e.empresa && !nomePorDoc[e.doc]) nomePorDoc[e.doc] = e.empresa;
-    const ORIG = { compra: 'Compra', teste: 'Teste grátis', painel: 'Cadastro pela equipe PSA' };
+    const ORIG = { compra: 'Compra', teste: 'Teste grátis', painel: 'Cadastro pela equipe PSA', 'lp-gratis': 'LP grátis' };
     novas = ((await redis().lrange('ac:painel:avisos', 0, 199)) || []).map((v) => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean).map((a) => {
       const empresa = String(a.empresa || nomePorDoc[a.doc] || a.nome || a.email || 'Empresa sem nome').trim();
       return { id: `emp-${a.id}`, em: a.em, tipo: 'empresa_nova', titulo: `Nova empresa: ${empresa}`, empresa, doc: a.doc || '', dono: donos[String(a.dealId || '')] || donos[String(a.doc || '')] || '',

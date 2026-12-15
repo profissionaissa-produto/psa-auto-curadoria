@@ -5,8 +5,8 @@ import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, le
 const acimaDoTetoDe = (txt) => { const m = String(txt || '').match(/ACIMA_DO_TETO:\s*\[([^\]]*)\]/i); return m ? m[1].split('|').map((x) => x.trim()).filter(Boolean) : []; };
 import { lerSessao, ehProvisoria, migrarProvisoria } from './_auth.js';
 import { waitUntil } from '@vercel/functions';
-import { avisarIndicados } from './_aviso-indicacao.js';
-import { registrarEvento } from './_eventos.js';
+import { avisarIndicados, empresaDoCliente } from './_aviso-indicacao.js';
+import { registrarEvento, curadoriaLPNoPainel } from './_eventos.js';
 
 // Curador humano: acrescenta ao fim da lista os palestrantes que o vendedor pôs como item de
 // linha no negócio (e a IA não trouxe); tira os que ele apagou, salvo se o cliente já pediu
@@ -412,6 +412,8 @@ export default async function handler(req, res) {
     if (!interno && reg.origem === 'lp-gratis' && (reg.resultado?.indicacoes || []).length
       && await redis().set(`ac:aviso-ind:feito:${id}`, '1', 'EX', 60 * 60 * 24 * 120, 'NX')) {
       waitUntil(avisarIndicados({ ...reg, id }, reg.resultado.indicacoes));
+      // (15/12/2026) e entra na aba Eventos: nova curadoria e, na primeira da conta, nova empresa
+      waitUntil(curadoriaLPNoPainel({ ...reg, id }, empresaDoCliente));
     }
     return res.status(200).json({
       // (QA 3, 08/12/2026) quem só tem o link (repassado, histórico, nota do HubSpot) não vê o contato do cliente
