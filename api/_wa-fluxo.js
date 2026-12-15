@@ -144,7 +144,15 @@ export async function processar(s, e, deps) {
   if (e.tipo === 'botao' && /^qc\|/.test(e.id || '')) return queroContratar(s, e.id.slice(3), deps);   // veio com a resposta do palestrante
   if (e.tipo === 'texto' && QUER_EQUIPE.test(String(e.texto || '').trim())) return equipe(s, deps);
   if ((e.tipo === 'texto' && RECOMECAR.test(String(e.texto || '').trim())) || (e.tipo === 'botao' && e.id === 'nova')) {
-    const pessoa = s.pessoa, nova = novaSessao(s.fone);
+    let pessoa = s.pessoa;
+    // (15/12/2026) criou a conta nesta conversa: a pessoa de antes ('nenhuma', 'hubspot') ficou velha.
+    // Sem isso a nova curadoria voltava para a Grátis e só no e-mail ouvia "já usou a curadoria gratuita".
+    if (s.conta && s.conta.email && !(pessoa && pessoa.fonte === 'ferramenta')) {
+      const achada = await deps.localizar(s.fone).catch(() => null);
+      pessoa = achada && (achada.fonte === 'lp' || achada.fonte === 'ferramenta') ? achada
+        : { fonte: 'lp', nome: (s.slots && s.slots.nome) || (pessoa && pessoa.nome) || '', email: s.conta.email, produto: s.produto === 'essencial' ? 'essencial' : 'gratis' };
+    }
+    const nova = novaSessao(s.fone);
     for (const k of Object.keys(s)) if (!(k in nova)) delete s[k];   // nada da curadoria anterior (mesa, agenda) vaza para a nova
     Object.assign(s, nova, { pessoa });
     return inicio(s, { tipo: 'outro' }, deps, true);

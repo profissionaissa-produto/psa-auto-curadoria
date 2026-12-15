@@ -325,6 +325,25 @@ await t('Fim da Mesa: "oi" não repete a seleção e "quero criar outra curadori
   assert.equal(s4.fase, 'mesa-fim');
 });
 
+await t('Nova curadoria de quem criou a conta na conversa: cai na regra da conta da LP, não na Grátis (simulador 15/12)', async () => {
+  // a pessoa era 'nenhuma' no começo; o índice ainda não achou a conta nova: usa a conta da conversa
+  const d = dubles();
+  const s = noFimDaMesa(); s.pessoa = { fonte: 'nenhuma' }; s.conta = { sessao: 'x', email: 'ana@empresa.com.br' }; s.slots = { nome: 'Ana' };
+  await processar(s, { tipo: 'texto', texto: 'quero criar outra curadoria' }, d.deps);
+  assert.equal(s.fase, 'lp-conta');
+  assert.match(txt(ultima(d)), /^Oi, Ana!/); assert.match(txt(ultima(d)), /checkout/);
+  assert.equal(d.chamadas.length, 0, 'não abre outra conversa grátis');
+  // o índice já achou a conta: usa a de lá
+  const d2 = dubles({ pessoa: { fonte: 'lp', nome: 'Ana Lima', email: 'ana@empresa.com.br', produto: 'essencial' } });
+  const s2 = noFimDaMesa(); s2.pessoa = { fonte: 'nenhuma' }; s2.conta = { sessao: 'x', email: 'ana@empresa.com.br' };
+  await processar(s2, { tipo: 'botao', id: 'nova' }, d2.deps);
+  assert.equal(s2.fase, 'lp-conta'); assert.equal(s2.pessoa.nome, 'Ana Lima');
+  // sem conta criada (só viu a Mesa de outro jeito): continua o menu de produtos
+  const d3 = dubles(); const s3 = noFimDaMesa(); s3.pessoa = { fonte: 'nenhuma' }; delete s3.conta;
+  await processar(s3, { tipo: 'botao', id: 'nova' }, d3.deps);
+  assert.equal(s3.fase, 'produto');
+});
+
 await t('Fim da Mesa: "me fala mais do cafu?" responde com a ficha do nome (teste ao vivo 15/12)', async () => {
   const lista = [{ nome: 'Cafu', foto: 'https://x/c.jpg', perfil: 'Capitão do penta', porque: ['Liderança'] }, { nome: 'carlos bertoldi', foto: '', perfil: 'Especialista em vendas', porque: ['Vendas B2B'] }, { nome: 'Thiago Ribeiro', foto: '', perfil: '', porque: [] }];
   assert.equal(nomeCitado(lista, 'pode me falar um pouco mais do cafu?').nome, 'Cafu');
