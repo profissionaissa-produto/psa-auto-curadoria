@@ -41,7 +41,9 @@ export async function cfgWA(forcar = false) {
 // entra se a mensagem trouxer a frase do link da Auto Curadoria, ou se for o botão "Quero contratar"
 // do aviso de resposta do palestrante (payload qc|). O resto fica só na caixa do HubSpot, sem resposta.
 const normPorta = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// gatilho '*' = número só da Auto Curadoria: qualquer mensagem abre a conversa (número da Maria, 15/12)
 export function portaDeEntrada(entrada, gatilho = 'auto curadoria') {
+  if (String(gatilho).trim() === '*') return true;
   if (entrada.tipo === 'botao' && /^qc\|/.test(entrada.id || '')) return true;
   const texto = normPorta(entrada.tipo === 'texto' ? entrada.texto : entrada.titulo);
   if (!texto) return false;

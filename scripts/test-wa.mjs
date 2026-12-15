@@ -414,6 +414,8 @@ await t('Porta de entrada do número compartilhado com o marketing', () => {
   assert.ok(!portaDeEntrada({ tipo: 'botao', id: 'tenho interesse', titulo: 'Tenho interesse' }));
   assert.ok(!portaDeEntrada({ tipo: 'audio', mediaId: '1' }));
   assert.ok(portaDeEntrada({ tipo: 'texto', texto: 'quero o márcio' }, 'auto curadoria, quero o marcio'));
+  assert.ok(portaDeEntrada({ tipo: 'texto', texto: 'oi' }, '*'), 'número só da Auto Curadoria: libera tudo');
+  assert.ok(portaDeEntrada({ tipo: 'audio', mediaId: '1' }, ' * '));
 });
 
 await t('Foto do cartão: tipo pelos bytes e envio por id', () => {
