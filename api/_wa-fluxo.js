@@ -18,7 +18,7 @@ const TETO_MIN = 2000, TETO_ESS = 10000;
 const ATALHOS_ORC = ['Até R$ 5 mil', 'Até R$ 10 mil', 'Até R$ 20 mil', 'Até R$ 50 mil', 'Mais de R$ 50 mil'];
 const ATALHOS_ORC_ESS = ['Até R$ 3 mil', 'Até R$ 5 mil', 'Até R$ 8 mil', 'Até R$ 10 mil'];
 const MSG_MONTANDO = 'Perfeito! Já tenho tudo o que preciso e estou montando os seus nomes.';
-const BOAS_VINDAS = 'Oi! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Me conta o seu evento e eu te mostro 5 palestrantes com o porquê de cada um, aqui mesmo. Pode ser por texto ou por áudio.';
+const BOAS_VINDAS = 'Oi! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Me conta o seu evento e eu te mostro 5 palestrantes com o porquê de cada um, aqui mesmo.\n\n🎙️ *Pode responder tudo por áudio*, do jeito que você falaria comigo numa ligação. Se preferir, escreva.';
 const PRODUTOS = 'Por onde você quer começar?\n\n*Curadoria Grátis*: busco no banco inteiro da PSA.\n*Essencial*: só palestrantes com cachê até R$ 10 mil.';
 const LINK_FERRAMENTA = 'https://psa-auto-curadoria.vercel.app/ferramenta';
 const TERMOS_URL = 'https://psa-auto-curadoria.vercel.app/termos-auto-curadoria';
@@ -255,7 +255,7 @@ async function inicio(s, e, deps, recomeco = false) {
     s.modo = 'ferramenta';
     s.produto = p.produto === 'essencial' ? 'essencial' : 'completa';
     const nomeProd = s.produto === 'essencial' ? 'Auto Curadoria Essencial' : 'Auto Curadoria';
-    await deps.enviar({ tipo: 'texto', texto: `${recomeco ? 'Vamos lá' : 'Oi'}, ${nome || 'tudo bem'}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Vi que você é assinante da ${nomeProd}: vamos montar uma curadoria nova? Pode me contar por texto ou por áudio.` });
+    await deps.enviar({ tipo: 'texto', texto: `${recomeco ? 'Vamos lá' : 'Oi'}, ${nome || 'tudo bem'}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Vi que você é assinante da ${nomeProd}: vamos montar uma curadoria nova?\n\n🎙️ *Pode responder tudo por áudio*, do jeito que você falaria comigo numa ligação. Se preferir, escreva.` });
     return comecarConversa(s, deps);
   }
   if (p.fonte === 'lp') {
@@ -266,7 +266,7 @@ async function inicio(s, e, deps, recomeco = false) {
       botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
   }
   s.modo = 'lp';
-  const ola = nome ? `Oi, ${nome}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Me conta o seu evento e eu te mostro 5 palestrantes com o porquê de cada um, aqui mesmo. Pode ser por texto ou por áudio.` : BOAS_VINDAS;
+  const ola = nome ? `Oi, ${nome}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Me conta o seu evento e eu te mostro 5 palestrantes com o porquê de cada um, aqui mesmo.\n\n🎙️ *Pode responder tudo por áudio*, do jeito que você falaria comigo numa ligação. Se preferir, escreva.` : BOAS_VINDAS;
   s.fase = 'produto';
   // escreveu o produto na primeira mensagem ("quero a essencial"): já segue
   const doTexto = /essencial/i.test(t) ? 'essencial' : /gr[aá]tis|gratuit/i.test(t) ? 'gratis' : '';
