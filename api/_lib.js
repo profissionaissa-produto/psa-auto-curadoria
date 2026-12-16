@@ -2530,17 +2530,57 @@ export async function rosterNomes() {
   const j = await fetch('https://psa-auto-curadoria.vercel.app/api/palestrantes', { signal: AbortSignal.timeout(6000) }).then((r) => r.json()).catch(() => null);
   return (j && j.nomes) || [];
 }
-// { naBase: true|false|null (null = não dá para afirmar), nome: nome da base quando o casamento é único }
+// distância de edição (Levenshtein) entre duas palavras curtas
+function _dist(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (Math.abs(m - n) > 2) return 9;
+  let ant = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(ant[j] + 1, cur[j - 1] + 1, ant[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    ant = cur;
+  }
+  return ant[n];
+}
+const _parecida = (p, b) => p === b || (p.length >= 4 && _dist(p, b) <= (p.length >= 7 ? 2 : 1));
+// nomes parecidos: cada palavra do pedido parece com alguma palavra do nome da base, em qualquer
+// posição ("Renato Denk" -> Renato Claser Denck; só "Denck" -> todos os Denck). Mais exatos primeiro.
+export function nomesParecidos(pedido, nomes) {
+  const p = tokensDeNome(pedido).filter((t) => t.length >= 3);
+  if (!p.length) return [];
+  const out = [];
+  for (const n of nomes || []) {
+    const b = tokensDeNome(n);
+    let custo = 0, ok = true;
+    for (const t of p) {
+      const d = Math.min(...b.map((x) => (_parecida(t, x) ? _dist(t, x) : 9)));
+      if (d >= 9) { ok = false; break; }
+      custo += d;
+    }
+    if (ok) out.push({ n, custo: custo + (b[0] === p[0] ? 0 : 0.5) });
+  }
+  if (!out.length) return [];
+  const min = Math.min(...out.map((x) => x.custo));   // só os mais próximos: "Cortela" traz o Cortella, não todo nome a 2 letras
+  return out.filter((x) => x.custo <= min + 1).sort((x, y) => x.custo - y.custo || x.n.localeCompare(y.n)).map((x) => x.n);
+}
+// { naBase: true|false|null (null = não dá para afirmar), nome: nome da base quando o casamento é único,
+//   opcoes: nomes para a pessoa escolher (homônimos ou parecidos), muitos: casou com nomes demais }
 export async function nomeDaBase(pedido, nomes) {
   const lista = nomes || await rosterNomes();
-  if (!lista.length) return { naBase: null, nome: '' };
+  if (!lista.length) return { naBase: null, nome: '', opcoes: [] };
   const achados = lista.filter((n) => casaNome(pedido, n));
-  if (achados.length === 1) return { naBase: true, nome: achados[0] };
+  if (achados.length === 1) return { naBase: true, nome: achados[0], opcoes: [] };
   // nome escrito igual a um da base vence ("Renato Claser" e "Renato Claser Denck" estão os dois na base)
   const igual = achados.filter((n) => tokensDeNome(n).join(' ') === tokensDeNome(pedido).join(' '));
-  if (igual.length === 1) return { naBase: true, nome: igual[0] };
-  if (achados.length > 1) return { naBase: true, nome: '' };
-  return { naBase: tokensDeNome(pedido).length >= 2 ? false : null, nome: '' };   // só o primeiro nome: não afirma
+  if (igual.length === 1) return { naBase: true, nome: igual[0], opcoes: [] };
+  if (achados.length > 9) return { naBase: true, nome: '', opcoes: [], muitos: true };
+  if (achados.length > 1) return { naBase: true, nome: '', opcoes: achados };
+  // não casou: escrito errado ou só o sobrenome -> parecidos
+  const parecidos = nomesParecidos(pedido, lista);
+  if (parecidos.length > 9) return { naBase: null, nome: '', opcoes: [], muitos: true };
+  if (parecidos.length) return { naBase: null, nome: '', opcoes: parecidos };
+  return { naBase: tokensDeNome(pedido).length >= 2 ? false : null, nome: '', opcoes: [] };   // só o primeiro nome: não afirma
 }
 export const partesDoPedido = (t) => String(t || '').split(/\s*(?:,|;|\/|\be\b|\bou\b)\s*/i).map((x) => x.trim()).filter((x) => x.length >= 4);
 export async function canonizarPedido(texto) {

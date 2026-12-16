@@ -315,7 +315,69 @@ async function comecarConversa(s, deps) {
 }
 
 // ── etapa 2: conversa com o Márcio (igual ao responder() da LP) ──
+// ── nome pedido: confere na base antes de seguir (Renato, 16/12/2026) ──
+// Escrito errado ("Renato Denk"), só o sobrenome ("Denck") ou dois com o mesmo nome: mostra os nomes
+// completos da base para a pessoa escolher. Casou com um só: troca pela grafia da base, sem perguntar.
+async function conferirNome(s, j, deps) {
+  const sl = s.slots || {};
+  const texto = String(sl.palestranteDesejado || '').trim();
+  if (!texto || !deps.conferirNome || s.nomeConferido === texto) return false;
+  const partes = nomesPedidos(sl);
+  if (!partes.length) { s.nomeConferido = texto; return false; }
+  const ignorar = s.nomesIgnorados || [];
+  const finais = [];
+  for (let i = 0; i < partes.length; i++) {
+    const p = partes[i];
+    if (ignorar.includes(p)) { finais.push(p); continue; }
+    const r = await deps.conferirNome(p).catch(() => null);
+    if (!r) { finais.push(p); continue; }
+    if (r.nome) { finais.push(r.nome); continue; }
+    if (r.opcoes && r.opcoes.length) {
+      s.escolhaNome = { parte: p, opcoes: r.opcoes.slice(0, 9), j, partes: [...finais, ...partes.slice(i)] };
+      const varios = r.naBase === true;
+      const msg = varios
+        ? `Tenho mais de um palestrante com *${p}* na base. Qual deles você quer?`
+        : `Não achei *${p}* do jeito que está escrito. Você quis dizer:`;
+      const linhas = s.escolhaNome.opcoes.map((n, k) => ({ id: 'nm' + k, titulo: tituloCurto(n), desc: tituloCurto(n) !== n ? n : '' }));
+      linhas.push({ id: 'nm-nenhum', titulo: 'Nenhum desses', desc: 'Sigo com o nome como você escreveu' });
+      await deps.enviar({ tipo: 'lista', texto: msg, botao: 'Ver nomes', linhas });
+      return true;
+    }
+    if (r.muitos) {
+      s.escolhaNome = { parte: p, opcoes: [], j, partes: [...finais, ...partes.slice(i)], muitos: true };
+      await deps.enviar({ tipo: 'texto', texto: `Tenho muitos palestrantes com *${p}* na base. Me passa o nome e o sobrenome para eu achar o certo?` });
+      return true;
+    }
+    finais.push(p);
+  }
+  const novo = finais.join(', ');
+  if (novo !== texto && finais.some((f, i) => f !== partes[i])) { sl.palestranteDesejado = novo; if (j && j.slots) j.slots.palestranteDesejado = novo; }
+  s.nomeConferido = sl.palestranteDesejado;
+  return false;
+}
+async function responderEscolhaNome(s, valor, id, deps) {
+  const e = s.escolhaNome;
+  let escolhido = '';
+  if (/^nm\d+$/.test(id || '')) escolhido = e.opcoes[Number(id.slice(2))] || '';
+  else if (!id && e.opcoes.length) { const c = nomeCitado(e.opcoes.map((nome) => ({ nome })), valor); if (c) escolhido = c.nome; }
+  const partes = e.partes.slice();
+  const i = partes.indexOf(e.parte);
+  if (id === 'nm-nenhum' || /^nenhum/i.test(String(valor || '').trim())) {
+    s.nomesIgnorados = [...(s.nomesIgnorados || []), e.parte];
+  } else if (escolhido) {
+    partes[i] = escolhido;
+  } else {
+    // escreveu outro nome: confere de novo
+    partes[i] = String(valor || '').trim() || e.parte;
+  }
+  s.escolhaNome = null;
+  s.slots.palestranteDesejado = partes.join(', ');
+  const j = { ...e.j, slots: { ...(e.j.slots || s.slots), palestranteDesejado: s.slots.palestranteDesejado } };
+  return s.modo === 'ferramenta' ? seguirAssinante(s, j, deps) : seguirTurno(s, j, deps);
+}
+
 async function responder(s, valor, id, deps) {
+  if (s.escolhaNome) return responderEscolhaNome(s, valor, id, deps);
   if (s.modo === 'ferramenta') return responderAssinante(s, valor, deps);
   if (s.campo === 'orcamentoLP') return respOrcamento(s, valor, deps);
   if (s.campo === 'confirmar' && /(or[cç]amento|cach[eê]|invest|verba|valor|\bmil\b|r\$)/i.test(String(valor || '')) && lerValor(valor)) return respOrcamento(s, valor, deps);
@@ -335,9 +397,13 @@ async function turno(s, deps) {
   if (s.modo === 'ferramenta') return turnoAssinante(s, deps);
   const j = await deps.chat({ historico: s.hist, slots: s.slots, campoRespondido: s.campo, pular: PULAR, persona: 'marcio', continuacao: false, evento: false })
     .catch(() => ({ erro: true, mensagem: 'Tive um probleminha aqui do meu lado. Pode repetir, por favor?', slots: s.slots, widget: s.widget }));
+  return seguirTurno(s, j, deps);
+}
+async function seguirTurno(s, j, deps) {
   s.slots = j.slots || s.slots;
   if (!s.slots.orcamento) s.slots.orcamento = ORC;
   if (!s.slots.telefone) s.slots.telefone = s.fone;
+  if (await conferirNome(s, j, deps)) return;
   // acabou a conversa do evento: orçamento, resumo e prévia ANTES de pedir o e-mail (igual à LP)
   const fimEvento = !j.erro && (j.completo || (j.widget && j.widget.campo === 'email'));
   if (!s.previa && fimEvento) {
@@ -777,8 +843,12 @@ async function turnoAssinante(s, deps) {
     pular: [...(s.slots.macroTema ? ['macroTema', 'microTema'] : []), ...(s.produto === 'essencial' ? ['orcamento'] : [])],
     evento: false, continuacao: true })
     .catch(() => ({ erro: true, mensagem: 'Tive um probleminha aqui. Pode repetir, por favor?', slots: s.slots, widget: s.widget }));
+  return seguirAssinante(s, j, deps);
+}
+async function seguirAssinante(s, j, deps) {
   s.slots = j.slots || s.slots;
   if (!s.slots.telefone) s.slots.telefone = s.fone;
+  if (await conferirNome(s, j, deps)) return;
   if (j.completo) {
     // a despedida do chat ("é só isso que eu precisava") não vai: o finalizarAssinante já avisa, e na
     // Essencial ainda falta o teto. Mandar as duas saía duplicado no WhatsApp (teste de 14/12).

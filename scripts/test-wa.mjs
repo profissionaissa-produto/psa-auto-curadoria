@@ -629,5 +629,39 @@ await t('Nome pedido que não veio na curadoria: aviso antes dos cartões, com o
   assert.doesNotMatch(await base('Aceito sugestões'), /Sobre o nome que você pediu/);
 });
 
+await t('Nome pedido: escrito errado ou com homônimos mostra os nomes da base para escolher', async () => {
+  const base = ['Renato Claser Denck', 'Renato Claser', 'Bruno Van Enck', 'Cafu'];
+  const { nomeDaBase } = await import('../api/_lib.js');
+  // o Márcio grava o nome pedido e já faz a próxima pergunta
+  const roteiro = (nome) => [{ slots: { palestranteDesejado: nome }, mensagem: 'E para qual empresa é essa palestra?', widget: { campo: 'empresa', tipo: 'texto' } },
+    { slots: { palestranteDesejado: nome, empresa: 'PSA' }, mensagem: 'Perfeito!', widget: { campo: 'formato', tipo: 'texto' } }];
+  const rodar = async (nome) => {
+    const d = dubles({ roteiro: roteiro(nome) });
+    d.deps.conferirNome = (p) => nomeDaBase(p, base);
+    const s = novaSessao('5541999887766'); s.fase = 'conversa'; s.modo = 'lp'; s.slots = {}; s.hist = [];
+    await processar(s, { tipo: 'texto', texto: nome }, d.deps);
+    return { d, s };
+  };
+  // escrito errado: pergunta antes de seguir
+  let { d, s } = await rodar('Renato Denk');
+  assert.equal(ultima(d).tipo, 'lista');
+  assert.match(txt(ultima(d)), /Não achei \*Renato Denk\*/);
+  assert.deepEqual(ultima(d).linhas.map((l) => l.titulo), ['Renato Claser Denck', 'Nenhum desses']);
+  await processar(s, { tipo: 'botao', id: 'nm0', titulo: 'Renato Claser Denck' }, d.deps);
+  assert.equal(s.slots.palestranteDesejado, 'Renato Claser Denck');
+  assert.match(txt(ultima(d)), /qual empresa/, 'segue a conversa de onde parou');
+  // escrito certo: troca pela grafia da base sem perguntar
+  ({ d, s } = await rodar('renato denck'));
+  assert.equal(s.slots.palestranteDesejado, 'Renato Claser Denck'); assert.match(txt(ultima(d)), /qual empresa/);
+  // Nenhum desses: segue com o que escreveu e não pergunta de novo
+  ({ d, s } = await rodar('Denck'));
+  assert.deepEqual(ultima(d).linhas.map((l) => l.titulo), ['Renato Claser Denck', 'Bruno Van Enck', 'Nenhum desses']);
+  await processar(s, { tipo: 'botao', id: 'nm-nenhum', titulo: 'Nenhum desses' }, d.deps);
+  assert.equal(s.slots.palestranteDesejado, 'Denck'); assert.match(txt(ultima(d)), /qual empresa/);
+  // aceito sugestões: não confere
+  ({ d, s } = await rodar('Aceito sugestões'));
+  assert.match(txt(ultima(d)), /qual empresa/);
+});
+
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);
 process.exit(process.exitCode || 0);

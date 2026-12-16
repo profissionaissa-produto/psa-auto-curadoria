@@ -109,6 +109,8 @@ function depsReais(saida, fone, simulado = false) {
     // contato do palestrante; a wiki interna nunca vai para o cliente
     // o nome pedido está na base? (mesma lista do autocomplete, cache de /api/palestrantes); null = não sei
     naBase: async (nome) => (await nomeDaBase(nome)).naBase,
+    // nome pedido escrito errado / só sobrenome / homônimos: opções da base para escolher
+    conferirNome: simulado ? undefined : (nome) => nomeDaBase(nome),
     sobre: simulado ? async () => ({ minibio: 'Mini bio simulada.', wiki: '' }) : async (idContato, nome = '', curadoriaId = '') => {
       // Mesa aberta antes de 16/12 não guardou o id: busca na curadoria pelo nome
       if (!/^\d+$/.test(String(idContato || '')) && curadoriaId) {
