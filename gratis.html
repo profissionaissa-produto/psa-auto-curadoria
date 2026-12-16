@@ -2347,15 +2347,25 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     // alinha o botão com o meio da foto (a foto muda de tamanho com a largura da tela)
     function alinharInicio() { var b = inicio.querySelector('.inicio__ops'); $('.chat').style.setProperty('--av-meio', (avBox.offsetHeight / 2 - b.offsetHeight / 2 + 26) + 'px'); }
     alinharInicio(); window.addEventListener('resize', alinharInicio);
+    // mensagem nova da hero que chegou com uma conversa antiga salva: a página recomeçou e a usa agora
+    try {
+      var pendente = sessionStorage.getItem('ac_lp_texto');
+      if (pendente) { sessionStorage.removeItem('ac_lp_texto'); setTimeout(function () { window.iniciarComTexto(pendente); }, 0); }
+    } catch (e) {}
   }
   // (Renato, 11/12/2026) a /auto-curadoria embute este chat: os botões dos cartões escolhem o produto
   window.addEventListener('message', function (e) {
     var d = e.data || {};
     if (d && d.acProduto && window.iniciarCuradoria) window.iniciarCuradoria(d.acProduto === 'essencial' ? 'essencial' : 'gratis');
-    if (d && typeof d.acTexto === 'string' && window.iniciarComTexto) window.iniciarComTexto(d.acTexto);
+    if (d && typeof d.acTexto === 'string' && String(d.acTexto).trim()) {
+      if (window.iniciarComTexto) window.iniciarComTexto(d.acTexto);
+      // (Renato, 16/12/2026) a pessoa escreveu uma mensagem nova na hero, mas havia uma conversa salva:
+      // começa outra conversa com a mensagem nova (antes a antiga voltava e a mensagem se perdia)
+      else { try { sessionStorage.setItem('ac_lp_texto', String(d.acTexto)); } catch (x) {} recomecar(); }
+    }
   });
-  // avisa quem embutiu que o chat já pode receber a primeira mensagem
-  if (window.parent !== window) { try { window.parent.postMessage({ acPronto: true, retomada: !window.iniciarComTexto }, '*'); } catch (e) {} }
+  // avisa quem embutiu que o chat já pode receber a primeira mensagem (com conversa salva também: ela recomeça)
+  if (window.parent !== window) { try { window.parent.postMessage({ acPronto: true, retomada: false }, '*'); } catch (e) {} }
   document.querySelectorAll('[data-foca-chat]').forEach(function (a) {
     a.addEventListener('click', function (e) {
       e.preventDefault();
