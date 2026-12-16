@@ -386,11 +386,13 @@ t('nome pedido casa com o nome da base por palavras (Renato Denck -> Renato Clas
   assert.ok(!casaNome('Denck', 'Renato Claser Denck'), 'ancora no primeiro nome');
   assert.ok(!casaNome('Renato Silva', 'Renato Claser Denck'));
   const base = ['Renato Claser Denck', 'Renato Silva', 'Cafu'];
-  assert.deepEqual(await nomeDaBase('Renato Denck', base), { naBase: true, nome: 'Renato Claser Denck' });
-  assert.deepEqual(await nomeDaBase('Renato', base), { naBase: true, nome: '' }, 'dois Renatos: não escolhe');
-  assert.deepEqual(await nomeDaBase('Renato Claser', ['Renato Claser', 'Renato Claser Denck']), { naBase: true, nome: 'Renato Claser' }, 'escrito igual vence');
-  assert.deepEqual(await nomeDaBase('Joana Prado', base), { naBase: false, nome: '' });
-  assert.deepEqual(await nomeDaBase('Joana', base), { naBase: null, nome: '' }, 'só o primeiro nome não afirma');
+  const so = async (p, b = base) => { const r = await nomeDaBase(p, b); return [r.naBase, r.nome, r.opcoes]; };
+  assert.deepEqual(await so('Renato Denck'), [true, 'Renato Claser Denck', []]);
+  assert.deepEqual(await so('Renato'), [true, '', ['Renato Claser Denck', 'Renato Silva']], 'dois Renatos: lista os dois');
+  assert.deepEqual(await so('Renato Claser', ['Renato Claser', 'Renato Claser Denck']), [true, 'Renato Claser', []], 'escrito igual vence');
+  assert.deepEqual(await so('Renato Denk'), [null, '', ['Renato Claser Denck']], 'escrito errado: sugere');
+  assert.deepEqual(await so('Joana Prado'), [false, '', []]);
+  assert.deepEqual(await so('Joana'), [null, '', []], 'só o primeiro nome não afirma');
 });
 
 console.log(`\n${ok} checagens passaram.`);
