@@ -706,12 +706,14 @@ async function mostrarCartao(s, deps) {
   await buscarSobre(s, ind, deps);
   const imagem = /^https:\/\//.test(ind.foto) ? ind.foto : '';
   return deps.enviar({ tipo: 'botoes', imagem, texto: textoCartao(s, ind, m.idx, m.lista.length),
-    botoes: [...botoesDoCartao(s), ...(ind.wiki ? [{ id: 'trajetoria', titulo: 'Trajetória completa' }] : [])] });
+    botoes: [...botoesDoCartao(s), ...(ind.wiki ? [{ id: 'trajetoria', titulo: 'Trajetória completa' }] : ind.bio ? [{ id: 'trajetoria', titulo: 'Saber mais' }] : [])] });
 }
 // botão "Trajetória completa": a wiki de apresentação num botão de link e, logo abaixo, a escolha do cartão
 async function trajetoriaDoCartao(s, deps) {
   const ind = s.mesa.lista[s.mesa.idx];
   await buscarSobre(s, ind, deps);
+  // (Renato, 16/12/2026) sem wiki de apresentação: mostra a mini bio
+  if (!ind.wiki && ind.bio) return deps.enviar({ tipo: 'botoes', texto: `*${nomeBonito(ind.nome)}*\n${ind.bio}\n\nQuer manter na seleção?`.slice(0, 1020), botoes: botoesDoCartao(s) });
   if (!ind.wiki) return deps.enviar({ tipo: 'botoes', texto: `A trajetória completa de ${nomeBonito(ind.nome)} está na curadoria: ${linkCuradoria(s.mesa.id)}\n\nQuer manter na seleção?`, botoes: botoesDoCartao(s) });
   await deps.enviar({ tipo: 'link', texto: `A trajetória completa de *${nomeBonito(ind.nome)}*: carreira, temas e vídeos.`, botao: 'Ver trajetória', url: ind.wiki });
   return deps.enviar({ tipo: 'botoes', texto: `Quer manter ${nomeBonito(ind.nome)} na seleção?`, botoes: botoesDoCartao(s) });

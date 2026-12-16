@@ -666,5 +666,18 @@ await t('Nome pedido: escrito errado ou com homônimos mostra os nomes da base p
   assert.match(txt(ultima(d)), /qual empresa/);
 });
 
+await t('Cartão sem wiki: botão "Saber mais" mostra a mini bio', async () => {
+  const d = dubles();
+  Object.assign(d.deps, { registrar: async () => {}, sobre: async () => ({ minibio: 'Engenheira e fundadora de fábrica B Corp.', wiki: '' }) });
+  const s = noFimDaMesa({ fase: 'mesa' }); s.modo = 'ferramenta'; s.mesa.manter = [];
+  s.mesa.lista = [{ id: '1', nome: 'Cafu', foto: '', perfil: '', porque: ['Liderança'] }, { id: '9', nome: 'Rafaela Gontijo', foto: '', perfil: '', porque: ['Forbes 100'] }];
+  s.mesa.idx = 0;
+  await processar(s, { tipo: 'botao', id: 'pular', titulo: 'Agora não, próximo' }, d.deps);
+  assert.deepEqual(ultima(d).botoes.map((b) => [b.id, b.titulo]).pop(), ['trajetoria', 'Saber mais']);
+  await processar(s, { tipo: 'botao', id: 'trajetoria', titulo: 'Saber mais' }, d.deps);
+  assert.equal(txt(ultima(d)), '*Rafaela Gontijo*\nEngenheira e fundadora de fábrica B Corp.\n\nQuer manter na seleção?');
+  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'pular']);
+});
+
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);
 process.exit(process.exitCode || 0);
