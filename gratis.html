@@ -832,6 +832,113 @@ html.embed .hero{padding:12px 0 18px!important;overflow:visible}
 html.embed .hero .wrap{display:block;max-width:none;width:auto!important;padding:0 12px}
 html.embed .chat-col{width:100%}
 html.embed .chat{height:min(640px,96vh)}
+/* ════════ PELE DA LP DO HUBSPOT (Renato, 16/12/2026): ?embed=1&pele=lp
+   lps.profissionaissa.com/auto-curadoria embute este chat na hero com o visual aprovado do protótipo:
+   conversa à esquerda (Márcio com foto e nome, balão marfim da pessoa), "Seu briefing" em linha do tempo
+   à direita e a caixa de escrever do protótipo. A lógica da conversa é a mesma; só muda a pele. ════════ */
+html.pele-lp{--psa-orange:#D97757;--psa-orange-hi:#C15F3C;--laranja-btn:#D97757;--laranja-peq:#C15F3C;--laranja-txt:#C15F3C;
+  --font-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--font-display:"Source Serif 4",Georgia,serif;--font-display-wide:"Inter",ui-sans-serif,system-ui,sans-serif;
+  --bg:#fff;--fg-1:#1F1E1D;--fg-2:#3D3D3A;--fg-3:#73726C;--fg-4:#A3A29C;--border:#DEDCD1;--border-strong:#CFCDC2;--border-subtle:#E8E6DC;--ok:#4D9E6A;
+  --glow-orange:none;--glow-blue:none;zoom:1!important}
+html.pele-lp body{font-family:var(--font-body);color:var(--fg-1);font-size:15px;-webkit-font-smoothing:antialiased}
+html.pele-lp.embed .hero{padding:0!important;min-height:0}
+html.pele-lp.embed .hero .wrap{padding:0;max-width:none}
+html.pele-lp.embed .chat,html.pele-lp.claro .chat{height:100vh!important;max-width:1240px;margin:0 auto;background:#fff;border:0;border-radius:0;box-shadow:none;padding:0}
+html.pele-lp.claro .chat::before,html.pele-lp .log::before,html.pele-lp .chat-top,html.pele-lp .b .t{display:none!important}
+html.pele-lp .log{scrollbar-width:thin}
+/* mensagens */
+html.pele-lp .log .b{font:15px/1.6 var(--font-body);white-space:pre-wrap;word-wrap:break-word}
+html.pele-lp .log .b-m:not(.anotei){background:none!important;border:0;border-radius:0;box-shadow:none;color:var(--fg-1);padding:20px 0 0 42px;position:relative;max-width:min(100%,662px);font-weight:400}
+html.pele-lp .log .b-m:not(.anotei)::before{content:"";position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;border:0;box-sizing:border-box;background:#F7E9E2 url(/marcio-avatar.jpg) 50% 30%/cover;box-shadow:0 0 0 1px #F0D7CB}
+html.pele-lp .log .b-m:not(.anotei)::after{content:"Márcio";position:absolute;left:42px;top:0;font:600 12.5px/1.4 var(--font-body);color:var(--fg-1)}
+html.pele-lp .log .b-u{background:#F3F1EA!important;color:var(--fg-1)!important;border-radius:16px 16px 4px 16px;padding:10px 14px;max-width:min(78%,560px);font-weight:400;box-shadow:none}
+html.pele-lp .log .digitando{background:none!important;box-shadow:none;margin-left:0;padding:10px 0 4px 42px;gap:4px}
+html.pele-lp .log .digitando i{width:6px;height:6px;background:var(--fg-4)}
+/* caixa de escrever (a mesma do protótipo) */
+html.pele-lp .entrada{background:#fff!important;border:1px solid var(--border)!important;border-radius:18px;box-shadow:0 1px 2px rgba(31,30,29,.04),0 4px 16px rgba(31,30,29,.04);padding:12px 12px 10px 16px!important;gap:8px;align-items:flex-end;transition:border-color .15s,box-shadow .15s}
+html.pele-lp .entrada:focus-within{border-color:var(--border-strong)!important;box-shadow:0 1px 2px rgba(31,30,29,.05),0 10px 32px rgba(31,30,29,.07)}
+html.pele-lp .entrada:empty{display:none}
+html.pele-lp .entrada .campo,html.pele-lp.claro .campo{background:transparent;border:0;border-radius:0;padding:6px 0;font:15px/1.5 var(--font-body);color:var(--fg-1);color-scheme:light}
+html.pele-lp .entrada select.campo,html.pele-lp .entrada input[type=date].campo{border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+html.pele-lp .entrada .campo::placeholder{color:var(--fg-4)}
+html.pele-lp .mic,html.pele-lp.claro .mic{width:32px;height:32px;border:0!important;border-radius:8px;background:transparent!important;color:var(--fg-3)!important;box-shadow:none}
+html.pele-lp .mic:hover{background:#FAF9F5!important;color:var(--fg-1)!important}
+html.pele-lp .mic svg{width:16px;height:16px}
+html.pele-lp .entrada .mic{order:2}
+html.pele-lp .entrada .enviar{order:3}
+html.pele-lp .enviar{width:32px;height:32px;border-radius:8px;background:var(--psa-orange);box-shadow:none}
+html.pele-lp .enviar:hover{background:var(--psa-orange-hi)}
+html.pele-lp .enviar svg{width:16px;height:16px}
+html.pele-lp .entrada .chips{gap:6px}
+html.pele-lp .entrada .chip,html.pele-lp.claro .entrada .chip{font:400 13px/1.2 var(--font-body);text-transform:none;letter-spacing:0;color:var(--fg-2);background:#fff;border:1px solid var(--border-subtle);border-radius:10px;padding:8px 12px}
+html.pele-lp .entrada .chip:hover,html.pele-lp.claro .entrada .chip:hover{background:#F5F4F0;border-color:#ECEAE3;color:var(--psa-orange-hi)}
+html.pele-lp .entrada .chip.on,html.pele-lp.claro .entrada .chip.on{background:var(--psa-orange);border-color:var(--psa-orange);color:#fff}
+html.pele-lp .relato-dica,html.pele-lp.claro .relato-dica{background:#FAF9F5;border:1px solid var(--border-subtle);border-radius:12px}
+html.pele-lp .dica{color:var(--fg-4);font-size:12.5px}
+html.pele-lp .recomecar{color:var(--fg-3);font-size:12.5px;background:none!important}
+/* botões e cartões do resto do caminho (prévia, cadastro, aceite) */
+html.pele-lp .btn{font-family:var(--font-body);text-transform:none;letter-spacing:0;font-weight:500;border-radius:10px;box-shadow:none}
+html.pele-lp .previa,html.pele-lp.claro .previa{background:#fff;border:1px solid var(--border-subtle);border-radius:14px}
+html.pele-lp .previa__t,html.pele-lp .prontos b{font-family:var(--font-display);font-weight:400;text-transform:none;letter-spacing:-.01em;font-size:19px}
+html.pele-lp .previa__n img,html.pele-lp .previa__n span.ini{border-color:#F0D7CB}
+html.pele-lp .prontos,html.pele-lp.claro .prontos{background:#FAF9F5;color:var(--fg-1);border:1px solid var(--border-subtle);border-radius:14px}
+html.pele-lp .cad{background:#fff;border:1px solid var(--border-subtle);border-radius:14px}
+html.pele-lp .cad input{background:#fff;border:1px solid var(--border);border-radius:8px}
+html.pele-lp .modal-box h2{font-family:var(--font-display);font-weight:400;text-transform:none;line-height:1.1;letter-spacing:-.015em}
+html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
+@media(min-width:761px){
+  html.pele-lp .chat{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) auto auto;row-gap:0;column-gap:0}
+  html.pele-lp .chat .log{grid-column:1;grid-row:1;padding:32px max(24px,calc((100% - 720px) / 2)) 24px;gap:22px}
+  html.pele-lp .chat .entrada{grid-column:1;grid-row:2;margin:10px max(24px,calc((100% - 720px) / 2)) 18px}
+  html.pele-lp .chat .recomecar{grid-column:1;grid-row:3;margin:-8px 0 12px}
+  /* "Seu briefing" em linha do tempo, como no protótipo */
+  html.pele-lp .brief,html.pele-lp.claro .brief{grid-column:2;grid-row:1/-1;background:#FAF9F5;border-left:1px solid var(--border-subtle);padding:24px 22px;gap:0}
+  html.pele-lp .brief__h{align-items:baseline}
+  html.pele-lp .brief__t,html.pele-lp.claro .brief__t{font:600 14px/1.4 var(--font-body);letter-spacing:0;text-transform:none;color:var(--fg-1)}
+  html.pele-lp .brief__n{font-size:13px;color:var(--fg-3);font-variant-numeric:tabular-nums}
+  html.pele-lp .brief__n.ok,html.pele-lp.claro .brief__n.ok{color:var(--psa-orange-hi)}
+  html.pele-lp .brief__bar{display:none}
+  html.pele-lp .brief__dica{font-size:12.5px;color:var(--fg-3);margin:2px 0 4px}
+  html.pele-lp .brief__h+.brief__bar+.fld{margin-top:18px}
+  html.pele-lp .brief__dica+.fld{margin-top:14px}
+  html.pele-lp .fld,html.pele-lp.claro .fld{display:block;position:relative;padding:0 0 16px 28px;border:0;border-radius:0;background:none}
+  html.pele-lp .fld::before{content:"";position:absolute;left:6px;top:16px;bottom:-2px;width:2px;background:var(--border);transition:background .4s}
+  html.pele-lp .fld.ult::before{display:none}
+  html.pele-lp .fld.feito::before{background:var(--psa-orange)}
+  html.pele-lp .fld::after{content:"";position:absolute;left:0;top:3px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:#FAF9F5;border:2px solid var(--border);transition:all .3s}
+  html.pele-lp .fld.feito::after{border-color:var(--psa-orange);background:var(--psa-orange) no-repeat center/8px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5l2.5 2.5L10 3.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+  html.pele-lp .fld.agora::after{border-color:var(--psa-orange);box-shadow:0 0 0 4px rgba(217,119,87,.16);animation:pele-pulso 1.4s ease-in-out infinite}
+  @keyframes pele-pulso{50%{box-shadow:0 0 0 7px rgba(217,119,87,.06)}}
+  html.pele-lp .fld .k{display:block;font-size:12px;line-height:1.3;color:var(--fg-3);text-transform:none;letter-spacing:0}
+  html.pele-lp .fld.feito .k,html.pele-lp .fld.agora .k{color:var(--fg-1);font-weight:500}
+  html.pele-lp .fld .v,html.pele-lp.claro .fld.agora .v{display:block;font-size:13px;line-height:1.4;color:var(--fg-2);margin-top:2px}
+  html.pele-lp .fld .v>span{-webkit-line-clamp:3}
+  html.pele-lp .fld .v.vazio,html.pele-lp .fld .v i{display:none}
+  html.pele-lp .fld.agora .v{color:var(--fg-3)!important;font-style:italic}
+  html.pele-lp .fld.edita:hover .v>span,html.pele-lp .fld.edita:focus-visible .v>span{text-decoration:underline dotted var(--fg-4);text-underline-offset:3px}
+  html.pele-lp .fld input{border-bottom-color:var(--psa-orange);color:var(--fg-1)}
+  html.pele-lp .brief__pe,html.pele-lp .brief__pe.ok{margin-top:0;padding:0 0 10px;border:0;font-size:12px;color:var(--fg-3);text-align:left}
+  html.pele-lp .brief__nomes{margin-top:auto;background:#fff;border:1px solid var(--border-subtle);border-radius:14px;padding:14px;text-align:center}
+  html.pele-lp .brief__nomes .avs{display:flex;justify-content:center;margin-bottom:8px}
+  html.pele-lp .brief__nomes .avs i{width:34px;height:34px;border-radius:50%;margin-left:-8px;display:grid;place-items:center;font:400 13px/1 var(--font-display);font-style:normal;color:var(--fg-4);background:radial-gradient(circle at 35% 30%,#fff 0%,#EFEDE6 70%);border:2px solid #fff;box-shadow:0 1px 3px rgba(31,30,29,.1)}
+  html.pele-lp .brief__nomes .avs i:first-child{margin-left:0}
+  html.pele-lp .brief__nomes.on .avs i{background:radial-gradient(circle at 35% 30%,#FBEDE6 0%,#F1D3C4 75%);color:var(--psa-orange-hi)}
+  html.pele-lp .brief__nomes b{display:block;font-size:13px;font-weight:600;color:var(--fg-1)}
+  html.pele-lp .brief__nomes span{font-size:12px;color:var(--fg-3)}
+}
+@media(max-width:760px){
+  html.pele-lp .chat{display:flex;flex-direction:column}
+  html.pele-lp .log{flex:1 1 auto;padding:20px 16px 16px;gap:18px;background:#fff}
+  html.pele-lp .entrada{margin:8px 12px calc(12px + env(safe-area-inset-bottom))}
+  html.pele-lp .entrada:has(.mic):has(.campo:placeholder-shown) .enviar{display:grid}
+  html.pele-lp .entrada:has(.campo:not(:placeholder-shown)) .mic{display:grid}
+  /* no celular o briefing aparece no cartão "Anotei aqui", dentro da conversa */
+  html.pele-lp .log .anotei,html.pele-lp.claro .log .anotei{background:#fff!important;border:1px solid var(--border-subtle);border-radius:14px;box-shadow:none;padding:12px 14px;margin-left:42px;width:auto;max-width:calc(100% - 42px);color:var(--fg-1)}
+  html.pele-lp .anotei__t{color:var(--psa-orange-hi);font-family:var(--font-body)}
+  html.pele-lp .anotei .fld .k{color:var(--fg-3)}
+  html.pele-lp .anotei .fld .v,html.pele-lp .anotei .fld input{color:var(--fg-1);font-family:var(--font-body)}
+}
+@media(prefers-reduced-motion:reduce){html.pele-lp .fld.agora::after{animation:none}}
 </style>
 <script>
 /* (Renato, 08/12/2026) a clara é o padrão; ?v=escuro volta para a escura (vale para a aba toda), ?v=claro desfaz */
@@ -841,6 +948,13 @@ html.embed .chat{height:min(640px,96vh)}
   if (sessionStorage.getItem('lp_v') !== 'escuro') document.documentElement.classList.add('claro');
   /* (Renato, 11/12/2026) ?embed=1: só o chat, para a /auto-curadoria embutir num iframe */
   if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('embed');
+  /* (Renato, 16/12/2026) ?pele=lp: visual do protótipo aprovado, para a LP do HubSpot (fontes Inter e Source Serif 4) */
+  if (new URLSearchParams(location.search).get('pele') === 'lp') {
+    document.documentElement.classList.add('pele-lp');
+    var f = document.createElement('link'); f.rel = 'stylesheet';
+    f.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap';
+    document.head.appendChild(f);
+  }
 } catch (e) {} })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
@@ -1118,6 +1232,8 @@ html.embed .chat{height:min(640px,96vh)}
 
   var $ = function (s) { return document.querySelector(s); };
   var log = $('#log'), entrada = $('#entrada');
+  // pele da LP do HubSpot (?pele=lp): sem vídeo e sem voz do Márcio, como no protótipo aprovado
+  var PELE_LP = document.documentElement.classList.contains('pele-lp');
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
   function rolar() { log.scrollTop = log.scrollHeight; presoNoFim = true; }
@@ -1152,7 +1268,7 @@ html.embed .chat{height:min(640px,96vh)}
   var avAbre = document.querySelector('.av video[data-estado="abertura"]'), avSom = document.querySelector('.av__som');
   var avTimer = 0, avPronto = false, avAbrindo = false;
   function carregarAvatar() {
-    if (avPronto) return;
+    if (avPronto || PELE_LP) return;
     avPronto = true;
     avTodos.forEach(function (v) { var sEl = v.querySelector('source'); if (!sEl.src) { sEl.src = sEl.getAttribute('data-src'); v.load(); } });
     if (!avAbrindo) estadoAv('esperando');
@@ -1210,6 +1326,7 @@ html.embed .chat{height:min(640px,96vh)}
     try { localStorage.setItem('ac_lp_mudo', mudo ? '1' : ''); } catch (e) {}
   });
   try { mudo = localStorage.getItem('ac_lp_mudo') === '1'; } catch (e) {}
+  if (PELE_LP) mudo = true;
   somIcone();
   function estadoAv(e, ms) {
     if (!avPronto || avAbrindo) return;
@@ -1300,11 +1417,13 @@ html.embed .chat{height:min(640px,96vh)}
       var v = valorTopico(i), e = est[i], pode = !!v && !e.agora && podeEditar(i);
       if (pode) algum = true;
       var vt = e.agora ? (v ? esc(v) : 'aguardando sua resposta…') : (v ? esc(v) : (e.feito ? '—' : '…'));
-      html.push('<div class="fld' + (e.agora ? ' agora' : '') + (pode ? ' edita' : '') + '" data-i="' + i + '"' + (pode ? ' role="button" tabindex="0" title="Clique para corrigir"' : '') + '>'
+      html.push('<div class="fld' + (e.agora ? ' agora' : '') + (e.feito && !e.agora ? ' feito' : '') + (i === ROTEIRO.length - 1 ? ' ult' : '') + (pode ? ' edita' : '') + '" data-i="' + i + '"' + (pode ? ' role="button" tabindex="0" title="Clique para corrigir"' : '') + '>'
         + '<span class="k">' + r[0] + '</span><span class="v' + (v || e.agora ? '' : ' vazio') + '"><span>' + vt + '</span>' + (e.feito && !e.agora ? '<i>✓</i>' : '') + '</span></div>');
     });
     if (st.conta || st.completo) html.push('<div class="brief__pe ok">Este briefing vai junto para a sua curadoria.</div>');
     else if (algum) html.push('<div class="brief__pe">Clique num campo para corrigir.</div>');
+    if (PELE_LP) html.push('<div class="brief__nomes' + (st.previa || n === tot ? ' on' : '') + '"><div class="avs" aria-hidden="true"><i>?</i><i>?</i><i>?</i><i>?</i><i>?</i></div>'
+      + '<b>Os 5 palestrantes aparecem na conversa</b><span>Escolhidos para o seu público, necessidade e orçamento.</span></div>');
     b.innerHTML = html.join('');
     desenharAnotei(est);
   }
