@@ -595,8 +595,9 @@ async function perguntaLivre(s, valor, deps, naMesa) {
     return true;
   }
   s.qa.n++;
-  const r = await deps.pergunta({ pergunta: p, briefing: s.slots || {}, lista: s.mesa.lista, manter: s.mesa.manter, anteriores: s.qa.h }).catch(() => null) || { tipo: 'erro', resposta: '' };
-  await reg('pergunta', { tipo: r.tipo, p: p.slice(0, 200) });
+  const atual = naMesa && s.mesa.lista[s.mesa.idx] ? s.mesa.lista[s.mesa.idx].nome : '';
+  const r = await deps.pergunta({ pergunta: p, briefing: s.slots || {}, lista: s.mesa.lista, manter: s.mesa.manter, anteriores: s.qa.h, atual }).catch((e) => ({ tipo: 'erro', resposta: '', motivo: String(e.message || e).slice(0, 150) })) || { tipo: 'erro', resposta: '' };
+  await reg('pergunta', { tipo: r.tipo, p: p.slice(0, 200), ...(r.motivo ? { msg: r.motivo } : {}) });
   if (!r || r.tipo === 'erro') return false;   // IA fora do ar: segue o caminho antigo (ficha ou menu)
   s.qa.h = [...s.qa.h, { p: p.slice(0, 300), t: r.tipo, r: String(r.resposta || '').slice(0, 500) }].slice(-3);
   if (r.tipo === 'equipe') { await equipe(s, deps); return true; }
@@ -616,7 +617,11 @@ async function responderMesa(s, valor, id, deps) {
   if (!acao) {
     if (!id && (await perguntaLivre(s, valor, deps, true))) return;
     const outro = nomeCitado(s.mesa.lista, valor);
-    if (outro && outro !== s.mesa.lista[s.mesa.idx]) await deps.enviar({ tipo: 'texto', texto: textoFicha(s, outro) });
+    if (outro && outro !== s.mesa.lista[s.mesa.idx]) { await deps.enviar({ tipo: 'texto', texto: textoFicha(s, outro) }); return mostrarCartao(s, deps); }
+    // (16/12/2026) "me fale mais sobre ele" com a IA fora: responde em vez de repetir o cartão calado
+    if (!id && String(valor || '').trim().length >= 4 && !SAUDACAO.test(String(valor || '').trim())) {
+      return deps.enviar({ tipo: 'botoes', texto: `O que eu tenho de ${nomeBonito(s.mesa.lista[s.mesa.idx].nome)} está no cartão acima. O perfil completo de cada nome está na curadoria: ${linkCuradoria(s.mesa.id)}\n\nQuer manter na seleção?`, botoes: botoesDoCartao(s) });
+    }
     return mostrarCartao(s, deps);
   }
   const m = s.mesa, ind = m.lista[m.idx];

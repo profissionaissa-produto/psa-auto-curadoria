@@ -567,5 +567,16 @@ await t('Lista: toda opção das listas da LP cabe inteira no título (24) e a c
   assert.equal(s.opcoes.op0, 'Queda de resultado ou meta não batida', 'o valor enviado continua o da LP');
 });
 
+await t('Mesa: "me fale mais sobre ele" leva o nome do cartão à IA; com a IA fora, responde em vez de repetir o cartão', async () => {
+  const lista = [{ nome: 'Fernando Rati', foto: 'https://x/f.jpg', perfil: '', porque: ['Agro'] }, { nome: 'Cafu', foto: '', perfil: '', porque: [] }];
+  const d = dubles(); const log = [];
+  Object.assign(d.deps, { pergunta: async (x) => { log.push(x); return { tipo: 'erro', resposta: '', motivo: 'teste' }; }, registrar: async () => {} });
+  const s = noFimDaMesa({ fase: 'mesa' }); s.modo = 'ferramenta'; s.mesa.lista = lista; s.mesa.idx = 0;
+  await processar(s, { tipo: 'texto', texto: 'me fale um pouco mais sobre ele' }, d.deps);
+  assert.equal(log[0].atual, 'Fernando Rati');
+  assert.match(txt(ultima(d)), /O que eu tenho de Fernando Rati está no cartão acima[\s\S]*ferramenta\?id=/);
+  assert.equal(ultima(d).tipo, 'botoes'); assert.equal(s.mesa.idx, 0, 'não pula o nome');
+});
+
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);
 process.exit(process.exitCode || 0);
