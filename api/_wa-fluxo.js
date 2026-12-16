@@ -320,6 +320,8 @@ async function comecarConversa(s, deps) {
     return turno(s, deps);
   }
   s.slots = { orcamento: ORC, telefone: s.fone };   // o WhatsApp já é o contato
+  // já contou o evento na primeira mensagem (texto, áudio ou documento): não pergunta como prefere responder
+  if (s.relatoInicial || s.audioInicial || s.docInicial) s.slots._modo = 'contou';
   if (p.email && /@/.test(p.email)) s.slots.email = p.email;
   if (p.nome) {
     // já sabemos o nome: é como se a pessoa tivesse respondido "como posso te chamar?"
@@ -446,9 +448,15 @@ async function seguirTurno(s, j, deps) {
   }
   if (j.mensagem) {
     s.hist.push({ role: 'santiago', content: j.mensagem });
-    for (const m of telaWhats(s, j.mensagem, j.erro ? null : s.widget)) await deps.enviar(m);
+    for (const m of telaWhats(s, cabecalhoEtapa(j.erro ? null : j.etapa) + j.mensagem, j.erro ? null : s.widget)) await deps.enviar(m);
   }
   if (j.equipe) await deps.enviar({ tipo: 'botoes', texto: 'Se preferir, uma pessoa da nossa equipe te atende.', botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
+}
+
+// (CEO, 16/12/2026) a pessoa sabe onde está: "*2 de 5 · Por que agora*" em cima da pergunta (o histórico fica sem)
+export function cabecalhoEtapa(e) {
+  if (!e || !e.titulo) return '';
+  return e.n ? `*${e.n} de ${e.total} · ${e.titulo}*\n` : `*${e.titulo}*\n`;
 }
 
 // ── orçamento (Márcio, 10/12) ──
@@ -876,7 +884,7 @@ async function seguirAssinante(s, j, deps) {
   s.widget = j.widget || null; s.campo = (j.widget && j.widget.campo) || '';
   if (j.mensagem) {
     s.hist.push({ role: 'santiago', content: j.mensagem });
-    for (const m of telaWhats(s, j.mensagem, j.erro ? null : s.widget)) await deps.enviar(m);
+    for (const m of telaWhats(s, cabecalhoEtapa(j.erro ? null : j.etapa) + j.mensagem, j.erro ? null : s.widget)) await deps.enviar(m);
   }
   if (j.equipe) await deps.enviar({ tipo: 'botoes', texto: 'Se preferir, uma pessoa da nossa equipe te atende.', botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
 }

@@ -1247,7 +1247,7 @@ html.embed .chat{height:min(640px,96vh)}
     var sl = st.slots || {}, iniciou = st.hist.length > 0, adiante = false, html = [];
     var est = ROTEIRO.map(function (r) {
       var algum = r[1].some(function (k) { return sl[k]; });
-      return { feito: st.completo || r[1].every(function (k) { return sl[k]; }), agora: iniciou && !st.completo && r[1].indexOf(st.campo === 'relato' ? '_relato' : st.campo) >= 0, algum: algum };
+      return { feito: st.completo || r[1].every(function (k) { return sl[k]; }), agora: iniciou && !st.completo && r[1].indexOf((st.campo === 'relato' || st.campo === 'modo') ? '_relato' : st.campo) >= 0, algum: algum };
     });
     for (var i = est.length - 1; i >= 0; i--) {   // item que ficou para trás (campo pulado, ex.: local em evento online) também ganha ✓
       if (!est[i].feito && !est[i].agora && adiante && est[i].algum) est[i].feito = true;
@@ -1777,7 +1777,9 @@ html.embed .chat{height:min(640px,96vh)}
       return comecarPrevia();
     }
     if (j.mensagem) {
-      st.hist.push({ role: 'santiago', content: j.mensagem }); bolha('m', j.mensagem);
+      // (CEO, 16/12/2026) a pessoa sabe onde está: '2 de 5 · Por que agora' em cima da pergunta (o histórico fica sem)
+      var etq = j.etapa && j.etapa.titulo ? (j.etapa.n ? j.etapa.n + ' de ' + j.etapa.total + ' · ' : '') + j.etapa.titulo : '';
+      st.hist.push({ role: 'santiago', content: j.mensagem }); bolha('m', (etq ? etq.toUpperCase() + '\n' : '') + j.mensagem);
       falar(j.fala || '', j.mensagem.length);   // áudio só quando o texto é a frase gravada (o servidor decide)
     }
     // (QA ataques 08/12/2026) fora do produto ou travado na mesma pergunta: botão para a equipe

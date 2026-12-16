@@ -1,7 +1,7 @@
 // Conversas simuladas do WhatsApp (sem Meta, sem IA, sem Redis): o /api/chat é um dublê que
 // responde um roteiro. Rodam no `npm test`. Cenários do desenho de 14/12/2026 (T1-T6 e produto).
 import assert from 'node:assert/strict';
-import { processar, novaSessao, telaWhats, valorDoCartao, ehConfirmacao, lerValor, rotulo, lerData, lerHora, nomeCitado, LIMITE_PERGUNTAS } from '../api/_wa-fluxo.js';
+import { processar, novaSessao, telaWhats, cabecalhoEtapa, valorDoCartao, ehConfirmacao, lerValor, rotulo, lerData, lerHora, nomeCitado, LIMITE_PERGUNTAS } from '../api/_wa-fluxo.js';
 import { lerSaida } from '../api/_wa-pergunta.js';
 import { FORMATOS, DURACOES, ESTADOS, CIDADES } from '../api/_enums.js';
 import { canonFone, nacionais } from '../api/_wa-pessoa.js';
@@ -722,6 +722,75 @@ await t('Documento: .docx vira texto sem biblioteca', async () => {
   assert.equal(blocoDoDocumento(docx, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document').type, 'text');
   assert.equal(blocoDoDocumento(Buffer.from('%PDF'), 'application/pdf').type, 'document');
   assert.equal(blocoDoDocumento(Buffer.from('x'), 'application/zip'), null);
+});
+
+// ── (CEO, 16/12/2026) 5 blocos, escolha áudio x uma por vez, contador e clarificador ──
+const chatMod = await import('../api/chat.js');
+const chamarChat = async (corpo) => {
+  let st = 200, j = null;
+  const res = { setHeader() {}, status(x) { st = x; return this; }, json(x) { j = x; return this; }, end() { return this; } };
+  await chatMod.default({ method: 'POST', headers: {}, body: corpo }, res);
+  return { st, j };
+};
+
+await t('CEO: escolha do modo (botão, frase, ou já contando o evento)', async () => {
+  const { escolhaDoModo, ESCOLHA_AUDIO, ESCOLHA_UMA } = chatMod;
+  assert.equal(escolhaDoModo(ESCOLHA_AUDIO), 'audio');
+  assert.equal(escolhaDoModo(ESCOLHA_UMA), 'texto');
+  assert.equal(escolhaDoModo('prefiro mandar um áudio'), 'audio');
+  assert.equal(escolhaDoModo('pode ir perguntando, vai perguntando'), 'texto');
+  assert.equal(escolhaDoModo('Quero uma palestra de liderança para 80 gestores da indústria em abril, em Joinville, presencial'), '');
+  const base = { slots: { nome: 'Rafa' }, persona: 'marcio', campoRespondido: 'modo' };
+  const a = await chamarChat({ ...base, historico: [{ role: 'user', content: ESCOLHA_AUDIO }] });
+  assert.equal(a.j.slots._modo, 'audio'); assert.equal(a.j.widget.campo, 'relato'); assert.equal(a.j.fala, undefined);
+  assert.match(a.j.mensagem, /\n1\. O evento/); assert.match(a.j.mensagem, /\n5\. /);
+  assert.deepEqual(a.j.etapa, { n: 1, total: 5, titulo: 'O evento' });
+  const u = await chamarChat({ ...base, historico: [{ role: 'user', content: ESCOLHA_UMA }] });
+  assert.equal(u.j.slots._modo, 'texto'); assert.equal(u.j.fala, 'relato', 'uma por vez mantém a fala gravada do relato');
+});
+
+await t('CEO: etapa por campo e cabeçalho do WhatsApp', () => {
+  const { etapaDe } = chatMod;
+  assert.equal(etapaDe('motivacao').n, 2); assert.equal(etapaDe('sentimento').n, 3);
+  assert.equal(etapaDe('publicoAlvo').n, 4); assert.equal(etapaDe('macroTema').n, 4); assert.equal(etapaDe('palestranteDesejado').n, 5);
+  assert.equal(etapaDe('email'), null); assert.equal(etapaDe('clarificar').titulo, 'Para afinar');
+  assert.equal(cabecalhoEtapa(etapaDe('motivacao')), '*2 de 5 · Por que agora*\n');
+  assert.equal(cabecalhoEtapa(etapaDe('clarificar')), '*Para afinar*\n');
+  assert.equal(cabecalhoEtapa(null), '');
+});
+
+await t('CEO: WhatsApp mostra "n de 5" em cima e o histórico fica sem', async () => {
+  const d = dubles({ roteiro: [{ mensagem: 'O que motivou?', etapa: { n: 2, total: 5, titulo: 'Por que agora' }, widget: { campo: 'motivacao', tipo: 'texto' } }] });
+  const s = Object.assign(novaSessao('5541999887766'), { fase: 'conversa', modo: 'lp', produto: 'gratis', campo: 'relato', slots: { nome: 'a' } });
+  await processar(s, { tipo: 'texto', texto: 'convenção de vendas' }, d.deps);
+  assert.equal(txt(ultima(d)), '*2 de 5 · Por que agora*\nO que motivou?');
+  assert.equal(s.hist.at(-1).content, 'O que motivou?');
+});
+
+await t('CEO: clarificador vira botão "Prefiro pular" + texto livre; mensagem com lista', async () => {
+  const qs = ['O que está acontecendo hoje com a equipe?', 'O que muda se nada for feito?'];
+  const m = chatMod.msgClarificar(qs);
+  assert.match(m, /^Antes de montar, 2 perguntas/); assert.match(m, /\n1\. O que está/); assert.match(m, /\n2\. O que muda/);
+  assert.match(chatMod.msgClarificar(qs.slice(0, 1)), /uma pergunta/);
+  const tela = telaWhats({}, m, { campo: 'clarificar', tipo: 'texto', atalhos: ['Prefiro pular'] });
+  assert.equal(tela[0].tipo, 'botoes'); assert.equal(tela[0].botoes[0].titulo, 'Prefiro pular');
+  const b = chatMod.briefingParaClarificar({ resumoEvento: 'SIPAT de 300 operários', motivacao: 'acidentes', macroTema: '5. SAÚDE', publicoAlvo: 'operários' });
+  assert.match(b, /Resumo do evento: SIPAT/); assert.match(b, /Tema: SAÚDE/); assert.doesNotMatch(b, /undefined/);
+});
+
+await t('CEO: já contou o evento na primeira mensagem, não pergunta o modo', async () => {
+  const d = dubles({ roteiro: [{ mensagem: 'Me conta.', widget: { campo: 'relato', tipo: 'texto' } }, { mensagem: 'Qual o público?', widget: { campo: 'publicoAlvo', tipo: 'texto' } }] });
+  const s = novaSessao('5541999887766');
+  await processar(s, { tipo: 'texto', texto: 'Quero uma palestra de liderança para 80 gestores da indústria em abril, em Joinville' }, d.deps);
+  await processar(s, { tipo: 'botao', id: 'p:gratis' }, d.deps);
+  await processar(s, { tipo: 'texto', texto: 'Bia' }, d.deps);
+  assert.equal(d.chamadas[0].slots._modo, 'contou');
+  const d2 = dubles({ roteiro: [{ mensagem: 'x' }] });
+  const s2 = novaSessao('5541999887700');
+  await processar(s2, { tipo: 'texto', texto: 'oi' }, d2.deps);
+  await processar(s2, { tipo: 'botao', id: 'p:gratis' }, d2.deps);
+  await processar(s2, { tipo: 'texto', texto: 'Bia' }, d2.deps);
+  assert.equal(d2.chamadas[0].slots._modo, undefined, 'só disse oi: o chat pergunta como prefere responder');
 });
 
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);

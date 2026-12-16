@@ -31,6 +31,88 @@ const OBRIGATORIOS = ['nome', 'empresa', 'email', 'telefone', 'macroTema', 'publ
 const ORDEM_MARCIO = ['nome', 'motivacao', 'sentimento', 'macroTema', 'publicoAlvo', 'palestranteDesejado',
   'email', 'telefone'];
 const FORA_MARCIO = ['documento', 'empresa', 'formato', 'data', 'localEvento', 'estado', 'cidade', 'horario', 'duracao', 'vendaIngresso', 'orcamento', 'empresaPalestra'];
+// (CEO, 16/12/2026) a pessoa não sabia quantas perguntas faltavam e as perguntas pareciam salteadas.
+// Agora: depois do nome, o Márcio diz que são 5 blocos e pergunta se ela prefere mandar um áudio com
+// tudo ou responder uma por vez. Cada pergunta sai com "n de 5" (campo `etapa`, o WhatsApp mostra).
+export const ESCOLHA_AUDIO = '🎙️ Áudio com tudo';
+export const ESCOLHA_UMA = '✍️ Uma por vez';
+export const BLOCOS = [
+  ['O evento', ['relato']],
+  ['Por que agora', ['motivacao']],
+  ['Como o público deve sair', ['sentimento']],
+  ['Tema e público', ['macroTema', 'microTema', 'publicoAlvo']],
+  ['Palestrante em mente', ['palestranteDesejado']],
+];
+export function etapaDe(campo) {
+  if (campo === 'clarificar') return { n: 0, total: BLOCOS.length, titulo: 'Para afinar' };
+  const i = BLOCOS.findIndex(([, cs]) => cs.includes(campo));
+  return i < 0 ? null : { n: i + 1, total: BLOCOS.length, titulo: BLOCOS[i][0] };
+}
+// resposta à escolha: botão, ou o que a pessoa escreveu/falou ("prefiro áudio", "vai perguntando")
+export function escolhaDoModo(t) {
+  const x = String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+  if (!x || x.length > 80) return '';
+  if (/\baudio\b|gravar|grava\b|falar tudo|mandar tudo|de uma vez/.test(x)) return 'audio';
+  if (/uma por vez|uma a uma|um por vez|vai perguntando|pergunta[ns]? (uma|aos poucos)|escrev|texto|digitando|por escrito/.test(x)) return 'texto';
+  return '';
+}
+const LISTA_BLOCOS = [
+  '1. O evento: o que é, para quem, quando e onde',
+  '2. Por que fazer esse evento agora',
+  '3. Como você quer que o público saia',
+  '4. O tema e quem é o público',
+  '5. Se já tem algum palestrante em mente',
+].join('\n');
+const MSG_MODO = `Para achar os nomes certos, preciso entender 5 coisas do seu evento:\n\n${LISTA_BLOCOS}\n\nComo você prefere responder?`;
+const MSG_AUDIO = `Combinado! Grava um áudio falando desses 5 pontos, do seu jeito e sem pressa. Eu organizo tudo e só te pergunto o que faltar.\n\n${LISTA_BLOCOS}`;
+// texto da fala gravada falas/relato.mp3 (não mudar sem regravar)
+const MSG_RELATO = 'Agora a parte mais importante: me conta como você está pensando esse evento. Pra quem é, quando, onde, em que formato e o que você espera dele. Quanto mais você contar, mais completa e precisa fica a sua curadoria, e o que você já disser aqui preenche os próximos passos e deixa a sua curadoria muito mais rápida.';
+const WIDGET_RELATO = { campo: 'relato', tipo: 'texto', multilinha: true, principal: true, placeholder: 'Ex.: convenção de vendas para 300 vendedores, em março, presencial em SP, para motivar o time…' };
+
+// (CEO, 16/12/2026) agente clarificador: depois dos 5 blocos, antes do e-mail, até 3 perguntas no estilo SPIN
+// (situação, problema, implicação, necessidade) sobre o que o briefing ainda não deixou claro. Briefing
+// claro = nenhuma pergunta. As respostas entram no contexto que a IA Curadoria lê.
+const CLARIFICADOR = [
+  'Você é o Márcio, curador sênior da PSA, que escolhe palestrantes para eventos de empresas.',
+  'Recebe o briefing de um evento e decide se falta entender algo que MUDARIA a escolha do palestrante.',
+  'Pense como numa venda consultiva (SPIN): Situação (o contexto atual da empresa e do público), Problema (a dor concreta),',
+  'Implicação (o que acontece se nada mudar) e Necessidade (o que precisa mudar depois do evento e como vão saber que valeu).',
+  'Faça de 0 a 3 perguntas, só sobre o que o briefing NÃO deixa claro. Prefira as que fazem a pessoa contar mais sobre o evento e o público.',
+  'NUNCA pergunte: data, horário, local, cidade, formato, duração, orçamento, cachê, e-mail, telefone, CNPJ ou nome de palestrante.',
+  'Cada pergunta: aberta, curta (até 22 palavras), em pt-BR, no tom de um curador experiente, sem jargão de vendas.',
+  'Assunto sensível (saúde mental, luto, assédio, acidente, demissões): pergunte com cuidado e nunca peça detalhe pessoal de alguém.',
+  'Se o briefing já deixa claros o problema, o contexto e o resultado esperado, devolva lista vazia.',
+  'Escreva sem travessão. Responda SÓ com JSON: {"perguntas":["...","..."]}',
+].join('\n');
+export function briefingParaClarificar(s) {
+  const tema = String(s.macroTema || '').replace(/^\d+\.\s*/, '');
+  return [
+    s.resumoEvento && `Resumo do evento: ${s.resumoEvento}`,
+    s.contexto && `O que a pessoa contou: ${String(s.contexto).slice(0, 2500)}`,
+    s.motivacao && `Por que agora: ${s.motivacao}`,
+    s.sentimento && `Como o público deve sair: ${s.sentimento}`,
+    tema && `Tema: ${tema}${s.microTema ? ` (${s.microTema})` : ''}`,
+    s.publicoAlvo && `Público: ${s.publicoAlvo}`,
+  ].filter(Boolean).join('\n');
+}
+async function perguntasClarificadoras(client, slots) {
+  const r = await client.messages.create({
+    model: MODEL, max_tokens: 500, thinking: { type: 'disabled' },
+    system: CLARIFICADOR,
+    messages: [{ role: 'user', content: briefingParaClarificar(slots) || '(briefing vazio)' }],
+  }, { timeout: 12000 });
+  const bruto = (r.content.find(b => b.type === 'text') || {}).text || '';
+  const a = bruto.indexOf('{'), z = bruto.lastIndexOf('}');
+  const j = JSON.parse(a >= 0 && z > a ? bruto.slice(a, z + 1) : '{}');
+  return (Array.isArray(j.perguntas) ? j.perguntas : [])
+    .map(p => semTravessao(String(p || '')).trim()).filter(p => p.length > 8 && p.length < 220).slice(0, 3);
+}
+export function msgClarificar(qs) {
+  if (qs.length === 1) return `Antes de montar, uma pergunta para afinar a sua curadoria. Pode responder por escrito ou em áudio:\n\n${qs[0]}`;
+  return `Antes de montar, ${qs.length} perguntas para afinar a sua curadoria. Pode responder tudo de uma vez, por escrito ou num áudio:\n\n${qs.map((q, i) => `${i + 1}. ${q}`).join('\n')}`;
+}
+const WIDGET_CLARIFICAR = { campo: 'clarificar', tipo: 'texto', multilinha: true, atalhos: ['Prefiro pular'], placeholder: 'Responda do seu jeito, por escrito ou em áudio' };
+
 // e-mail pessoal não serve: a conta é da empresa (mesma lista que a LP usava no formulário)
 const PESSOAL = /@(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|uol|bol|terra|ig|globo|globomail|protonmail|proton|aol|zoho|gmx)\.[a-z.]+$/i;
 // mesma extração/validação do cadastro (_auth.js): o que o chat aceita, o cadastro também aceita
@@ -83,6 +165,8 @@ const rotuloCampo = {
   palestranteDesejado: 'algum palestrante específico que já gostaria (se não tiver, tudo bem)',
   empresaPalestra: 'para qual empresa é essa palestra',
   contexto: 'algum contexto extra (opcional)',
+  modo: 'se prefere mandar um áudio com tudo ou responder uma pergunta por vez',
+  clarificar: 'perguntas para afinar a curadoria (responder é opcional)',
 };
 
 // subtemas do macro escolhido (MICRO é chaveado por "1".."25" = prefixo do macro)
@@ -143,6 +227,7 @@ const CANON_MARCIO = {
   publicoAlvo: 'Me conta quem é o público desse evento.',
   telefone: 'Por último, o seu WhatsApp com DDD. É por ali que chega a resposta da agenda dos palestrantes.',
   documento: 'E o CNPJ da empresa? A curadoria fica guardada no cadastro dela.',
+  modo: 'Você prefere mandar um áudio com tudo ou responder uma pergunta por vez?',
 };
 // (Renato, 08/12/2026: "áudio pediu uma coisa, texto outra") a voz do Márcio é gravada por pergunta e o texto
 // vinha escrito pela IA. Agora, nas perguntas gravadas, o texto termina EXATAMENTE com a frase da gravação
@@ -492,8 +577,18 @@ export default async function handler(req, res) {
   if (cors(req, res)) return;
   if (req.method !== 'POST') return res.status(405).json({ erro: 'use POST' });
 
-  const { historico = [], slots = {}, campoRespondido = '', pular = [], continuacao = false, evento = false, persona = '' } = await lerCorpo(req);
+  let { historico = [], slots = {}, campoRespondido = '', pular = [], continuacao = false, evento = false, persona = '' } = await lerCorpo(req);
   const marcio = persona === 'marcio';
+  // (CEO, 16/12/2026) resposta à escolha "áudio com tudo" x "uma por vez": não precisa da IA
+  if (marcio && campoRespondido === 'modo') {
+    const tU = String(([...historico].reverse().find(m => m.role === 'user') || {}).content || '');
+    const modo = escolhaDoModo(tU);
+    if (modo === 'audio') return res.status(200).json({ mensagem: MSG_AUDIO, slots: { ...slots, _modo: 'audio' }, widget: WIDGET_RELATO, completo: false, etapa: etapaDe('relato') });
+    if (modo === 'texto') return res.status(200).json({ mensagem: MSG_RELATO, slots: { ...slots, _modo: 'texto' }, widget: WIDGET_RELATO, completo: false, fala: 'relato', etapa: etapaDe('relato') });
+    // não escolheu: já começou a contar o evento (ou perguntou algo). Vale como o relato.
+    slots = { ...slots, _modo: 'texto' };
+    campoRespondido = 'relato';
+  }
   // campos definidos FORA do chat (por palestrante/aba num evento): tema, recorte, orçamento.
   // O Santiago não pergunta esses.
   const pularSet = new Set(pular);
@@ -613,7 +708,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       sugerido = [novos[campoRespondido], ...(Array.isArray(out.sugestoes) ? out.sugestoes : [])].map(x => String(x || '').trim()).find(x => op.includes(x)) || '';
       if (sugerido) novos[campoRespondido] = sugerido;
     }
-    const naoResp = marcio && campoRespondido && campoRespondido !== 'relato' && campoRespondido !== 'correcao' && !sugerido
+    const naoResp = marcio && campoRespondido && campoRespondido !== 'relato' && campoRespondido !== 'correcao' && campoRespondido !== 'clarificar' && !sugerido
       && (out.naoResponde === true || injecao || (vago && campoRespondido !== 'palestranteDesejado') || (parecePergunta(textoUser) && !novos[campoRespondido]));
     if (injecao) out.resposta = RESP_INJECAO;
     // opção da lista não é a palavra da pessoa: não vira dado, mas vem em destaque na pergunta (QA Manu 09/12/2026)
@@ -681,7 +776,11 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     const tent = { ...(slots2._tent || {}) };
     const conta = (c) => { tent[c] = (tent[c] || 0) + 1; slots2._tent = tent; return tent[c]; };
     const ajudaLoop = (c) => `Para seguir, preciso dessa resposta: ${ENUM[c] || MULTI.has(c) || SUGESTAO.has(c) ? 'toca na opção que mais se aproxima, não precisa ser exata' : 'me responde em poucas palavras'}. Se preferir, a nossa equipe te ajuda pelo botão Falar com a equipe.`;
-    const fim = (j) => res.status(200).json({ ...j, mensagem: semTravessao(semPerguntaRepetida(j.mensagem || '')), equipe: j.equipe || equipe || undefined });
+    // semTravessao junta espaços (\s{2,}) e comeria as quebras de linha: mensagem nossa com lista (modo, clarificador) é limpa linha a linha
+    let msgForcadaComLista = false;
+    const limpaMsg = (m) => (msgForcadaComLista && /\n/.test(m)) ? m.split('\n').map(l => semTravessao(l)).join('\n') : semTravessao(semPerguntaRepetida(m));
+    const fim = (j) => res.status(200).json({ ...j, mensagem: limpaMsg(j.mensagem || ''), equipe: j.equipe || equipe || undefined,
+      etapa: marcio && j.widget && !j.completo ? (etapaDe(j.widget.campo) || undefined) : undefined });
     if (marcio && slots2.nome) slots2.nome = limparNome(slots2.nome) || slots2.nome;
     if (marcio && slots2.horario) slots2.horario = horaEmQuartos(slots2.horario);
     if (ehOnline(slots2)) { slots2.estado = 'Online'; if (!slots2.localEvento) slots2.localEvento = 'Online'; delete slots2.cidade; }
@@ -716,6 +815,17 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
         const m = [resp, aviso, pede].filter(Boolean).join(' ');
         return fim({ mensagem: m, slots: slots2, widget: { campo: 'relato', tipo: 'texto', multilinha: true, principal: true, placeholder: 'Ex.: convenção de vendas para 300 vendedores, em março, presencial em SP, para motivar o time…' }, completo: false, equipe: n >= 2 ? 'loop' : equipe });
       }
+    } else if (campoRespondido === 'clarificar') {
+      // (CEO, 16/12/2026) resposta às perguntas do clarificador: vai inteira para o contexto da curadoria.
+      // "Prefiro pular", "não sei", pergunta ou injeção: segue sem guardar nada.
+      const v = semContato(ultUser());
+      slots2._clarificou = 1;
+      if (v && !injecao && !ehVago(v) && !/^\s*(prefiro pular|pular|pula|sem resposta)\b/i.test(v)) {
+        const perg = (Array.isArray(slots._clarPerg) ? slots._clarPerg : []).map((p, i) => `${i + 1}) ${p}`).join(' ');
+        const bloco = `APROFUNDAMENTO DO BRIEFING${perg ? ` (perguntas do curador: ${perg})` : ''}. RESPOSTA DO CLIENTE: ${v.trim().slice(0, 1500)}`;
+        if (!String(slots2.contexto || '').includes(bloco)) slots2.contexto = `${slots2.contexto ? slots2.contexto + '\n' : ''}${bloco}`;
+      }
+      delete slots2._clarPerg;
     } else if (campoRespondido === 'correcao') {
       // ajuste pedido na confirmação antes de gerar: o modelo já trouxe os campos novos; o texto vai junto para a curadoria
       const v = semContato(ultUser());
@@ -801,7 +911,11 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     let prox = '', widget = null, msgForcada = '';
     if (!completo) {
       const clienteFalou = historico.some(m => m.role === 'user');
-      if (marcio && slots2.nome && !slots2._relato) {
+      if (marcio && slots2.nome && !slots2._relato && !slots2._modo) {
+        // (CEO, 16/12/2026) previsibilidade: os 5 blocos e a escolha entre áudio com tudo e uma pergunta por vez
+        widget = { campo: 'modo', tipo: 'chips', opcoes: [ESCOLHA_AUDIO, ESCOLHA_UMA] };
+        msgForcada = MSG_MODO; msgForcadaComLista = true;
+      } else if (marcio && slots2.nome && !slots2._relato) {
         // Márcio (07/12/2026): nome primeiro; logo depois a pessoa conta o evento do jeito dela
         // (time, 07/12): sem "Prazer, Fulano" e sem atalhos; o texto é o mesmo da fala gravada (falas/relato.mp3)
         widget = { campo: 'relato', tipo: 'texto', multilinha: true, principal: true, placeholder: 'Ex.: convenção de vendas para 300 vendedores, em março, presencial em SP, para motivar o time…' };
@@ -846,7 +960,18 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       }
     }
 
-    if (marcio && widget) widget = comDestaque(widget, [...(doRelato[widget.campo] ? [doRelato[widget.campo]] : []), ...(Array.isArray(out.sugestoes) ? out.sugestoes : [])]);
+    // (CEO, 16/12/2026) acabaram os 5 blocos (o próximo seria o e-mail): antes, o clarificador. Falhou ou o
+    // briefing já está claro: segue direto, sem pergunta nenhuma.
+    if (marcio && !completo && widget && ['email', 'telefone', 'documento'].includes(widget.campo) && !slots2._clarificou && !slots2._corrigiuAgora) {
+      const qs = await perguntasClarificadoras(client, slots2).catch((e) => { console.error('CLARIFICADOR_FALHOU', e.message); return []; });
+      slots2._clarificou = qs.length ? 0 : 1;
+      if (qs.length) {
+        slots2._clarPerg = qs;
+        prox = 'clarificar'; widget = { ...WIDGET_CLARIFICAR };
+        msgForcada = msgClarificar(qs); msgForcadaComLista = true;
+      }
+    }
+    if (marcio && widget) widget = comDestaque(widget,[...(doRelato[widget.campo] ? [doRelato[widget.campo]] : []), ...(Array.isArray(out.sugestoes) ? out.sugestoes : [])]);
     // fim da conversa do Márcio: frase fixa (a mesma da fala gravada); o modelo às vezes ainda pedia algo
     if (completo && marcio) msgForcada = 'Pronto! Vou criar o seu acesso e liberar os seus nomes.';
     // pergunta gravada: comentário curto da IA + a frase exata da gravação, e o áudio dela
@@ -867,9 +992,11 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     // (QA 2) a mesma resposta pronta voltava no turno seguinte ("É pra gente criar seu acesso…")
     const ultAssist = String(([...historico].reverse().find(m => m.role === 'santiago') || {}).content || '').toLowerCase();
     if (out.resposta && ultAssist.includes(String(out.resposta).toLowerCase().trim().slice(0, 40))) out.resposta = '';
+    // mensagens nossas (escolha do modo, clarificador): o aviso pode vir antes, mas a pergunta não é trocada
+    const nossa = !!(widget && ['modo', 'clarificar'].includes(widget.campo));
     if (marcio && !completo) {
-      if (aviso && widget) final = `${aviso} ${perguntaCanonica(widget.campo, slots2, true)}`;
-      if (sugerido && widget && widget.campo !== campoRespondido) {
+      if (aviso && widget && !nossa) final = `${aviso} ${perguntaCanonica(widget.campo, slots2, true)}`;
+      if (sugerido && widget && widget.campo !== campoRespondido && !nossa) {
         const rot = String(sugerido).replace(/^\d+\.\s*/, '');
         const nome = rot === rot.toUpperCase() ? rot.charAt(0) + rot.slice(1).toLowerCase() : rot;
         final = `Pelo que você me contou, eu iria de ${campoRespondido === 'macroTema' ? nome : nome.toLowerCase()}. Se preferir outro, é só me dizer. ${perguntaCanonica(widget.campo, slots2, true)}`;
@@ -886,7 +1013,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
       // (QA 2) fala sem pergunta: a pessoa via só as opções sem saber o que estava sendo perguntado
       const canonW = widget ? perguntaCanonica(widget.campo, slots2, true) : '';
       // (QA 3) perguntas canônicas sem "?" (público, WhatsApp) já são a pergunta: não anexa de novo
-      if (widget && widget.campo !== 'relato' && equipe !== 'loop' && !/\?/.test(final) && !final.includes(canonW)) {
+      if (widget && widget.campo !== 'relato' && !nossa && equipe !== 'loop' && !/\?/.test(final) && !final.includes(canonW)) {
         final = `${final} ${canonW}`.trim();
         if (fala && fala !== widget.campo) fala = '';
       }
