@@ -2208,6 +2208,22 @@ html.embed .chat{height:min(640px,96vh)}
       salvar();
       widget(st.widget);
     };
+    // (Renato, 16/12/2026) a LP do HubSpot (lps.profissionaissa.com/auto-curadoria) embute este chat e manda
+    // o que a pessoa escreveu na caixa da hero: vira o relato do evento e a conversa segue dali (o nome vem depois).
+    window.iniciarComTexto = function (texto) {
+      texto = String(texto || '').trim().slice(0, 4000);
+      if (!texto || iniciado) return;
+      iniciado = true;
+      st.produto = 'gratis';
+      ev('lp_produto', st.produto); ev('lp_hero_texto');
+      inicio.remove();
+      carregarAvatar();
+      st.hist = [];   // sem a pergunta do nome: a primeira fala é o relato
+      st.campo = 'relato';
+      st.widget = { campo: 'relato', tipo: 'texto' };
+      salvar();
+      responder(texto);
+    };
     Array.prototype.forEach.call(inicio.querySelectorAll('button[data-produto]'), function (b) { b.addEventListener('click', function () { window.iniciarCuradoria(b.getAttribute('data-produto')); }); });
     // alinha o botão com o meio da foto (a foto muda de tamanho com a largura da tela)
     function alinharInicio() { var b = inicio.querySelector('.inicio__ops'); $('.chat').style.setProperty('--av-meio', (avBox.offsetHeight / 2 - b.offsetHeight / 2 + 26) + 'px'); }
@@ -2217,7 +2233,10 @@ html.embed .chat{height:min(640px,96vh)}
   window.addEventListener('message', function (e) {
     var d = e.data || {};
     if (d && d.acProduto && window.iniciarCuradoria) window.iniciarCuradoria(d.acProduto === 'essencial' ? 'essencial' : 'gratis');
+    if (d && typeof d.acTexto === 'string' && window.iniciarComTexto) window.iniciarComTexto(d.acTexto);
   });
+  // avisa quem embutiu que o chat já pode receber a primeira mensagem
+  if (window.parent !== window) { try { window.parent.postMessage({ acPronto: true, retomada: !window.iniciarComTexto }, '*'); } catch (e) {} }
   document.querySelectorAll('[data-foca-chat]').forEach(function (a) {
     a.addEventListener('click', function (e) {
       e.preventDefault();
