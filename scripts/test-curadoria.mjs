@@ -339,7 +339,9 @@ t('embeds estão em sincronia com ferramenta.html e index.html', () => {
 t('casca do HubSpot da LP paga leva para a completa na Vercel', () => {
   const casca = fs.readFileSync('embed-lp.js', 'utf8');
   assert.ok(casca.includes('location.replace(') && casca.includes('/auto-curadoria"'), 'embed-lp.js redireciona para /auto-curadoria');
-  assert.ok(fs.readFileSync('completa.html', 'utf8').includes('Auto Curadoria <b>Completa</b>'), 'completa.html gerada');
+  assert.ok(fs.readFileSync('completa.html', 'utf8').includes('<div class="ccard__title">Auto Curadoria Completa</div>'), 'completa.html gerada');
+  // (16/12/2026) o topo da Completa mostra só "Auto Curadoria"
+  assert.ok(fs.readFileSync('completa.html', 'utf8').includes('<span class="nav__prod">Auto Curadoria</span>'), 'topo sem o nome do plano');
 });
 
 // (14/12/2026) as três LPs são páginas soltas na Vercel; só a ferramenta continua embutida

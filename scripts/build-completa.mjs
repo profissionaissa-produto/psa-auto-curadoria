@@ -32,7 +32,8 @@ trocar('content="Uma conversa rápida com o Márcio, a SuperInteligência de cur
   'content="Curadorias ilimitadas numa conversa com o Márcio, a SuperInteligência de curadoria da PSA, mais o Oráculo PSA e as Palestras gratuitas."');
 
 // ── menu ──
-trocar('<span class="nav__prod">Auto Curadoria <b>Grátis</b></span>', '<span class="nav__prod">Auto Curadoria <b>Completa</b></span>');
+// (Renato, 16/12/2026) o topo da Completa mostra só "Auto Curadoria", sem o nome do plano
+trocar('<span class="nav__prod">Auto Curadoria <b>Grátis</b></span>', '<span class="nav__prod">Auto Curadoria</span>');
 trocar('      <a href="#logistica">Logística</a>\n', '      <a href="#exclusivo">Só na Completa</a>\n      <a href="#planos">Planos</a>\n');
 
 // ── topo ──
