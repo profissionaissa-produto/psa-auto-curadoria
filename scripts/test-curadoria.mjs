@@ -388,6 +388,7 @@ t('nome pedido casa com o nome da base por palavras (Renato Denck -> Renato Clas
   const base = ['Renato Claser Denck', 'Renato Silva', 'Cafu'];
   assert.deepEqual(await nomeDaBase('Renato Denck', base), { naBase: true, nome: 'Renato Claser Denck' });
   assert.deepEqual(await nomeDaBase('Renato', base), { naBase: true, nome: '' }, 'dois Renatos: não escolhe');
+  assert.deepEqual(await nomeDaBase('Renato Claser', ['Renato Claser', 'Renato Claser Denck']), { naBase: true, nome: 'Renato Claser' }, 'escrito igual vence');
   assert.deepEqual(await nomeDaBase('Joana Prado', base), { naBase: false, nome: '' });
   assert.deepEqual(await nomeDaBase('Joana', base), { naBase: null, nome: '' }, 'só o primeiro nome não afirma');
 });

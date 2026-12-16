@@ -2536,6 +2536,9 @@ export async function nomeDaBase(pedido, nomes) {
   if (!lista.length) return { naBase: null, nome: '' };
   const achados = lista.filter((n) => casaNome(pedido, n));
   if (achados.length === 1) return { naBase: true, nome: achados[0] };
+  // nome escrito igual a um da base vence ("Renato Claser" e "Renato Claser Denck" estão os dois na base)
+  const igual = achados.filter((n) => tokensDeNome(n).join(' ') === tokensDeNome(pedido).join(' '));
+  if (igual.length === 1) return { naBase: true, nome: igual[0] };
   if (achados.length > 1) return { naBase: true, nome: '' };
   return { naBase: tokensDeNome(pedido).length >= 2 ? false : null, nome: '' };   // só o primeiro nome: não afirma
 }
