@@ -1750,6 +1750,7 @@ html.embed .chat{height:min(640px,96vh)}
   var ocupado = false;
   function responder(valor, rotulo) {
     if (ocupado) return;
+    if (st.escolhaNome) { var esc = st.escolhaNome.opcoes.filter(function (n) { return n.toLowerCase() === String(valor || '').trim().toLowerCase(); })[0]; return escolheuNome(esc || String(valor || '').trim() || null, rotulo || valor); }
     if (st.campo === 'orcamentoLP') return respOrcamento(valor, rotulo);
     // na confirmação, "pode ser até 5 mil" ajusta o orçamento aqui mesmo (a IA não guarda esse valor)
     if (st.campo === 'confirmar' && /(or[cç]amento|cach[eê]|invest|verba|valor|\bmil\b|r\$)/i.test(String(valor || '')) && lerValor(valor)) return respOrcamento(valor, rotulo);
@@ -1793,40 +1794,116 @@ html.embed .chat{height:min(640px,96vh)}
       }
       st.slots = j.slots || st.slots;
       if (!st.slots.orcamento) st.slots.orcamento = ORC;
-      // (08/12/2026) acabou a conversa do evento: mostra os nomes ANTES de pedir e-mail, CNPJ e WhatsApp
-      if (!st.previa && !j.completo && j.widget && j.widget.campo === 'email') {
-        st.previaPendente = { mensagem: j.mensagem || '', widget: j.widget };
-        if (!st.teto) return pedirOrcamento();   // (Márcio, 10/12/2026) quanto pode investir no cachê
-        if (!st.confirmou) return pedirConfirmacao();
-        return comecarPrevia();
-      }
-      if (j.mensagem) {
-        st.hist.push({ role: 'santiago', content: j.mensagem }); bolha('m', j.mensagem);
-        falar(j.fala || '', j.mensagem.length);   // áudio só quando o texto é a frase gravada (o servidor decide)
-      }
-      // (QA ataques 08/12/2026) fora do produto ou travado na mesma pergunta: botão para a equipe
-      if (j.equipe) {
-        Array.prototype.forEach.call(log.querySelectorAll('.chips--equipe'), function (x) { x.remove(); });
-        var eq = document.createElement('div'); eq.className = 'chips chips--equipe';
-        var ea = document.createElement('a'); ea.className = 'chip'; ea.textContent = 'Falar com a equipe no WhatsApp';
-        ea.href = 'https://psa-auto-curadoria.vercel.app/api/whats'; ea.target = '_blank'; ea.rel = 'noopener';
-        ea.addEventListener('click', function () { ev('lp_equipe_chat', j.equipe); });
-        eq.appendChild(ea); log.appendChild(eq);
-        ev('lp_fora_escopo', j.equipe);
-      }
-      else estadoAv('esperando');
-      st.widget = j.widget || null; st.campo = (j.widget && j.widget.campo) || '';
-      if (st.campo && !j.completo) ev('lp_pergunta', st.campo);   // aba Melhorias: onde a conversa para
-      if (j.completo) { falar('', 0); st.completo = true; salvar(); atualizarRoteiro(); ev('lp_conversa_fim'); return mostrarCadastro(); }
-      salvar();
-      widget(st.widget);
-      rolar(); setTimeout(rolar, 350);   // depois das opções na tela (a conversa encolhe)
-      manterNaTela();
+      // (Renato, 16/12/2026) nome pedido escrito errado / só sobrenome / homônimos: escolhe antes de seguir
+      conferirNomeLP(j, function () { seguirTurno(j); });
     }).catch(function () {
       ocupado = false; digitando(false);
       bolha('m', 'Tive um probleminha aqui do meu lado. Pode repetir, por favor?', false);
       widget(st.widget || { campo: st.campo || 'relato', tipo: 'texto' });
     });
+  }
+
+  function seguirTurno(j) {
+    // (08/12/2026) acabou a conversa do evento: mostra os nomes ANTES de pedir e-mail, CNPJ e WhatsApp
+    if (!st.previa && !j.completo && j.widget && j.widget.campo === 'email') {
+      st.previaPendente = { mensagem: j.mensagem || '', widget: j.widget };
+      if (!st.teto) return pedirOrcamento();   // (Márcio, 10/12/2026) quanto pode investir no cachê
+      if (!st.confirmou) return pedirConfirmacao();
+      return comecarPrevia();
+    }
+    if (j.mensagem) {
+      st.hist.push({ role: 'santiago', content: j.mensagem }); bolha('m', j.mensagem);
+      falar(j.fala || '', j.mensagem.length);   // áudio só quando o texto é a frase gravada (o servidor decide)
+    }
+    // (QA ataques 08/12/2026) fora do produto ou travado na mesma pergunta: botão para a equipe
+    if (j.equipe) {
+      Array.prototype.forEach.call(log.querySelectorAll('.chips--equipe'), function (x) { x.remove(); });
+      var eq = document.createElement('div'); eq.className = 'chips chips--equipe';
+      var ea = document.createElement('a'); ea.className = 'chip'; ea.textContent = 'Falar com a equipe no WhatsApp';
+      ea.href = 'https://psa-auto-curadoria.vercel.app/api/whats'; ea.target = '_blank'; ea.rel = 'noopener';
+      ea.addEventListener('click', function () { ev('lp_equipe_chat', j.equipe); });
+      eq.appendChild(ea); log.appendChild(eq);
+      ev('lp_fora_escopo', j.equipe);
+    }
+    else estadoAv('esperando');
+    st.widget = j.widget || null; st.campo = (j.widget && j.widget.campo) || '';
+    if (st.campo && !j.completo) ev('lp_pergunta', st.campo);   // aba Melhorias: onde a conversa para
+    if (j.completo) { falar('', 0); st.completo = true; salvar(); atualizarRoteiro(); ev('lp_conversa_fim'); return mostrarCadastro(); }
+    salvar();
+    widget(st.widget);
+    rolar(); setTimeout(rolar, 350);   // depois das opções na tela (a conversa encolhe)
+    manterNaTela();
+  }
+  // ── nome pedido: confere na base (Renato, 16/12/2026). Casou com um só: troca pela grafia da base.
+  //    Escrito errado, só o sobrenome ou homônimos: mostra os nomes completos para escolher. ──
+  function partesPedido(t) {
+    t = String(t || '').trim();
+    if (!t || /^aceito sugest|^sem nome|^n[aã]o\b|^qualquer|^tanto faz/i.test(t)) return [];
+    return t.split(/\s*(?:,|;|\/|\be\b|\bou\b)\s*/i).map(function (x) { return x.trim(); }).filter(function (x) { return x.length >= 4; });
+  }
+  function conferirNomeLP(j, depois) {
+    var texto = String((st.slots && st.slots.palestranteDesejado) || '').trim();
+    if (!texto || st.nomeConferido === texto) return depois();
+    var partes = partesPedido(texto);
+    if (!partes.length) { st.nomeConferido = texto; return depois(); }
+    var ign = st.nomesIgnorados || [], finais = [];
+    ocupado = true; digitando(true);
+    (function prox(i) {
+      if (i >= partes.length) {
+        ocupado = false; digitando(false);
+        if (finais.some(function (f, k) { return f !== partes[k]; })) { st.slots.palestranteDesejado = finais.join(', '); if (j.slots) j.slots.palestranteDesejado = st.slots.palestranteDesejado; }
+        st.nomeConferido = st.slots.palestranteDesejado; salvar();
+        return depois();
+      }
+      var p = partes[i];
+      if (ign.indexOf(p) >= 0) { finais.push(p); return prox(i + 1); }
+      fetch('/api/palestrantes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: p }) })
+        .then(function (r) { return r.json(); }).catch(function () { return null; })
+        .then(function (r) {
+          if (!r || !r.ok) { finais.push(p); return prox(i + 1); }
+          if (r.nome) { finais.push(r.nome); return prox(i + 1); }
+          if ((r.opcoes && r.opcoes.length) || r.muitos) {
+            ocupado = false; digitando(false);
+            st.escolhaNome = { parte: p, opcoes: (r.opcoes || []).slice(0, 9), muitos: !!r.muitos, varios: r.naBase === true, partes: finais.concat(partes.slice(i)), j: j };
+            salvar(); ev('lp_nome_escolha', r.muitos ? 'muitos' : r.naBase === true ? 'homonimos' : 'parecidos');
+            return mostrarEscolhaNome(true);
+          }
+          finais.push(p); prox(i + 1);
+        });
+    })(0);
+  }
+  function mostrarEscolhaNome(falarMsg) {
+    var e = st.escolhaNome; if (!e) return;
+    if (falarMsg) {
+      var msg = e.muitos ? 'Tenho muitos palestrantes com "' + e.parte + '" na base. Me passa o nome e o sobrenome para eu achar o certo?'
+        : e.varios ? 'Tenho mais de um palestrante com "' + e.parte + '" na base. Qual deles você quer?'
+        : 'Não achei "' + e.parte + '" do jeito que está escrito. Você quis dizer:';
+      st.hist.push({ role: 'santiago', content: msg }); bolha('m', msg);
+    }
+    entrada.innerHTML = '';
+    var box = document.createElement('div'); box.className = 'chips';
+    e.opcoes.forEach(function (n) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n;
+      b.addEventListener('click', function () { escolheuNome(n, n); }); box.appendChild(b);
+    });
+    var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'chip'; nb.textContent = e.muitos ? 'Seguir com "' + e.parte + '"' : 'Nenhum desses';
+    nb.addEventListener('click', function () { escolheuNome(null, nb.textContent); }); box.appendChild(nb);
+    entrada.appendChild(box);
+    // também dá para escrever o nome
+    montarWidget({ campo: 'palestranteDesejado', tipo: 'texto', placeholder: 'Ou escreva o nome completo' });
+    rolar(); manterNaTela();
+  }
+  function escolheuNome(valor, rotulo) {
+    var e = st.escolhaNome; if (!e) return;
+    calarMarcio(); entrada.innerHTML = '';
+    bolha('u', rotulo); st.hist.push({ role: 'user', content: rotulo });
+    var partes = e.partes.slice(), k = partes.indexOf(e.parte);
+    if (valor === null) st.nomesIgnorados = (st.nomesIgnorados || []).concat([e.parte]);
+    else partes[k] = valor;
+    st.slots.palestranteDesejado = partes.join(', ');
+    var j = e.j || {}; if (j.slots) j.slots.palestranteDesejado = st.slots.palestranteDesejado;
+    st.escolhaNome = null; salvar();
+    conferirNomeLP(j, function () { seguirTurno(j); });
   }
 
   // ── fim da conversa: "seus 5 nomes" + cadastro para liberar ──
@@ -2133,6 +2210,7 @@ html.embed .chat{height:min(640px,96vh)}
     var rc = document.createElement('button'); rc.type = 'button'; rc.className = 'recomecar'; rc.textContent = 'Começar outra conversa';
     rc.addEventListener('click', recomecar);
     if (st.completo) mostrarCadastro();
+    else if (st.escolhaNome) mostrarEscolhaNome(false);   // recarregou no meio da escolha do nome
     else if (st.previaPendente && st.confirmou) { if (st.previa && st.previa.id) esperarPrevia(); else { st.previa = { estado: 'criando', em: Date.now() }; criarPrevia(); } if (st.contatoCedo) seguirParaContato(); }
     else if (st.previaPendente && !st.teto && st.campo === 'orcamentoLP') widgetOrcamento();
     else if (st.previaPendente) { st.campo = 'confirmar'; widget(st.widget && st.widget.campo === 'confirmar' ? st.widget : { campo: 'confirmar', tipo: 'texto', atalhos: [OK_RESUMO], placeholder: 'Ou escreva o que quer ajustar…' }); }

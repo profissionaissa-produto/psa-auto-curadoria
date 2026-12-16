@@ -1,4 +1,4 @@
-import { redis, cors } from './_lib.js';
+import { redis, cors, lerCorpo, nomeDaBase } from './_lib.js';
 
 // Lista de nomes do roster da PSA (a MESMA base que a IA usa pra casar), pro autocomplete
 // da entrada "já tenho os nomes". Vem de um webhook do n8n (lê o Redis do roster) e é
@@ -12,6 +12,16 @@ const TTL = 60 * 60 * 6;   // 6h
 
 export default async function handler(req, res) {
   if (cors(req, res)) return;
+  // POST {nome}: confere o nome pedido na base (LP, 16/12/2026). Devolve só nomes da base, que este
+  // mesmo endpoint já lista no GET; nada da curadoria de ninguém.
+  if (req.method === 'POST') {
+    const b = await lerCorpo(req).catch(() => ({}));
+    const nome = String((b && b.nome) || '').trim().slice(0, 120);
+    if (nome.length < 3) return res.status(200).json({ ok: false });
+    const r = await nomeDaBase(nome).catch(() => null);
+    if (!r) return res.status(200).json({ ok: false });
+    return res.status(200).json({ ok: true, naBase: r.naBase, nome: r.nome || '', opcoes: (r.opcoes || []).slice(0, 9), muitos: !!r.muitos });
+  }
   try {
     const cached = await redis().get(CACHE_KEY);
     if (cached) return res.status(200).json(JSON.parse(cached));
