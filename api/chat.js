@@ -579,7 +579,7 @@ export default async function handler(req, res) {
 
   let { historico = [], slots = {}, campoRespondido = '', pular = [], continuacao = false, evento = false, persona = '', canal = '' } = await lerCorpo(req);
   const marcio = persona === 'marcio';
-  // (Renato, 16/12/2026) os 5 blocos, a escolha áudio x uma por vez e o contador são só do WhatsApp; o site segue como era
+  // (Renato, 16/12/2026) os 5 blocos, a escolha áudio x uma por vez, o contador e o clarificador são só do WhatsApp; o site segue como era
   const whats = marcio && canal === 'whatsapp';
   // (CEO, 16/12/2026) resposta à escolha "áudio com tudo" x "uma por vez": não precisa da IA
   if (whats && campoRespondido === 'modo') {
@@ -964,7 +964,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
 
     // (CEO, 16/12/2026) acabaram os 5 blocos (o próximo seria o e-mail): antes, o clarificador. Falhou ou o
     // briefing já está claro: segue direto, sem pergunta nenhuma.
-    if (marcio && !completo && widget && ['email', 'telefone', 'documento'].includes(widget.campo) && !slots2._clarificou && !slots2._corrigiuAgora) {
+    if (whats && !completo && widget && ['email', 'telefone', 'documento'].includes(widget.campo) && !slots2._clarificou && !slots2._corrigiuAgora) {
       const qs = await perguntasClarificadoras(client, slots2).catch((e) => { console.error('CLARIFICADOR_FALHOU', e.message); return []; });
       slots2._clarificou = qs.length ? 0 : 1;
       if (qs.length) {
