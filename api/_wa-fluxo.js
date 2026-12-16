@@ -72,11 +72,62 @@ function linhasResumo(s) {
 }
 const primeiroNome = (n) => String(n || '').trim().split(/\s+/)[0] || '';
 
+// (Renato, 16/12/2026) o WhatsApp corta o título da lista em 24 caracteres ("Queda de resultado ou m..."):
+// opção longa ganha um título curto que cabe inteiro, e o texto completo vai na descrição, logo abaixo.
+// A chave é o valor da LP (_enums.js); o valor enviado continua o da LP (s.opcoes).
+const TITULO_CURTO = {
+  'Queda de resultado ou meta não batida': 'Queda de resultado',
+  'Baixo engajamento ou clima organizacional ruim': 'Engajamento baixo',
+  'Mudança na empresa (fusão, reestruturação, nova liderança)': 'Mudança na empresa',
+  'Lançamento de estratégia ou início de novo ciclo': 'Nova estratégia ou ciclo',
+  'Data de calendário (SIPAT, Dia da Mulher, aniversário da empresa)': 'Data de calendário',
+  'Capacitação e desenvolvimento do time': 'Capacitação do time',
+  'Celebração de um resultado alcançado': 'Celebrar um resultado',
+  'Convenção ou encontro anual já previsto': 'Convenção anual',
+  'Ainda estamos definindo o motivo': 'Ainda definindo',
+  'De R$5.001,00 até R$10.000,00': 'De R$ 5 a 10 mil',
+  'De R$10.001,00 até R$20.000,00': 'De R$ 10 a 20 mil',
+  'De R$20.001,00 até R$50.000,00': 'De R$ 20 a 50 mil',
+  'De R$50.001,00 até R$100.000,00': 'De R$ 50 a 100 mil',
+  'Alta liderança (C-level e diretoria)': 'Alta liderança',
+  'Gestores e lideranças intermediárias': 'Gestores e líderes',
+  'Time comercial e de vendas': 'Time comercial',
+  'Time operacional e chão de fábrica': 'Operação e fábrica',
+  'Colaboradores em geral (todas as áreas)': 'Todos os colaboradores',
+  'Clientes ou público externo': 'Público externo',
+  'Estudantes e jovens profissionais': 'Estudantes e jovens',
+  'Motivados a agir imediatamente': 'Motivados a agir',
+  'Instrumentalizados, com ferramentas práticas para aplicar': 'Com ferramentas práticas',
+  'Provocados e incomodados, no bom sentido': 'Provocados e incomodados',
+  'Confiantes e seguros sobre o caminho da empresa': 'Confiantes no caminho',
+  'Conscientes de um risco (segurança, saúde, conformidade)': 'Conscientes de um risco',
+  'Orgulhosos de onde trabalham': 'Orgulhosos da empresa',
+  'Experiência e atendimento': 'Experiência/atendimento',
+};
+// fora do mapa: corta antes de "(", " ou " ou "," e, se ainda não couber, na última palavra inteira
+export function tituloCurto(t, max = 24) {
+  t = String(t || '').trim();
+  const m = TITULO_CURTO[t];
+  if (m && m.length <= max) return m;
+  if (m) t = m;   // botão (20): o curto da lista ainda pode passar
+  if (t.length <= max) return t;
+  for (const sep of [' (', ' ou ', ', ']) {
+    const i = t.indexOf(sep);
+    if (i >= 6 && i <= max) return t.slice(0, i);
+  }
+  const corte = t.slice(0, max - 1);
+  return corte.slice(0, corte.lastIndexOf(' ') > 8 ? corte.lastIndexOf(' ') : corte.length) + '…';
+}
+
 // ── tela -> WhatsApp ──
 // Guarda em s.opcoes o valor exato de cada id, para a resposta voltar igual a um toque no chip da LP.
 export function telaWhats(s, texto, w) {
   s.opcoes = {};
-  const opc = (valores, rot = rotulo) => valores.map((v, i) => { s.opcoes['op' + i] = v; return { id: 'op' + i, titulo: rot(v), desc: rot(v).length > 24 ? rot(v) : '' }; });
+  const opc = (valores, rot = rotulo, max = 24) => valores.map((v, i) => {   // botão: 20; linha de lista: 24
+    s.opcoes['op' + i] = v;
+    const cheio = rot(v), curto = tituloCurto(cheio, max);
+    return { id: 'op' + i, titulo: curto, desc: curto !== cheio ? cheio : '' };
+  });
   if (!w) return [{ tipo: 'texto', texto }];
   let valores = [];
   if (Array.isArray(w.opcoes) && w.opcoes.length && /^chips/.test(w.tipo || '')) {
@@ -87,7 +138,7 @@ export function telaWhats(s, texto, w) {
   const livre = w.tipo !== 'chips';   // chips fechados: só a lista; o resto aceita texto também
   if (w.tipo === 'data') texto += '\n\n_Pode escrever a data, ex.: 15/03._';
   if (!valores.length) return [{ tipo: 'texto', texto }];
-  if (valores.length <= 3) return [{ tipo: 'botoes', texto, botoes: opc(valores) }];
+  if (valores.length <= 3) return [{ tipo: 'botoes', texto, botoes: opc(valores, rotulo, 20) }];
   let linhas = opc(valores.slice(0, 10));
   if (valores.length > 10) { linhas = linhas.slice(0, 9); linhas.push({ id: 'outro', titulo: 'Outra opção', desc: 'Escreva com as suas palavras' }); }
   if (livre && valores.length <= 10) texto += '\n\n_Se preferir, escreva com as suas palavras._';

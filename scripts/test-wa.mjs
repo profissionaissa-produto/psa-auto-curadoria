@@ -548,5 +548,24 @@ await t('Foto do cartão: tipo pelos bytes e envio por id', () => {
   assert.deepEqual(m.interactive.header, { type: 'image', image: { id: '123' } });
 });
 
+await t('Lista: toda opção das listas da LP cabe inteira no título (24) e a completa vai na descrição', async () => {
+  const E = await import('../api/_enums.js');
+  for (const [nome, lista] of Object.entries(E)) {
+    if (!Array.isArray(lista) || !lista.every((x) => typeof x === 'string')) continue;
+    const s = novaSessao('5541999887766');
+    const [m] = telaWhats(s, 'Escolha', { tipo: 'chips', opcoes: lista.slice(0, 10) });
+    for (const l of m.linhas || m.botoes || []) {
+      assert.ok(l.titulo.length <= (m.botoes ? 20 : 24), `${nome}: "${l.titulo}" passa do limite`);
+      assert.ok(!l.titulo.endsWith('…') || nome === 'CIDADES', `${nome}: "${l.titulo}" saiu cortado; ponha no TITULO_CURTO`);
+      if (l.desc) assert.ok(l.desc.length <= 72, `${nome}: descrição de "${l.titulo}" passa de 72`);
+    }
+  }
+  const s = novaSessao('5541999887766');
+  const [m] = telaWhats(s, 'Por que agora?', { tipo: 'chips-livre', opcoes: ['Queda de resultado ou meta não batida', 'Capacitação e desenvolvimento do time', 'Ainda estamos definindo o motivo', 'Celebração de um resultado alcançado'] });
+  assert.deepEqual(m.linhas.map((l) => l.titulo), ['Queda de resultado', 'Capacitação do time', 'Ainda definindo', 'Celebrar um resultado']);
+  assert.equal(m.linhas[0].desc, 'Queda de resultado ou meta não batida');
+  assert.equal(s.opcoes.op0, 'Queda de resultado ou meta não batida', 'o valor enviado continua o da LP');
+});
+
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);
 process.exit(process.exitCode || 0);
