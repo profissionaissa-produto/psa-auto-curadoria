@@ -740,7 +740,7 @@ await t('CEO: escolha do modo (botão, frase, ou já contando o evento)', async 
   assert.equal(escolhaDoModo('prefiro mandar um áudio'), 'audio');
   assert.equal(escolhaDoModo('pode ir perguntando, vai perguntando'), 'texto');
   assert.equal(escolhaDoModo('Quero uma palestra de liderança para 80 gestores da indústria em abril, em Joinville, presencial'), '');
-  const base = { slots: { nome: 'Rafa' }, persona: 'marcio', campoRespondido: 'modo' };
+  const base = { slots: { nome: 'Rafa' }, persona: 'marcio', canal: 'whatsapp', campoRespondido: 'modo' };
   const a = await chamarChat({ ...base, historico: [{ role: 'user', content: ESCOLHA_AUDIO }] });
   assert.equal(a.j.slots._modo, 'audio'); assert.equal(a.j.widget.campo, 'relato'); assert.equal(a.j.fala, undefined);
   assert.match(a.j.mensagem, /\n1\. O evento/); assert.match(a.j.mensagem, /\n5\. /);
@@ -785,6 +785,7 @@ await t('CEO: já contou o evento na primeira mensagem, não pergunta o modo', a
   await processar(s, { tipo: 'botao', id: 'p:gratis' }, d.deps);
   await processar(s, { tipo: 'texto', texto: 'Bia' }, d.deps);
   assert.equal(d.chamadas[0].slots._modo, 'contou');
+  assert.equal(d.chamadas[0].canal, 'whatsapp', 'os 5 blocos e o contador são só do WhatsApp');
   const d2 = dubles({ roteiro: [{ mensagem: 'x' }] });
   const s2 = novaSessao('5541999887700');
   await processar(s2, { tipo: 'texto', texto: 'oi' }, d2.deps);

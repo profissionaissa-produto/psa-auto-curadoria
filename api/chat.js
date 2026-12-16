@@ -577,10 +577,12 @@ export default async function handler(req, res) {
   if (cors(req, res)) return;
   if (req.method !== 'POST') return res.status(405).json({ erro: 'use POST' });
 
-  let { historico = [], slots = {}, campoRespondido = '', pular = [], continuacao = false, evento = false, persona = '' } = await lerCorpo(req);
+  let { historico = [], slots = {}, campoRespondido = '', pular = [], continuacao = false, evento = false, persona = '', canal = '' } = await lerCorpo(req);
   const marcio = persona === 'marcio';
+  // (Renato, 16/12/2026) os 5 blocos, a escolha áudio x uma por vez e o contador são só do WhatsApp; o site segue como era
+  const whats = marcio && canal === 'whatsapp';
   // (CEO, 16/12/2026) resposta à escolha "áudio com tudo" x "uma por vez": não precisa da IA
-  if (marcio && campoRespondido === 'modo') {
+  if (whats && campoRespondido === 'modo') {
     const tU = String(([...historico].reverse().find(m => m.role === 'user') || {}).content || '');
     const modo = escolhaDoModo(tU);
     if (modo === 'audio') return res.status(200).json({ mensagem: MSG_AUDIO, slots: { ...slots, _modo: 'audio' }, widget: WIDGET_RELATO, completo: false, etapa: etapaDe('relato') });
@@ -780,7 +782,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     let msgForcadaComLista = false;
     const limpaMsg = (m) => (msgForcadaComLista && /\n/.test(m)) ? m.split('\n').map(l => semTravessao(l)).join('\n') : semTravessao(semPerguntaRepetida(m));
     const fim = (j) => res.status(200).json({ ...j, mensagem: limpaMsg(j.mensagem || ''), equipe: j.equipe || equipe || undefined,
-      etapa: marcio && j.widget && !j.completo ? (etapaDe(j.widget.campo) || undefined) : undefined });
+      etapa: whats && j.widget && !j.completo ? (etapaDe(j.widget.campo) || undefined) : undefined });
     if (marcio && slots2.nome) slots2.nome = limparNome(slots2.nome) || slots2.nome;
     if (marcio && slots2.horario) slots2.horario = horaEmQuartos(slots2.horario);
     if (ehOnline(slots2)) { slots2.estado = 'Online'; if (!slots2.localEvento) slots2.localEvento = 'Online'; delete slots2.cidade; }
@@ -911,7 +913,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     let prox = '', widget = null, msgForcada = '';
     if (!completo) {
       const clienteFalou = historico.some(m => m.role === 'user');
-      if (marcio && slots2.nome && !slots2._relato && !slots2._modo) {
+      if (whats && slots2.nome && !slots2._relato && !slots2._modo) {
         // (CEO, 16/12/2026) previsibilidade: os 5 blocos e a escolha entre áudio com tudo e uma pergunta por vez
         widget = { campo: 'modo', tipo: 'chips', opcoes: [ESCOLHA_AUDIO, ESCOLHA_UMA] };
         msgForcada = MSG_MODO; msgForcadaComLista = true;

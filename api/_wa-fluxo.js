@@ -414,7 +414,7 @@ async function responder(s, valor, id, deps) {
 
 async function turno(s, deps) {
   if (s.modo === 'ferramenta') return turnoAssinante(s, deps);
-  const j = await deps.chat({ historico: s.hist, slots: s.slots, campoRespondido: s.campo, pular: PULAR, persona: 'marcio', continuacao: false, evento: false })
+  const j = await deps.chat({ historico: s.hist, slots: s.slots, campoRespondido: s.campo, pular: PULAR, persona: 'marcio', canal: 'whatsapp', continuacao: false, evento: false })
     .catch(() => ({ erro: true, mensagem: 'Tive um probleminha aqui do meu lado. Pode repetir, por favor?', slots: s.slots, widget: s.widget }));
   return seguirTurno(s, j, deps);
 }
