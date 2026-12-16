@@ -613,14 +613,16 @@ async function perguntaLivre(s, valor, deps, naMesa) {
 const PEDE_SOBRE = /\b(mais sobre|fal[ae]\w* (mais )?(sobre|d[oae])|me conta|conte\w* (mais|sobre)|quem e|bio|curriculo|perfil|wiki|trajetoria|historia)\b/;
 const PEDE_PRECO = /\b(valor|preco|cache|custa|cobra|agenda|data|disponib\w*)\b/;
 async function sobrePalestrante(s, alvo, deps, naMesa) {
-  const info = deps.sobre ? await deps.sobre(alvo.id).catch(() => null) : null;
+  let falha = '';
+  const info = deps.sobre ? await deps.sobre(alvo.id, alvo.nome, s.mesa.id).catch((e) => { falha = String(e.message || e).slice(0, 150); return null; }) : null;
+  if (info && info.id && !alvo.id) alvo.id = info.id;
   const bio = (info && info.minibio) || alvo.perfil || '';
   const l = [`*${nomeBonito(alvo.nome)}*`];
   if (bio) l.push(bio);
   l.push('', info && info.wiki ? `Conheça a trajetória completa: ${info.wiki}` : `O perfil completo está na curadoria: ${linkCuradoria(s.mesa.id)}`);
   const atual = naMesa && alvo === s.mesa.lista[s.mesa.idx];
   if (atual) l.push('', 'Quer manter na seleção?');
-  if (deps.registrar) deps.registrar('sobre', { bio: !!bio, wiki: !!(info && info.wiki) }).catch(() => {});
+  if (deps.registrar) deps.registrar('sobre', { bio: !!bio, wiki: !!(info && info.wiki), id: !!(alvo.id), ...(falha ? { msg: falha } : {}) }).catch(() => {});
   return deps.enviar({ tipo: 'botoes', imagem: !naMesa && /^https:\/\//.test(alvo.foto) ? alvo.foto : '', texto: l.join('\n').slice(0, 1020), botoes: naMesa ? botoesDoCartao(s) : BOTOES_FIM });
 }
 
