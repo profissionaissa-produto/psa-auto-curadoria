@@ -432,7 +432,7 @@ await t('Assinante: curadoria pronta chega pela Mesa, com "Agora não" no lugar 
   assert.equal(s.fase, 'aguardando'); assert.deepEqual(pend, [true]);
   await processar(s, { tipo: 'interno', acao: 'pendente' }, d.deps);
   assert.equal(s.fase, 'mesa');
-  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'pular', 'sobre']);
+  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'pular'], 'sem wiki: sem botão de trajetória');
   await processar(s, { tipo: 'botao', id: 'pular' }, d.deps);
   await processar(s, { tipo: 'botao', id: 'fica' }, d.deps);
   assert.equal(s.fase, 'mesa-fim'); assert.deepEqual(s.mesa.manter, ['Y']);
@@ -590,26 +590,29 @@ await t('Mesa: "me fale mais sobre ele" traz a mini bio e a wiki de apresentaç�
   assert.match(txt(ultima(d)), /O que eu tenho de Fernando Rati está no cartão acima/);
 });
 
-await t('Cartão com mini bio: bio e wiki no cartão, porquês no botão "Por que contratar"', async () => {
+await t('Cartão: os 3 porquês e o valor, sem mini bio; "Trajetória completa" abre a wiki num botão', async () => {
   const d = dubles(); const pedidos = [];
-  Object.assign(d.deps, { registrar: async () => {}, sobre: async (idc) => { pedidos.push(idc); return idc === '9' ? { minibio: 'Engenheira e fundadora de fábrica B Corp.', wiki: 'https://psa-ia-board.vercel.app/p/rafa?apresentacao=1' } : { minibio: '', wiki: '' }; } });
+  Object.assign(d.deps, { registrar: async () => {}, sobre: async (idc) => { pedidos.push(idc); return idc === '9' ? { minibio: 'Engenheira e fundadora de fábrica B Corp.', wiki: 'https://psa-ia-board.vercel.app/p/rafa?apresentacao=1' } : {}; } });
   const s = noFimDaMesa({ fase: 'mesa' }); s.modo = 'ferramenta';
   s.mesa.manter = [];
   s.mesa.lista = [{ id: '1', nome: 'Cafu', foto: '', perfil: 'Capitão', porque: ['Liderança'] }, { id: '9', nome: 'Rafaela Gontijo', foto: 'https://x/r.jpg', perfil: '', valorVenda: 'R$ 18.000', porque: ['Fábrica eco-circular', 'Forbes 100'] }];
   s.mesa.idx = 0;
   await processar(s, { tipo: 'botao', id: 'pular', titulo: 'Agora não, próximo' }, d.deps);
   const c = ultima(d);
-  assert.match(txt(c), /^\*2 de 2 · Rafaela Gontijo\*\nEngenheira e fundadora[^\n]*\n\n💰 Valor da curadoria: R\$ 18\.000\n\nTrajetória completa: https:\/\/psa-ia-board[^\n]*apresentacao=1$/);
-  assert.doesNotMatch(txt(c), /Fábrica eco-circular/);
+  assert.equal(txt(c), '*2 de 2 · Rafaela Gontijo*\n\n*Por que esse nome*\n• Fábrica eco-circular\n• Forbes 100\n\n💰 Valor da curadoria: R$ 18.000');
+  assert.doesNotMatch(txt(c), /Engenheira|psa-ia-board/, 'sem mini bio e sem link no cartão');
   s.produto = 'essencial'; assert.equal(valorDoCartao(s, s.mesa.lista[1]), 'Faixa de valor: entre R$ 10 e 20 mil'); s.produto = '';
-  assert.deepEqual(c.botoes.map((b) => b.id), ['fica', 'pular', 'porque']);
-  await processar(s, { tipo: 'botao', id: 'porque', titulo: 'Por que contratar' }, d.deps);
-  assert.match(txt(ultima(d)), /^\*Por que Rafaela Gontijo\*\n• Fábrica eco-circular\n• Forbes 100\n\nQuer manter na seleção\?$/);
-  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'pular']);
+  assert.deepEqual(c.botoes.map((b) => [b.id, b.titulo]), [['fica', c.botoes[0].titulo], ['pular', c.botoes[1].titulo], ['trajetoria', 'Trajetória completa']]);
+  const antes = d.enviadas.length;
+  await processar(s, { tipo: 'botao', id: 'trajetoria', titulo: 'Trajetória completa' }, d.deps);
+  const [lk, pergunta] = d.enviadas.slice(antes);
+  assert.equal(lk.tipo, 'link'); assert.equal(lk.url, 'https://psa-ia-board.vercel.app/p/rafa?apresentacao=1');
+  assert.match(txt(pergunta), /Quer manter Rafaela Gontijo na seleção\?/);
+  assert.deepEqual(pergunta.botoes.map((b) => b.id), ['fica', 'pular']);
   assert.equal(s.mesa.idx, 1);
   await processar(s, { tipo: 'botao', id: 'fica', titulo: 'Fica' }, d.deps);
   assert.deepEqual(s.mesa.manter, ['Rafaela Gontijo']);
-  assert.equal(pedidos.filter((p) => p === '9').length, 1, 'busca a mini bio uma vez só');
+  assert.equal(pedidos.filter((p) => p === '9').length, 1, 'busca a wiki uma vez só');
 });
 
 await t('Nome pedido que não veio na curadoria: aviso antes dos cartões, com o motivo quando dá para saber', async () => {

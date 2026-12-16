@@ -662,11 +662,11 @@ export function valorDoCartao(s, ind) {
   if (ind.valorVenda) return `Valor da curadoria: ${ind.valorVenda}`;
   return ind.faixa ? `Investimento: ${ind.faixa}` : '';
 }
+// (Renato, 16/12/2026) cartão: nome, os 3 porquês e o valor; a trajetória (wiki) vai num botão, sem mini bio
 function textoCartao(s, ind, i, tot) {
   const l = [`*${i + 1} de ${tot} · ${nomeBonito(ind.nome)}*`];
-  if (ind.perfil) l.push(ind.perfil);
-  if (valorDoCartao(s, ind)) l.push(valorDoCartao(s, ind));
   if (ind.porque.length) l.push('', '*Por que esse nome*', ...ind.porque.map((p) => `• ${p}`));
+  if (valorDoCartao(s, ind)) l.push('', `💰 ${valorDoCartao(s, ind)}`);
   let t = l.join('\n');
   if (t.length > 1000) t = t.slice(0, 999) + '…';
   return t;
@@ -705,20 +705,16 @@ async function mostrarCartao(s, deps) {
   const m = s.mesa, ind = m.lista[m.idx];
   await buscarSobre(s, ind, deps);
   const imagem = /^https:\/\//.test(ind.foto) ? ind.foto : '';
-  if (ind.bio) {
-    const l = [`*${m.idx + 1} de ${m.lista.length} · ${nomeBonito(ind.nome)}*`, ind.bio];
-    if (valorDoCartao(s, ind)) l.push('', `💰 ${valorDoCartao(s, ind)}`);
-    if (ind.wiki) l.push('', `Trajetória completa: ${ind.wiki}`);
-    return deps.enviar({ tipo: 'botoes', imagem, texto: l.join('\n').slice(0, 1020),
-      botoes: [...botoesDoCartao(s), ...(ind.porque.length ? [{ id: 'porque', titulo: 'Por que contratar' }] : [])] });
-  }
   return deps.enviar({ tipo: 'botoes', imagem, texto: textoCartao(s, ind, m.idx, m.lista.length),
-    botoes: [...botoesDoCartao(s), { id: 'sobre', titulo: 'Saber mais' }] });
+    botoes: [...botoesDoCartao(s), ...(ind.wiki ? [{ id: 'trajetoria', titulo: 'Trajetória completa' }] : [])] });
 }
-async function porqueDoCartao(s, deps) {
+// botão "Trajetória completa": a wiki de apresentação num botão de link e, logo abaixo, a escolha do cartão
+async function trajetoriaDoCartao(s, deps) {
   const ind = s.mesa.lista[s.mesa.idx];
-  const l = [`*Por que ${nomeBonito(ind.nome)}*`, ...ind.porque.map((p) => `• ${p}`), '', 'Quer manter na seleção?'];
-  return deps.enviar({ tipo: 'botoes', texto: l.join('\n').slice(0, 1020), botoes: botoesDoCartao(s) });
+  await buscarSobre(s, ind, deps);
+  if (!ind.wiki) return deps.enviar({ tipo: 'botoes', texto: `A trajetória completa de ${nomeBonito(ind.nome)} está na curadoria: ${linkCuradoria(s.mesa.id)}\n\nQuer manter na seleção?`, botoes: botoesDoCartao(s) });
+  await deps.enviar({ tipo: 'link', texto: `A trajetória completa de *${nomeBonito(ind.nome)}*: carreira, temas e vídeos.`, botao: 'Ver trajetória', url: ind.wiki });
+  return deps.enviar({ tipo: 'botoes', texto: `Quer manter ${nomeBonito(ind.nome)} na seleção?`, botoes: botoesDoCartao(s) });
 }
 // ── pergunta livre sobre a curadoria (IA em _wa-pergunta.js, só com os dados da curadoria) ──
 const SAUDACAO = /^\W*(oi+|ol[aá]|opa|bom dia|boa tarde|boa noite|e a[ií]|tudo (bem|bom)|ok|okay|blz|beleza|obrigad[oa]|valeu|show|legal|top)\W*$/i;
@@ -771,7 +767,8 @@ async function sobrePalestrante(s, alvo, deps, naMesa) {
 async function responderMesa(s, valor, id, deps) {
   const t = semAcento(valor);
   if (id === 'sobre') return sobrePalestrante(s, s.mesa.lista[s.mesa.idx], deps, true);
-  if (id === 'porque') return porqueDoCartao(s, deps);
+  if (id === 'trajetoria') return trajetoriaDoCartao(s, deps);
+  if (id === 'porque') return trajetoriaDoCartao(s, deps);   // cartão antigo (16/12) com "Por que contratar"
   if (!id && PEDE_SOBRE.test(t) && !PEDE_PRECO.test(t)) return sobrePalestrante(s, nomeCitado(s.mesa.lista, valor) || s.mesa.lista[s.mesa.idx], deps, true);
   // pergunta ("não entendi por que o Cafu?") não pode virar Trocar só por ter um "não" no meio
   if (!id && (/\?\s*$/.test(String(valor || '')) || String(valor || '').length > 60) && (await perguntaLivre(s, valor, deps, true))) return;
