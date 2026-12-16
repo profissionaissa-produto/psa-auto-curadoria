@@ -543,10 +543,34 @@ export function nomeBonito(n) {
   if (t !== t.toLowerCase()) return t;
   return t.split(/\s+/).map((p, i) => (i && /^(d[aeo]s?|e)$/.test(p) ? p : p.charAt(0).toUpperCase() + p.slice(1))).join(' ');
 }
+// (Renato, 16/12/2026) o valor no cartão segue a regra do cartão da ferramenta (ferramenta.html):
+// Essencial mostra só a faixa; os outros mostram o valor da curadoria e, sem ele, a faixa de investimento.
+// valorEmReais/faixaDeValor são cópias das de _lib.js (este módulo não importa nada, para os testes)
+function valorEmReais(texto) {
+  const m = String(texto || '').match(/R\$\s?(\d[\d.]*(?:,\d+)?)\s*(milh(?:ão|ões)|mil|k)?/i);
+  if (!m) return null;
+  const n = parseFloat(m[1].replace(/\./g, '').replace(',', '.'));
+  if (!Number.isFinite(n)) return null;
+  return Math.round(n * (/^(mil|k)$/i.test(m[2] || '') ? 1000 : /milh/i.test(m[2] || '') ? 1e6 : 1));
+}
+function faixaDeValor(r) {
+  if (!r || r <= 0) return null;
+  if (r <= 5000) return 'até R$ 5 mil';
+  if (r <= 10000) return 'entre R$ 5 e 10 mil';
+  if (r <= 20000) return 'entre R$ 10 e 20 mil';
+  if (r <= 50000) return 'entre R$ 20 e 50 mil';
+  if (r <= 100000) return 'entre R$ 50 e 100 mil';
+  return 'acima de R$ 100 mil';
+}
+export function valorDoCartao(s, ind) {
+  if (s.produto === 'essencial') return `Faixa de valor: ${faixaDeValor(valorEmReais(ind.valorVenda)) || ind.faixa || 'sob consulta'}`;
+  if (ind.valorVenda) return `Valor da curadoria: ${ind.valorVenda}`;
+  return ind.faixa ? `Investimento: ${ind.faixa}` : '';
+}
 function textoCartao(s, ind, i, tot) {
   const l = [`*${i + 1} de ${tot} · ${nomeBonito(ind.nome)}*`];
   if (ind.perfil) l.push(ind.perfil);
-  if (s.produto === 'essencial') l.push(`Faixa de valor: ${ind.faixa || ind.valorVenda || 'sob consulta'}`);
+  if (valorDoCartao(s, ind)) l.push(valorDoCartao(s, ind));
   if (ind.porque.length) l.push('', '*Por que esse nome*', ...ind.porque.map((p) => `• ${p}`));
   let t = l.join('\n');
   if (t.length > 1000) t = t.slice(0, 999) + '…';
@@ -566,7 +590,7 @@ export function nomeCitado(lista, texto) {
 function textoFicha(s, ind) {
   const l = [`*${nomeBonito(ind.nome)}*`];
   if (ind.perfil) l.push(ind.perfil);
-  if (s.produto === 'essencial') l.push(`Faixa de valor: ${ind.faixa || ind.valorVenda || 'sob consulta'}`);
+  if (valorDoCartao(s, ind)) l.push(valorDoCartao(s, ind));
   if (ind.porque.length) l.push('', '*Por que esse nome*', ...ind.porque.map((p) => `• ${p}`));
   let t = l.join('\n');
   if (t.length > 1000) t = t.slice(0, 999) + '…';
@@ -588,7 +612,7 @@ async function mostrarCartao(s, deps) {
   const imagem = /^https:\/\//.test(ind.foto) ? ind.foto : '';
   if (ind.bio) {
     const l = [`*${m.idx + 1} de ${m.lista.length} · ${nomeBonito(ind.nome)}*`, ind.bio];
-    if (s.produto === 'essencial') l.push('', `Faixa de valor: ${ind.faixa || ind.valorVenda || 'sob consulta'}`);
+    if (valorDoCartao(s, ind)) l.push('', `💰 ${valorDoCartao(s, ind)}`);
     if (ind.wiki) l.push('', `Trajetória completa: ${ind.wiki}`);
     return deps.enviar({ tipo: 'botoes', imagem, texto: l.join('\n').slice(0, 1020),
       botoes: [...botoesDoCartao(s), ...(ind.porque.length ? [{ id: 'porque', titulo: 'Por que contratar' }] : [])] });

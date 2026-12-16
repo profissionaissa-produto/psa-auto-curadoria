@@ -1,7 +1,7 @@
 // Conversas simuladas do WhatsApp (sem Meta, sem IA, sem Redis): o /api/chat é um dublê que
 // responde um roteiro. Rodam no `npm test`. Cenários do desenho de 14/12/2026 (T1-T6 e produto).
 import assert from 'node:assert/strict';
-import { processar, novaSessao, telaWhats, ehConfirmacao, lerValor, rotulo, lerData, lerHora, nomeCitado, LIMITE_PERGUNTAS } from '../api/_wa-fluxo.js';
+import { processar, novaSessao, telaWhats, valorDoCartao, ehConfirmacao, lerValor, rotulo, lerData, lerHora, nomeCitado, LIMITE_PERGUNTAS } from '../api/_wa-fluxo.js';
 import { lerSaida } from '../api/_wa-pergunta.js';
 import { FORMATOS, DURACOES, ESTADOS, CIDADES } from '../api/_enums.js';
 import { canonFone, nacionais } from '../api/_wa-pessoa.js';
@@ -595,12 +595,13 @@ await t('Cartão com mini bio: bio e wiki no cartão, porquês no botão "Por qu
   Object.assign(d.deps, { registrar: async () => {}, sobre: async (idc) => { pedidos.push(idc); return idc === '9' ? { minibio: 'Engenheira e fundadora de fábrica B Corp.', wiki: 'https://psa-ia-board.vercel.app/p/rafa?apresentacao=1' } : { minibio: '', wiki: '' }; } });
   const s = noFimDaMesa({ fase: 'mesa' }); s.modo = 'ferramenta';
   s.mesa.manter = [];
-  s.mesa.lista = [{ id: '1', nome: 'Cafu', foto: '', perfil: 'Capitão', porque: ['Liderança'] }, { id: '9', nome: 'Rafaela Gontijo', foto: 'https://x/r.jpg', perfil: '', porque: ['Fábrica eco-circular', 'Forbes 100'] }];
+  s.mesa.lista = [{ id: '1', nome: 'Cafu', foto: '', perfil: 'Capitão', porque: ['Liderança'] }, { id: '9', nome: 'Rafaela Gontijo', foto: 'https://x/r.jpg', perfil: '', valorVenda: 'R$ 18.000', porque: ['Fábrica eco-circular', 'Forbes 100'] }];
   s.mesa.idx = 0;
   await processar(s, { tipo: 'botao', id: 'pular', titulo: 'Agora não, próximo' }, d.deps);
   const c = ultima(d);
-  assert.match(txt(c), /^\*2 de 2 · Rafaela Gontijo\*\nEngenheira e fundadora[\s\S]*Trajetória completa: https:\/\/psa-ia-board[^\n]*apresentacao=1$/);
+  assert.match(txt(c), /^\*2 de 2 · Rafaela Gontijo\*\nEngenheira e fundadora[^\n]*\n\n💰 Valor da curadoria: R\$ 18\.000\n\nTrajetória completa: https:\/\/psa-ia-board[^\n]*apresentacao=1$/);
   assert.doesNotMatch(txt(c), /Fábrica eco-circular/);
+  s.produto = 'essencial'; assert.equal(valorDoCartao(s, s.mesa.lista[1]), 'Faixa de valor: entre R$ 10 e 20 mil'); s.produto = '';
   assert.deepEqual(c.botoes.map((b) => b.id), ['fica', 'pular', 'porque']);
   await processar(s, { tipo: 'botao', id: 'porque', titulo: 'Por que contratar' }, d.deps);
   assert.match(txt(ultima(d)), /^\*Por que Rafaela Gontijo\*\n• Fábrica eco-circular\n• Forbes 100\n\nQuer manter na seleção\?$/);
