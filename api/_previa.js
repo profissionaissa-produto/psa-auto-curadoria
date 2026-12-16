@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { criarNegocioCuradoria, redis, chave, chaveDeal, TETO_CACHE_ESSENCIAL } from './_lib.js';
+import { criarNegocioCuradoria, redis, chave, chaveDeal, TETO_CACHE_ESSENCIAL, canonizarPedido } from './_lib.js';
 
 // LP grátis (Manu e Márcio, 08/12/2026): a pessoa vê os NOMES antes de dar os dados de contato.
 // Cria o negócio da curadoria (sem contato ainda) e a automação da PSA gera os nomes como sempre.
@@ -50,7 +50,7 @@ export async function criarPreviaCuradoria(b = {}, ip = '') {
     localEvento: txt(b.localEvento, 160) || AD, cidade: txt(b.cidade, 120) || AD, local: txt(b.local, 40) || AD,
     orcamento: essencial && tetoCache <= 5000 ? 'Até R$5.000,00' : essencial ? 'De R$5.001,00 até R$10.000,00' : faixaDoValor(tetoCache), ...(tetoCache ? { tetoCache } : {}), vendaIngresso: txt(b.vendaIngresso, 40) || AD,
     motivacao: txt(b.motivacao), sentimento: txt(b.sentimento),
-    palestranteDesejado: txt(b.palestranteDesejado),
+    palestranteDesejado: await canonizarPedido(txt(b.palestranteDesejado)),   // nome como está na base (16/12/2026)
     empresaPalestra: '', briefing: txt(b.briefing, 4000), utm: b.utm || {},
     produto: essencial ? 'essencial' : 'completa',
   };

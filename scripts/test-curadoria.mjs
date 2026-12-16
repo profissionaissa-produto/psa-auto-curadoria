@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { teaser, paraCliente, semNumerosInternos, notaDoBriefing, escolherIndicacoes, lerNomes, valorEmReais, faixaDeValor, telefoneE164, cors, chaveDeNome } from '../api/_lib.js';
+import { teaser, paraCliente, semNumerosInternos, notaDoBriefing, escolherIndicacoes, lerNomes, valorEmReais, faixaDeValor, telefoneE164, cors, chaveDeNome, casaNome, nomeDaBase } from '../api/_lib.js';
 import { podeVerCuradoria } from '../api/_lib.js';
 import { hashSenha, confereSenha, senhaFraca } from '../api/_auth.js';
 
@@ -378,6 +378,18 @@ t('usuário vê só as curadorias dele; admin vê todas da empresa', () => {
   assert.ok(podeVerCuradoria(adm, antiga));
   assert.ok(!podeVerCuradoria(ana, antiga));
   assert.ok(!podeVerCuradoria(null, reg));
+});
+
+t('nome pedido casa com o nome da base por palavras (Renato Denck -> Renato Claser Denck)', async () => {
+  assert.ok(casaNome('Renato Denck', 'Renato Claser Denck'));
+  assert.ok(casaNome('clovis de barros', 'Clóvis de Barros Filho'));
+  assert.ok(!casaNome('Denck', 'Renato Claser Denck'), 'ancora no primeiro nome');
+  assert.ok(!casaNome('Renato Silva', 'Renato Claser Denck'));
+  const base = ['Renato Claser Denck', 'Renato Silva', 'Cafu'];
+  assert.deepEqual(await nomeDaBase('Renato Denck', base), { naBase: true, nome: 'Renato Claser Denck' });
+  assert.deepEqual(await nomeDaBase('Renato', base), { naBase: true, nome: '' }, 'dois Renatos: não escolhe');
+  assert.deepEqual(await nomeDaBase('Joana Prado', base), { naBase: false, nome: '' });
+  assert.deepEqual(await nomeDaBase('Joana', base), { naBase: null, nome: '' }, 'só o primeiro nome não afirma');
 });
 
 console.log(`\n${ok} checagens passaram.`);

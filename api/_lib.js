@@ -2511,3 +2511,43 @@ export async function avisarDonaCurador(negocioId, curadoriaId, quem) {
   }
   return { dono, tarefa };
 }
+
+// ── nome pedido pelo cliente -> nome como está na base (Renato, 16/12/2026) ──
+// "Renato Denck" não casava com "Renato Claser Denck" na automação (casamento por nome contínuo),
+// e o nome pedido sumia da curadoria. Casa por palavras: mesmo primeiro nome e todas as palavras do
+// pedido no nome da base. Só troca quando o casamento é único.
+const _TOK_STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'dr', 'dra', 'prof', 'profa']);
+export const tokensDeNome = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((t) => t && !_TOK_STOP.has(t));
+export function casaNome(pedido, base) {
+  const p = tokensDeNome(pedido), b = tokensDeNome(base);
+  if (!p.length || !b.length || p[0] !== b[0]) return false;
+  return p.every((t) => b.includes(t));
+}
+const ROSTER_CACHE = 'auto-curadoria:roster-nomes';   // o mesmo cache do /api/palestrantes
+export async function rosterNomes() {
+  try { const c = JSON.parse((await redis().get(ROSTER_CACHE)) || 'null'); if (c && c.nomes && c.nomes.length) return c.nomes; } catch (e) {}
+  const j = await fetch('https://psa-auto-curadoria.vercel.app/api/palestrantes', { signal: AbortSignal.timeout(6000) }).then((r) => r.json()).catch(() => null);
+  return (j && j.nomes) || [];
+}
+// { naBase: true|false|null (null = não dá para afirmar), nome: nome da base quando o casamento é único }
+export async function nomeDaBase(pedido, nomes) {
+  const lista = nomes || await rosterNomes();
+  if (!lista.length) return { naBase: null, nome: '' };
+  const achados = lista.filter((n) => casaNome(pedido, n));
+  if (achados.length === 1) return { naBase: true, nome: achados[0] };
+  if (achados.length > 1) return { naBase: true, nome: '' };
+  return { naBase: tokensDeNome(pedido).length >= 2 ? false : null, nome: '' };   // só o primeiro nome: não afirma
+}
+export const partesDoPedido = (t) => String(t || '').split(/\s*(?:,|;|\/|\be\b|\bou\b)\s*/i).map((x) => x.trim()).filter((x) => x.length >= 4);
+export async function canonizarPedido(texto) {
+  const t = String(texto || '').trim();
+  if (!t || /^aceito sugest/i.test(t)) return t;
+  try {
+    const nomes = await rosterNomes();
+    if (!nomes.length) return t;
+    const partes = partesDoPedido(t);
+    const novos = await Promise.all(partes.map(async (p) => (await nomeDaBase(p, nomes)).nome || p));
+    return novos.some((n, i) => n !== partes[i]) ? novos.join(', ') : t;
+  } catch (e) { return t; }
+}

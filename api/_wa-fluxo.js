@@ -523,7 +523,10 @@ const pequeno = (i) => ({ id: String(i.id_contato || ''), nome: i.nome, foto: i.
 // (Renato, 16/12/2026) o cliente pediu um nome e ele não veio: avisa antes dos cartões, dizendo o
 // motivo quando dá para saber (fora da base, acima do teto de cachê)
 const chaveNome = (n) => semAcento(n).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-const mesmoNome = (a, b) => { const x = chaveNome(a), y = chaveNome(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
+// por palavras, como casaNome de _lib.js: "Renato Denck" casa com "Renato Claser Denck"
+const palavrasNome = (n) => chaveNome(n).split(' ').filter((t) => t && !['de', 'da', 'do', 'das', 'dos', 'e', 'dr', 'dra'].includes(t));
+const contido = (p, b) => p.length && b.length && p[0] === b[0] && p.every((t) => b.includes(t));
+const mesmoNome = (a, b) => { const x = palavrasNome(a), y = palavrasNome(b); return !!(contido(x, y) || contido(y, x)); };
 export function nomesPedidos(sl) {
   const p = String((sl && sl.palestranteDesejado) || '').trim();
   if (!p || /^aceito sugest|^sem nome|^n[aã]o|^qualquer|^tanto faz/i.test(p)) return [];

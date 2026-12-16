@@ -8,7 +8,7 @@
 // A resposta para a Meta sai na hora (200); o trabalho roda depois (waitUntil). Cada telefone tem
 // fila e trava no Redis: duas mensagens seguidas são tratadas em ordem, sem atropelar a conversa.
 import { waitUntil } from '@vercel/functions';
-import { redis, whatsDaDona, lerCorpo, decidirAcesso, dadosContato, hs, chave } from './_lib.js';
+import { redis, whatsDaDona, lerCorpo, decidirAcesso, dadosContato, hs, chave, nomeDaBase } from './_lib.js';
 import { lerSessao, sessaoDoWhats, usuarioPorEmail, enviarCodigoWhats, testeDaEmpresa, MSG_TESTE_FIM } from './_auth.js';
 import crypto from 'node:crypto';
 import { criarPreviaCuradoria } from './_previa.js';
@@ -108,17 +108,7 @@ function depsReais(saida, fone, simulado = false) {
     // "me fale mais sobre ele": a minibio curta (a mesma da proposta) e a wiki de APRESENTAÇÃO do
     // contato do palestrante; a wiki interna nunca vai para o cliente
     // o nome pedido está na base? (mesma lista do autocomplete, cache de /api/palestrantes); null = não sei
-    naBase: async (nome) => {
-      let lista = null;
-      try { lista = JSON.parse((await redis().get('auto-curadoria:roster-nomes')) || 'null'); } catch (e) {}
-      if (!lista) lista = await fetch('https://psa-auto-curadoria.vercel.app/api/palestrantes', { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).catch(() => null);
-      const nomes = (lista && lista.nomes) || [];
-      if (!nomes.length) return null;
-      const k = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-      const alvo = k(nome);
-      if (nomes.some((n) => k(n) === alvo || (alvo.includes(' ') && k(n).includes(alvo)))) return true;
-      return alvo.includes(' ') ? false : null;   // só o primeiro nome: não afirma que está fora da base
-    },
+    naBase: async (nome) => (await nomeDaBase(nome)).naBase,
     sobre: simulado ? async () => ({ minibio: 'Mini bio simulada.', wiki: '' }) : async (idContato, nome = '', curadoriaId = '') => {
       // Mesa aberta antes de 16/12 não guardou o id: busca na curadoria pelo nome
       if (!/^\d+$/.test(String(idContato || '')) && curadoriaId) {

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { criarNegocioCuradoria, redis, chave, chaveDeal, lerCorpo, cors, assinaturaAtivaPorDocumento, normalizaDocumento, produtoDaAssinatura } from './_lib.js';
+import { criarNegocioCuradoria, redis, chave, chaveDeal, lerCorpo, cors, assinaturaAtivaPorDocumento, normalizaDocumento, produtoDaAssinatura, canonizarPedido } from './_lib.js';
 import { lerSessao } from './_auth.js';
 import { registrarEvento } from './_eventos.js';
 import { waitUntil } from '@vercel/functions';
@@ -62,7 +62,8 @@ export default async function handler(req, res) {
       localEvento: b.localEvento, cidade: b.cidade, local: b.local,
       orcamento: b.orcamento, vendaIngresso: b.vendaIngresso,
       motivacao: b.motivacao, sentimento: b.sentimento,
-      palestranteDesejado: String(b.palestranteDesejado || '').slice(0, 300),
+      // nome como está na base: "Renato Denck" -> "Renato Claser Denck" (16/12/2026)
+      palestranteDesejado: (await canonizarPedido(String(b.palestranteDesejado || '').slice(0, 300))).slice(0, 300),
       empresaPalestra: String(b.empresaPalestra || '').slice(0, 300),
       briefing: String(b.briefing || '').slice(0, 4000),
       utm: b.utm || {},

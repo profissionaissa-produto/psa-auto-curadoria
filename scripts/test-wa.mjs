@@ -625,6 +625,7 @@ await t('Nome pedido que não veio na curadoria: aviso antes dos cartões, com o
   assert.match(await base('Renato Denck', {}, { acimaDoTeto: ['Renato Denck'] }), /passa do teto de cachê/);
   assert.match(await base('Joana Prado', { naBase: async () => true }), /\*Joana Prado\* está na nossa base, mas não entrou/);
   assert.doesNotMatch(await base('Cafu'), /Sobre o nome que você pediu/);
+  assert.doesNotMatch(await base('Ana Maria Lima', {}), /Sobre o nome/, 'nome com palavra a mais ou a menos casa');
   assert.doesNotMatch(await base('Aceito sugestões'), /Sobre o nome que você pediu/);
 });
 
