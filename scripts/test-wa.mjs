@@ -590,5 +590,26 @@ await t('Mesa: "me fale mais sobre ele" traz a mini bio e a wiki de apresentaç�
   assert.match(txt(ultima(d)), /O que eu tenho de Fernando Rati está no cartão acima/);
 });
 
+await t('Cartão com mini bio: bio e wiki no cartão, porquês no botão "Por que contratar"', async () => {
+  const d = dubles(); const pedidos = [];
+  Object.assign(d.deps, { registrar: async () => {}, sobre: async (idc) => { pedidos.push(idc); return idc === '9' ? { minibio: 'Engenheira e fundadora de fábrica B Corp.', wiki: 'https://psa-ia-board.vercel.app/p/rafa?apresentacao=1' } : { minibio: '', wiki: '' }; } });
+  const s = noFimDaMesa({ fase: 'mesa' }); s.modo = 'ferramenta';
+  s.mesa.manter = [];
+  s.mesa.lista = [{ id: '1', nome: 'Cafu', foto: '', perfil: 'Capitão', porque: ['Liderança'] }, { id: '9', nome: 'Rafaela Gontijo', foto: 'https://x/r.jpg', perfil: '', porque: ['Fábrica eco-circular', 'Forbes 100'] }];
+  s.mesa.idx = 0;
+  await processar(s, { tipo: 'botao', id: 'pular', titulo: 'Agora não, próximo' }, d.deps);
+  const c = ultima(d);
+  assert.match(txt(c), /^\*2 de 2 · Rafaela Gontijo\*\nEngenheira e fundadora[\s\S]*Trajetória completa: https:\/\/psa-ia-board[^\n]*apresentacao=1$/);
+  assert.doesNotMatch(txt(c), /Fábrica eco-circular/);
+  assert.deepEqual(c.botoes.map((b) => b.id), ['fica', 'pular', 'porque']);
+  await processar(s, { tipo: 'botao', id: 'porque', titulo: 'Por que contratar' }, d.deps);
+  assert.match(txt(ultima(d)), /^\*Por que Rafaela Gontijo\*\n• Fábrica eco-circular\n• Forbes 100\n\nQuer manter na seleção\?$/);
+  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'pular']);
+  assert.equal(s.mesa.idx, 1);
+  await processar(s, { tipo: 'botao', id: 'fica', titulo: 'Fica' }, d.deps);
+  assert.deepEqual(s.mesa.manter, ['Rafaela Gontijo']);
+  assert.equal(pedidos.filter((p) => p === '9').length, 1, 'busca a mini bio uma vez só');
+});
+
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);
 process.exit(process.exitCode || 0);

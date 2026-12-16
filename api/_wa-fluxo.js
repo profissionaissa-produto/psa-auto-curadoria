@@ -572,10 +572,34 @@ function textoFicha(s, ind) {
   if (t.length > 1000) t = t.slice(0, 999) + '…';
   return t;
 }
+// mini bio (minibio_curta) e wiki de APRESENTAÇÃO do palestrante, buscadas uma vez e guardadas no item
+async function buscarSobre(s, alvo, deps) {
+  if (alvo.sobreOk || !deps.sobre) return;
+  let falha = '';
+  const info = await deps.sobre(alvo.id, alvo.nome, s.mesa.id).catch((e) => { falha = String(e.message || e).slice(0, 150); return null; });
+  if (info) { alvo.bio = info.minibio || ''; alvo.wiki = info.wiki || ''; if (info.id && !alvo.id) alvo.id = info.id; alvo.sobreOk = true; }
+  if (falha && deps.registrar) deps.registrar('sobre', { msg: falha }).catch(() => {});
+}
+// (Renato, 16/12/2026) com mini bio, o cartão mostra a bio e o link da wiki; os porquês vão para o
+// botão "Por que contratar". Sem mini bio, continua o cartão com os porquês e o "Saber mais".
 async function mostrarCartao(s, deps) {
   const m = s.mesa, ind = m.lista[m.idx];
-  return deps.enviar({ tipo: 'botoes', imagem: /^https:\/\//.test(ind.foto) ? ind.foto : '', texto: textoCartao(s, ind, m.idx, m.lista.length),
-    botoes: [...botoesDoCartao(s), { id: 'sobre', titulo: 'Saber mais' }] });   // (16/12/2026) Saber mais = mini bio + wiki
+  await buscarSobre(s, ind, deps);
+  const imagem = /^https:\/\//.test(ind.foto) ? ind.foto : '';
+  if (ind.bio) {
+    const l = [`*${m.idx + 1} de ${m.lista.length} · ${nomeBonito(ind.nome)}*`, ind.bio];
+    if (s.produto === 'essencial') l.push('', `Faixa de valor: ${ind.faixa || ind.valorVenda || 'sob consulta'}`);
+    if (ind.wiki) l.push('', `Trajetória completa: ${ind.wiki}`);
+    return deps.enviar({ tipo: 'botoes', imagem, texto: l.join('\n').slice(0, 1020),
+      botoes: [...botoesDoCartao(s), ...(ind.porque.length ? [{ id: 'porque', titulo: 'Por que contratar' }] : [])] });
+  }
+  return deps.enviar({ tipo: 'botoes', imagem, texto: textoCartao(s, ind, m.idx, m.lista.length),
+    botoes: [...botoesDoCartao(s), { id: 'sobre', titulo: 'Saber mais' }] });
+}
+async function porqueDoCartao(s, deps) {
+  const ind = s.mesa.lista[s.mesa.idx];
+  const l = [`*Por que ${nomeBonito(ind.nome)}*`, ...ind.porque.map((p) => `• ${p}`), '', 'Quer manter na seleção?'];
+  return deps.enviar({ tipo: 'botoes', texto: l.join('\n').slice(0, 1020), botoes: botoesDoCartao(s) });
 }
 // ── pergunta livre sobre a curadoria (IA em _wa-pergunta.js, só com os dados da curadoria) ──
 const SAUDACAO = /^\W*(oi+|ol[aá]|opa|bom dia|boa tarde|boa noite|e a[ií]|tudo (bem|bom)|ok|okay|blz|beleza|obrigad[oa]|valeu|show|legal|top)\W*$/i;
@@ -613,22 +637,22 @@ async function perguntaLivre(s, valor, deps, naMesa) {
 const PEDE_SOBRE = /\b(mais sobre|fal[ae]\w* (mais )?(sobre|d[oae])|me conta|conte\w* (mais|sobre)|quem e|bio|curriculo|perfil|wiki|trajetoria|historia)\b/;
 const PEDE_PRECO = /\b(valor|preco|cache|custa|cobra|agenda|data|disponib\w*)\b/;
 async function sobrePalestrante(s, alvo, deps, naMesa) {
-  let falha = '';
-  const info = deps.sobre ? await deps.sobre(alvo.id, alvo.nome, s.mesa.id).catch((e) => { falha = String(e.message || e).slice(0, 150); return null; }) : null;
-  if (info && info.id && !alvo.id) alvo.id = info.id;
-  const bio = (info && info.minibio) || alvo.perfil || '';
+  await buscarSobre(s, alvo, deps);
+  const info = { minibio: alvo.bio || '', wiki: alvo.wiki || '' };
+  const bio = info.minibio || alvo.perfil || '';
   const l = [`*${nomeBonito(alvo.nome)}*`];
   if (bio) l.push(bio);
   l.push('', info && info.wiki ? `Conheça a trajetória completa: ${info.wiki}` : `O perfil completo está na curadoria: ${linkCuradoria(s.mesa.id)}`);
   const atual = naMesa && alvo === s.mesa.lista[s.mesa.idx];
   if (atual) l.push('', 'Quer manter na seleção?');
-  if (deps.registrar) deps.registrar('sobre', { bio: !!bio, wiki: !!(info && info.wiki), id: !!(alvo.id), ...(falha ? { msg: falha } : {}) }).catch(() => {});
+  if (deps.registrar) deps.registrar('sobre', { bio: !!bio, wiki: !!info.wiki, id: !!(alvo.id) }).catch(() => {});
   return deps.enviar({ tipo: 'botoes', imagem: !naMesa && /^https:\/\//.test(alvo.foto) ? alvo.foto : '', texto: l.join('\n').slice(0, 1020), botoes: naMesa ? botoesDoCartao(s) : BOTOES_FIM });
 }
 
 async function responderMesa(s, valor, id, deps) {
   const t = semAcento(valor);
   if (id === 'sobre') return sobrePalestrante(s, s.mesa.lista[s.mesa.idx], deps, true);
+  if (id === 'porque') return porqueDoCartao(s, deps);
   if (!id && PEDE_SOBRE.test(t) && !PEDE_PRECO.test(t)) return sobrePalestrante(s, nomeCitado(s.mesa.lista, valor) || s.mesa.lista[s.mesa.idx], deps, true);
   // pergunta ("não entendi por que o Cafu?") não pode virar Trocar só por ter um "não" no meio
   if (!id && (/\?\s*$/.test(String(valor || '')) || String(valor || '').length > 60) && (await perguntaLivre(s, valor, deps, true))) return;
