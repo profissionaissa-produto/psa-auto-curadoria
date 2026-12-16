@@ -612,5 +612,21 @@ await t('Cartão com mini bio: bio e wiki no cartão, porquês no botão "Por qu
   assert.equal(pedidos.filter((p) => p === '9').length, 1, 'busca a mini bio uma vez só');
 });
 
+await t('Nome pedido que não veio na curadoria: aviso antes dos cartões, com o motivo quando dá para saber', async () => {
+  const base = async (pedido, deps = {}, j = {}) => {
+    const d = dubles(); Object.assign(d.deps, { registrar: async () => {}, ...deps });
+    const s = noFimDaMesa({ fase: 'aguardando' }); s.modo = 'ferramenta'; s.mesa = null; s.slots.palestranteDesejado = pedido;
+    s.previa = { id: 'p1', estado: 'gerando' };
+    d.deps.resultado = async () => ({ pronto: true, resultado: { indicacoes: [{ nome: 'Cafu', porque: [] }, { nome: 'Ana Lima', porque: [] }] }, ...j });
+    await processar(s, { tipo: 'interno', acao: 'pendente' }, d.deps);
+    return d.enviadas.map(txt).join('\n---\n');
+  };
+  assert.match(await base('Renato Denck', { naBase: async () => false }), /\*Renato Denck\* não faz parte da nossa base de palestrantes[\s\S]*Funciona assim/);
+  assert.match(await base('Renato Denck', {}, { acimaDoTeto: ['Renato Denck'] }), /passa do teto de cachê/);
+  assert.match(await base('Joana Prado', { naBase: async () => true }), /\*Joana Prado\* está na nossa base, mas não entrou/);
+  assert.doesNotMatch(await base('Cafu'), /Sobre o nome que você pediu/);
+  assert.doesNotMatch(await base('Aceito sugestões'), /Sobre o nome que você pediu/);
+});
+
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);
 process.exit(process.exitCode || 0);

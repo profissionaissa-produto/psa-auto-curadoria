@@ -520,8 +520,34 @@ export async function checarPendente(s, deps, perguntou = false) {
 
 // ── etapa 6: Mesa, um nome por vez (Fica / Trocar), igual à Mesa da LP ──
 const pequeno = (i) => ({ id: String(i.id_contato || ''), nome: i.nome, foto: i.foto || '', perfil: i.perfil || '', porque: (i.porque || []).slice(0, 3), faixa: i.faixa || '', valorVenda: i.valorVenda || '' });
+// (Renato, 16/12/2026) o cliente pediu um nome e ele não veio: avisa antes dos cartões, dizendo o
+// motivo quando dá para saber (fora da base, acima do teto de cachê)
+const chaveNome = (n) => semAcento(n).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const mesmoNome = (a, b) => { const x = chaveNome(a), y = chaveNome(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
+export function nomesPedidos(sl) {
+  const p = String((sl && sl.palestranteDesejado) || '').trim();
+  if (!p || /^aceito sugest|^sem nome|^n[aã]o|^qualquer|^tanto faz/i.test(p)) return [];
+  return p.split(/\s*(?:,|;|\/|\be\b|\bou\b)\s*/i).map((x) => x.trim()).filter((x) => x.length >= 4);
+}
+async function avisoDoPedido(s, j, inds, deps) {
+  const faltam = nomesPedidos(s.slots).filter((n) => !inds.some((i) => mesmoNome(i.nome, n)));
+  if (!faltam.length) return '';
+  const acima = j.acimaDoTeto || [], fora = j.naoEncontrados || [];
+  const linhas = [];
+  for (const n of faltam) {
+    const nome = `*${nomeBonito(n)}*`;
+    if (acima.some((a) => mesmoNome(a, n))) { linhas.push(`${nome} está na nossa base, mas passa do teto de cachê que você definiu, por isso não entrou.`); continue; }
+    const naBase = fora.some((a) => mesmoNome(a, n)) ? false : deps.naBase ? await deps.naBase(n).catch(() => null) : null;
+    if (naBase === false) linhas.push(`${nome} não faz parte da nossa base de palestrantes, por isso não entrou.`);
+    else if (naBase === true) linhas.push(`${nome} está na nossa base, mas não entrou nesta curadoria.`);
+    else linhas.push(`${nome} não entrou nesta curadoria.`);
+  }
+  if (deps.registrar) deps.registrar('pedido-fora', { n: faltam.length }).catch(() => {});
+  return `Sobre o nome que você pediu: ${linhas.join(' ')} Montei com nomes que combinam com o seu evento. Se quiser seguir com ${faltam.length > 1 ? 'eles' : 'esse nome'} mesmo, a nossa equipe te ajuda no fim.\n\n`;
+}
 async function iniciarMesa(s, j, deps) {
   const inds = j.resultado.indicacoes;
+  const aviso = await avisoDoPedido(s, j, inds, deps).catch(() => '');
   s.fase = 'mesa';
   s.mesa = { id: s.previa.id, idx: 0, manter: [], lista: inds.map(pequeno) };
   if (deps.vincular) await deps.vincular(s.previa.id).catch(() => {});   // a resposta do palestrante volta para este WhatsApp
@@ -529,7 +555,7 @@ async function iniciarMesa(s, j, deps) {
   const pular = s.modo === 'ferramenta'
     ? '*Agora não, próximo* para seguir'
     : '*✕ Trocar por outro* que eu trago outro nome na hora';
-  await falar(s, deps, `Sua curadoria está pronta! 🎯 São ${inds.length} nomes. Funciona assim:\n\n`
+  await falar(s, deps, `Sua curadoria está pronta! 🎯 São ${inds.length} nomes.\n\n${aviso}Funciona assim:\n\n`
     + `1️⃣ Mostro um nome por vez, com o porquê da indicação.\n`
     + `2️⃣ Toque em *✓ Fica na curadoria* nos que te interessam, ou em ${pular}. Escolha quantos quiser, ou nenhum.\n`
     + `3️⃣ No fim, peço agenda e valor dos que ficaram, sem compromisso. Você só fecha se quiser.`
