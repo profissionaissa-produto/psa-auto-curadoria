@@ -18,7 +18,7 @@ const TETO_MIN = 2000, TETO_ESS = 10000;
 const ATALHOS_ORC = ['Até R$ 5 mil', 'Até R$ 10 mil', 'Até R$ 20 mil', 'Até R$ 50 mil', 'Mais de R$ 50 mil'];
 const ATALHOS_ORC_ESS = ['Até R$ 3 mil', 'Até R$ 5 mil', 'Até R$ 8 mil', 'Até R$ 10 mil'];
 const MSG_MONTANDO = 'Perfeito! Já tenho tudo o que preciso e estou montando os seus nomes.';
-const BOAS_VINDAS = 'Oi! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Me conta o seu evento e eu te mostro 5 palestrantes com o porquê de cada um, aqui mesmo.\n\n🎙️ *Pode responder tudo por áudio*, do jeito que você falaria comigo numa ligação. Se preferir, escreva.';
+const BOAS_VINDAS = 'Oi! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Me conta o seu evento e eu te mostro 5 palestrantes com o porquê de cada um, aqui mesmo.\n\n🎙️ *Pode responder tudo por áudio*, do jeito que você falaria comigo numa ligação. Se preferir, escreva. Se já tiver o briefing num arquivo, pode mandar o PDF, Word ou foto.';
 const PRODUTOS = 'Por onde você quer começar?\n\n*Curadoria Grátis*: busco no banco inteiro da PSA.\n*Essencial*: só palestrantes com cachê até R$ 10 mil.';
 const LINK_FERRAMENTA = 'https://psa-auto-curadoria.vercel.app/ferramenta';
 const TERMOS_URL = 'https://psa-auto-curadoria.vercel.app/termos-auto-curadoria';
@@ -158,6 +158,16 @@ async function lerEntrada(s, e, deps) {
     if (!t.ok || !t.texto) return { erroAudio: t.erro || 'falhou' };
     return { valor: t.texto, audio: true };
   }
+  if (e.tipo === 'documento') {
+    // só enquanto o briefing está sendo montado; na Mesa e depois, documento não muda a curadoria
+    if (!['conversa', 'montando', 'cadastro'].includes(s.fase) || !deps.lerDocumento) return { erroDoc: 'fase' };
+    await deps.enviar({ tipo: 'texto', texto: 'Recebi! Estou lendo o documento, só um instante.' });
+    const d = await deps.lerDocumento(e.mediaId, e.mime, e.nome).catch(() => ({ ok: false, erro: 'falhou' }));
+    if (deps.registrar) deps.registrar('documento', { ok: !!d.ok, erro: d.erro || '', mime: String(e.mime || '').slice(0, 60) }).catch(() => {});
+    if (!d.ok) return { erroDoc: d.erro || 'falhou' };
+    const legenda = String(e.legenda || '').trim();
+    return { valor: `(mandei um documento sobre o evento) ${d.texto}${legenda ? `\n${legenda}` : ''}`, documento: true };
+  }
   if (e.tipo === 'texto') {
     const v = String(e.texto || '').trim();
     // escreveu exatamente uma das opções mostradas: vale o valor exato
@@ -211,7 +221,13 @@ export async function processar(s, e, deps) {
 
   const r = await lerEntrada(s, e, deps);
   if (r.erroAudio) return deps.enviar({ tipo: 'texto', texto: r.erroAudio === 'longo' ? 'Esse áudio ficou longo demais para mim (até uns 4 minutos). Pode mandar em partes ou escrever?' : 'Não consegui ouvir esse áudio. Pode mandar de novo ou escrever?' });
-  if (r.outro) return deps.enviar({ tipo: 'texto', texto: 'Por aqui eu entendo texto e áudio. Pode me escrever ou mandar um áudio?' });
+  if (r.erroDoc) return deps.enviar({ tipo: 'texto', texto: ({
+    fase: 'Documento eu leio enquanto monto o briefing do evento. Agora, pode me escrever ou mandar um áudio?',
+    formato: 'Esse formato eu ainda não consigo ler. Manda em PDF, Word ou foto, ou me conta por texto ou áudio?',
+    grande: 'Esse arquivo ficou grande demais para mim. Manda só as páginas do evento, ou me conta por texto ou áudio?',
+    vazio: 'Li o documento, mas não achei nada sobre o evento nele. Me conta por texto ou áudio como vai ser?',
+  })[r.erroDoc] || 'Não consegui ler esse documento. Pode me contar o evento por texto ou áudio?' });
+  if (r.outro) return deps.enviar({ tipo: 'texto', texto: 'Por aqui eu entendo texto, áudio e documento (PDF, Word ou foto). Pode me escrever ou mandar um áudio?' });
   if (r.id === 'outro') return deps.enviar({ tipo: 'texto', texto: 'Pode escrever com as suas palavras.' });
 
   if (s.fase === 'produto') return escolherProduto(s, r.valor, r.id, deps);
@@ -237,6 +253,7 @@ async function inicio(s, e, deps, recomeco = false) {
   const t = e.tipo === 'texto' ? String(e.texto || '').trim() : '';
   if (t.length >= 60 && !s.relatoInicial) s.relatoInicial = t;
   if (e.tipo === 'audio' && e.mediaId) s.audioInicial = e.mediaId;
+  if (e.tipo === 'documento' && e.mediaId) s.docInicial = { mediaId: e.mediaId, mime: e.mime || '', nome: e.nome || '', legenda: e.legenda || '' };
   // (Renato, 14/12/2026) o WhatsApp identifica o produto da pessoa e faz IGUAL ao produto:
   //  - assinante (usuário da ferramenta, Completa ou Essencial paga): a conversa da ferramenta
   //    (Santiago, briefing completo, /api/curar com a sessão dele: assinatura e limites do produto);
@@ -255,7 +272,7 @@ async function inicio(s, e, deps, recomeco = false) {
     s.modo = 'ferramenta';
     s.produto = p.produto === 'essencial' ? 'essencial' : 'completa';
     const nomeProd = s.produto === 'essencial' ? 'Auto Curadoria Essencial' : 'Auto Curadoria';
-    await deps.enviar({ tipo: 'texto', texto: `${recomeco ? 'Vamos lá' : 'Oi'}, ${nome || 'tudo bem'}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Vi que você é assinante da ${nomeProd}: vamos montar uma curadoria nova?\n\n🎙️ *Pode responder tudo por áudio*, do jeito que você falaria comigo numa ligação. Se preferir, escreva.` });
+    await deps.enviar({ tipo: 'texto', texto: `${recomeco ? 'Vamos lá' : 'Oi'}, ${nome || 'tudo bem'}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Vi que você é assinante da ${nomeProd}: vamos montar uma curadoria nova?\n\n🎙️ *Pode responder tudo por áudio*, do jeito que você falaria comigo numa ligação. Se preferir, escreva. Se já tiver o briefing num arquivo, pode mandar o PDF, Word ou foto.` });
     return comecarConversa(s, deps);
   }
   if (p.fonte === 'lp') {
@@ -266,7 +283,7 @@ async function inicio(s, e, deps, recomeco = false) {
       botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
   }
   s.modo = 'lp';
-  const ola = nome ? `Oi, ${nome}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Me conta o seu evento e eu te mostro 5 palestrantes com o porquê de cada um, aqui mesmo.\n\n🎙️ *Pode responder tudo por áudio*, do jeito que você falaria comigo numa ligação. Se preferir, escreva.` : BOAS_VINDAS;
+  const ola = nome ? `Oi, ${nome}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Me conta o seu evento e eu te mostro 5 palestrantes com o porquê de cada um, aqui mesmo.\n\n🎙️ *Pode responder tudo por áudio*, do jeito que você falaria comigo numa ligação. Se preferir, escreva. Se já tiver o briefing num arquivo, pode mandar o PDF, Word ou foto.` : BOAS_VINDAS;
   s.fase = 'produto';
   // escreveu o produto na primeira mensagem ("quero a essencial"): já segue
   const doTexto = /essencial/i.test(t) ? 'essencial' : /gr[aá]tis|gratuit/i.test(t) ? 'gratis' : '';
@@ -414,11 +431,12 @@ async function seguirTurno(s, j, deps) {
   }
   s.widget = j.widget || null; s.campo = (j.widget && j.widget.campo) || '';
   // o Márcio pede o relato e a pessoa já tinha contado o evento: responde por ela
-  if (s.campo === 'relato' && (s.relatoInicial || s.audioInicial)) {
+  if (s.campo === 'relato' && (s.relatoInicial || s.audioInicial || s.docInicial)) {
     s.hist.push({ role: 'santiago', content: j.mensagem || '' });
     let relato = s.relatoInicial;
     if (!relato && s.audioInicial) { const t = await deps.transcrever(s.audioInicial, j.mensagem || '').catch(() => ({})); relato = t.texto || ''; }
-    delete s.relatoInicial; delete s.audioInicial;
+    if (!relato && s.docInicial && deps.lerDocumento) { const di = s.docInicial; const d = await deps.lerDocumento(di.mediaId, di.mime, di.nome).catch(() => ({})); if (d.ok) relato = `(mandei um documento sobre o evento) ${d.texto}${di.legenda ? `\n${di.legenda}` : ''}`; }
+    delete s.relatoInicial; delete s.audioInicial; delete s.docInicial;
     if (relato) { s.hist.push({ role: 'user', content: relato }); return turno(s, deps); }
     s.hist.pop();
   }

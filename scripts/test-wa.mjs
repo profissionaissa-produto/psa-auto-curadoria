@@ -679,5 +679,50 @@ await t('Cartão sem wiki: botão "Saber mais" mostra a mini bio', async () => {
   assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'pular']);
 });
 
+await t('Documento: briefing em PDF/Word/foto vira o relato do evento; fora da conversa, avisa', async () => {
+  const { entradaDaMeta } = await import('../api/wa.js').catch(() => ({}));
+  if (entradaDaMeta) {
+    assert.deepEqual(entradaDaMeta({ type: 'document', document: { id: 'm1', mime_type: 'application/pdf', filename: 'briefing.pdf' } }), { tipo: 'documento', mediaId: 'm1', mime: 'application/pdf', nome: 'briefing.pdf', legenda: '' });
+    assert.equal(entradaDaMeta({ type: 'image', image: { id: 'm2', mime_type: 'image/jpeg' } }).tipo, 'documento');
+  }
+  const d = dubles({ roteiro: [{ slots: { relato: 'x' }, mensagem: 'E para qual empresa é essa palestra?', widget: { campo: 'empresa', tipo: 'texto' } }] });
+  const lidos = [];
+  d.deps.lerDocumento = async (id, mime, nome) => { lidos.push([id, mime, nome]); return { ok: true, texto: 'Convenção de vendas para 200 pessoas em março, em Porto Alegre.' }; };
+  const s = novaSessao('5541999887766'); s.fase = 'conversa'; s.modo = 'lp'; s.slots = {}; s.hist = [];
+  await processar(s, { tipo: 'documento', mediaId: 'm1', mime: 'application/pdf', nome: 'briefing.pdf', legenda: 'segue o briefing' }, d.deps);
+  assert.deepEqual(lidos, [['m1', 'application/pdf', 'briefing.pdf']]);
+  assert.match(txt(d.enviadas[0]), /Estou lendo o documento/);
+  const u = s.hist.filter((m) => m.role === 'user').pop().content;
+  assert.match(u, /Convenção de vendas para 200 pessoas[\s\S]*segue o briefing/);
+  assert.match(txt(ultima(d)), /qual empresa/);
+  // formato que não dá para ler
+  const d2 = dubles(); d2.deps.lerDocumento = async () => ({ ok: false, erro: 'formato' });
+  const s2 = novaSessao('5541999887766'); s2.fase = 'conversa'; s2.modo = 'lp'; s2.slots = {}; s2.hist = [];
+  await processar(s2, { tipo: 'documento', mediaId: 'm9', mime: 'application/zip' }, d2.deps);
+  assert.match(txt(ultima(d2)), /PDF, Word ou foto/);
+  // na Mesa não lê
+  const d3 = dubles(); let leu = false; d3.deps.lerDocumento = async () => { leu = true; return { ok: true, texto: 'x' }; };
+  const s3 = noFimDaMesa({ fase: 'mesa' });
+  await processar(s3, { tipo: 'documento', mediaId: 'm3', mime: 'application/pdf' }, d3.deps);
+  assert.ok(!leu); assert.match(txt(ultima(d3)), /enquanto monto o briefing/);
+});
+
+await t('Documento: .docx vira texto sem biblioteca', async () => {
+  const { textoDoDocx, blocoDoDocumento } = await import('../api/_wa-documento.js');
+  const zlib = await import('node:zlib');
+  const xml = Buffer.from('<w:document><w:body><w:p><w:r><w:t>Convenção &amp; vendas</w:t></w:r></w:p><w:p><w:r><w:t>200 pessoas</w:t></w:r></w:p></w:body></w:document>');
+  const comp = zlib.deflateRawSync(xml), nome = Buffer.from('word/document.xml');
+  const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(8, 8); lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(xml.length, 22); lh.writeUInt16LE(nome.length, 26);
+  const local = Buffer.concat([lh, nome, comp]);
+  const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(8, 10); ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(xml.length, 24); ch.writeUInt16LE(nome.length, 28); ch.writeUInt32LE(0, 42);
+  const central = Buffer.concat([ch, nome]);
+  const eocd = Buffer.alloc(22); eocd.writeUInt32LE(0x06054b50, 0); eocd.writeUInt16LE(1, 8); eocd.writeUInt16LE(1, 10); eocd.writeUInt32LE(central.length, 12); eocd.writeUInt32LE(local.length, 16);
+  const docx = Buffer.concat([local, central, eocd]);
+  assert.equal(textoDoDocx(docx), 'Convenção & vendas\n200 pessoas');
+  assert.equal(blocoDoDocumento(docx, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document').type, 'text');
+  assert.equal(blocoDoDocumento(Buffer.from('%PDF'), 'application/pdf').type, 'document');
+  assert.equal(blocoDoDocumento(Buffer.from('x'), 'application/zip'), null);
+});
+
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);
 process.exit(process.exitCode || 0);

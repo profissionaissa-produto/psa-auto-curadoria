@@ -16,7 +16,8 @@ import chatHandler from './chat.js';
 import curarHandler from './curar.js';
 import contaHandler from './conta.js';
 import resultadoHandler from './resultado.js';
-import { cfgWA, K_CFG_WA, assinaturaOk, saidaMeta, saidaSimulada, marcarLido, transcrever, portaDeEntrada } from './_wa.js';
+import { cfgWA, K_CFG_WA, assinaturaOk, saidaMeta, saidaSimulada, marcarLido, transcrever, portaDeEntrada, baixarMidia } from './_wa.js';
+import { lerDocumento } from './_wa-documento.js';
 import { localizarPessoa, canonFone, vincularFone, desvincularFone } from './_wa-pessoa.js';
 import { processar, novaSessao, TTL_SESSAO_S } from './_wa-fluxo.js';
 import { perguntarCuradoria } from './_wa-pergunta.js';
@@ -102,6 +103,7 @@ function depsReais(saida, fone, simulado = false) {
       return { podeNova, empresa: (c && c.empresa) || '' };
     },
     transcrever: (mediaId, pergunta) => transcrever(mediaId, pergunta),
+    lerDocumento: (mediaId, mime, nome) => lerDocumento(baixarMidia, mediaId, mime, nome),
     // pergunta livre sobre a curadoria (fim da Mesa e cartões): IA só com os dados da curadoria
     pergunta: simulado ? async () => ({ tipo: 'curadoria', resposta: 'Resposta simulada sobre a curadoria.' }) : (d) => perguntarCuradoria(d),
     registrar: (motivo, extra) => diario(motivo, { f: fone.slice(-4), ...extra }),
@@ -209,6 +211,9 @@ export function entradaDaMeta(m) {
   }
   if (m.type === 'button') return { tipo: 'botao', id: m.button?.payload || '', titulo: m.button?.text || '' };
   if (m.type === 'audio') return { tipo: 'audio', mediaId: m.audio?.id || '' };
+  // briefing em PDF, Word, texto ou foto (16/12/2026)
+  if (m.type === 'document') return { tipo: 'documento', mediaId: m.document?.id || '', mime: m.document?.mime_type || '', nome: m.document?.filename || '', legenda: m.document?.caption || '' };
+  if (m.type === 'image') return { tipo: 'documento', mediaId: m.image?.id || '', mime: m.image?.mime_type || '', nome: '', legenda: m.image?.caption || '' };
   return { tipo: 'outro', original: m.type };
 }
 
