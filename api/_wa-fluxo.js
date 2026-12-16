@@ -519,7 +519,7 @@ export async function checarPendente(s, deps, perguntou = false) {
 }
 
 // ── etapa 6: Mesa, um nome por vez (Fica / Trocar), igual à Mesa da LP ──
-const pequeno = (i) => ({ nome: i.nome, foto: i.foto || '', perfil: i.perfil || '', porque: (i.porque || []).slice(0, 3), faixa: i.faixa || '', valorVenda: i.valorVenda || '' });
+const pequeno = (i) => ({ id: String(i.id_contato || ''), nome: i.nome, foto: i.foto || '', perfil: i.perfil || '', porque: (i.porque || []).slice(0, 3), faixa: i.faixa || '', valorVenda: i.valorVenda || '' });
 async function iniciarMesa(s, j, deps) {
   const inds = j.resultado.indicacoes;
   s.fase = 'mesa';
@@ -609,8 +609,24 @@ async function perguntaLivre(s, valor, deps, naMesa) {
   return true;
 }
 
+// "me fale mais sobre ele / quem é o Cafu": mini bio + wiki de apresentação, sem passar pela IA
+const PEDE_SOBRE = /\b(mais sobre|fal[ae]\w* (mais )?(sobre|d[oae])|me conta|conte\w* (mais|sobre)|quem e|bio|curriculo|perfil|wiki|trajetoria|historia)\b/;
+const PEDE_PRECO = /\b(valor|preco|cache|custa|cobra|agenda|data|disponib\w*)\b/;
+async function sobrePalestrante(s, alvo, deps, naMesa) {
+  const info = deps.sobre ? await deps.sobre(alvo.id).catch(() => null) : null;
+  const bio = (info && info.minibio) || alvo.perfil || '';
+  const l = [`*${nomeBonito(alvo.nome)}*`];
+  if (bio) l.push(bio);
+  l.push('', info && info.wiki ? `Conheça a trajetória completa: ${info.wiki}` : `O perfil completo está na curadoria: ${linkCuradoria(s.mesa.id)}`);
+  const atual = naMesa && alvo === s.mesa.lista[s.mesa.idx];
+  if (atual) l.push('', 'Quer manter na seleção?');
+  if (deps.registrar) deps.registrar('sobre', { bio: !!bio, wiki: !!(info && info.wiki) }).catch(() => {});
+  return deps.enviar({ tipo: 'botoes', imagem: !naMesa && /^https:\/\//.test(alvo.foto) ? alvo.foto : '', texto: l.join('\n').slice(0, 1020), botoes: naMesa ? botoesDoCartao(s) : BOTOES_FIM });
+}
+
 async function responderMesa(s, valor, id, deps) {
   const t = semAcento(valor);
+  if (!id && PEDE_SOBRE.test(t) && !PEDE_PRECO.test(t)) return sobrePalestrante(s, nomeCitado(s.mesa.lista, valor) || s.mesa.lista[s.mesa.idx], deps, true);
   // pergunta ("não entendi por que o Cafu?") não pode virar Trocar só por ter um "não" no meio
   if (!id && (/\?\s*$/.test(String(valor || '')) || String(valor || '').length > 60) && (await perguntaLivre(s, valor, deps, true))) return;
   const acao = id === 'pular' ? 'pular' : id === 'fica' || id === 'trocar' ? id : s.modo === 'ferramenta' && /\b(nao|pula\w*|proximo)\b/.test(t) ? 'pular' : /\b(troc\w*|outro|nao|tira\w*)\b/.test(t) ? 'trocar' : (/\b(fica|mant\w*|gostei|quero)\b/.test(t) || ehConfirmacao(valor)) ? 'fica' : '';
@@ -659,6 +675,7 @@ async function lembrarCuradoria(s, deps) {
 async function responderFim(s, valor, id, deps) {
   if (id === 'rever') { s.mesa.idx = 0; s.mesa.manter = []; s.fase = 'mesa'; return mostrarCartao(s, deps); }
   if (id === 'agenda' || /agenda|valor|dispon/i.test(String(valor || ''))) return pedirAgenda(s, deps);
+  if (!id && PEDE_SOBRE.test(semAcento(valor)) && nomeCitado(s.mesa.lista, valor)) return sobrePalestrante(s, nomeCitado(s.mesa.lista, valor), deps, false);
   if (!id && (await perguntaLivre(s, valor, deps, false))) return;
   const citado = nomeCitado(s.mesa.lista, valor);
   if (citado) return deps.enviar({ tipo: 'botoes', imagem: /^https:\/\//.test(citado.foto) ? citado.foto : '', texto: textoFicha(s, citado), botoes: BOTOES_FIM });

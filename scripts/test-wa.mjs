@@ -360,8 +360,8 @@ await t('Fim da Mesa: "me fala mais do cafu?" responde com a ficha do nome (test
   const d2 = dubles();
   const s2 = noFimDaMesa({ fase: 'mesa' }); s2.mesa.lista = lista; s2.mesa.idx = 0;
   await processar(s2, { tipo: 'texto', texto: 'me conta do Thiago Ribeiro' }, d2.deps);
-  assert.match(txt(d2.enviadas.at(-2)), /\*Thiago Ribeiro\*/);
-  assert.match(txt(ultima(d2)), /1 de 3 · Cafu/);
+  assert.match(txt(ultima(d2)), /\*Thiago Ribeiro\*/);
+  assert.equal(s2.mesa.idx, 0, 'segue no cartão do Cafu');
 });
 
 await t('Pergunta livre: IA responde sobre a curadoria; preço, equipe, fora do assunto e limite têm resposta fixa', async () => {
@@ -388,14 +388,13 @@ await t('Pergunta livre: IA responde sobre a curadoria; preço, equipe, fora do 
   const n = log.length;
   await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);
   assert.equal(log.length, n);
-  // IA fora do ar: cai na ficha do nome citado
-  fila.push(null);
+  // "me fala do cafu": ficha do nome citado direto, sem gastar IA (16/12/2026)
   await processar(s, { tipo: 'texto', texto: 'me fala do cafu' }, d.deps);
   assert.match(txt(ultima(d)), /\*Cafu\*[\s\S]*Capitão do penta/);
   // limite por dia
   s.qa.n = LIMITE_PERGUNTAS;
   await processar(s, { tipo: 'texto', texto: 'mais uma pergunta sobre eles' }, d.deps);
-  assert.match(txt(ultima(d)), /nossa equipe/); assert.equal(log.length, n + 1);
+  assert.match(txt(ultima(d)), /nossa equipe/); assert.equal(log.length, n);
   // na Mesa: pergunta com "não" não troca o nome, responde e mantém os botões do cartão
   const d2 = dubles(); let trocou = 0;
   Object.assign(d2.deps, { pergunta: async () => ({ tipo: 'curadoria', resposta: 'Ele entrou pela liderança.' }), trocar: async () => { trocou++; return { ok: true, indicacao: { nome: 'X' } }; } });
@@ -567,15 +566,25 @@ await t('Lista: toda opção das listas da LP cabe inteira no título (24) e a c
   assert.equal(s.opcoes.op0, 'Queda de resultado ou meta não batida', 'o valor enviado continua o da LP');
 });
 
-await t('Mesa: "me fale mais sobre ele" leva o nome do cartão à IA; com a IA fora, responde em vez de repetir o cartão', async () => {
-  const lista = [{ nome: 'Fernando Rati', foto: 'https://x/f.jpg', perfil: '', porque: ['Agro'] }, { nome: 'Cafu', foto: '', perfil: '', porque: [] }];
-  const d = dubles(); const log = [];
-  Object.assign(d.deps, { pergunta: async (x) => { log.push(x); return { tipo: 'erro', resposta: '', motivo: 'teste' }; }, registrar: async () => {} });
-  const s = noFimDaMesa({ fase: 'mesa' }); s.modo = 'ferramenta'; s.mesa.lista = lista; s.mesa.idx = 0;
+await t('Mesa: "me fale mais sobre ele" traz a mini bio e a wiki de apresentação; pergunta solta com a IA fora não repete o cartão', async () => {
+  const lista = [{ nome: 'Fernando Rati', id_contato: '140917654919', foto: 'https://x/f.jpg', perfil: '', porque: ['Agro'] }, { nome: 'Cafu', id_contato: '2', foto: '', perfil: 'Capitão', porque: [] }];
+  const d = dubles(); const log = []; const pedidos = [];
+  Object.assign(d.deps, {
+    pergunta: async (x) => { log.push(x); return { tipo: 'erro', resposta: '', motivo: 'teste' }; }, registrar: async () => {},
+    sobre: async (idc) => { pedidos.push(idc); return idc === '140917654919' ? { minibio: 'Engenheiro agrônomo e consultor sênior da FAO.', wiki: 'https://psa-ia-board.vercel.app/p/fernando-rati?apresentacao=1' } : { minibio: '', wiki: '' }; },
+  });
+  const s = noFimDaMesa({ fase: 'mesa' }); s.modo = 'ferramenta'; s.mesa.lista = lista.map((i) => ({ ...i, id: i.id_contato })); s.mesa.idx = 0;
   await processar(s, { tipo: 'texto', texto: 'me fale um pouco mais sobre ele' }, d.deps);
-  assert.equal(log[0].atual, 'Fernando Rati');
-  assert.match(txt(ultima(d)), /O que eu tenho de Fernando Rati está no cartão acima[\s\S]*ferramenta\?id=/);
+  assert.deepEqual(pedidos, ['140917654919']); assert.equal(log.length, 0, 'não gasta IA');
+  assert.match(txt(ultima(d)), /\*Fernando Rati\*\nEngenheiro agrônomo[\s\S]*apresentacao=1[\s\S]*Quer manter na seleção\?/);
   assert.equal(ultima(d).tipo, 'botoes'); assert.equal(s.mesa.idx, 0, 'não pula o nome');
+  // outro nome citado, sem mini bio: cai no perfil e no link da curadoria
+  await processar(s, { tipo: 'texto', texto: 'quem é o Cafu?' }, d.deps);
+  assert.match(txt(ultima(d)), /\*Cafu\*\nCapitão[\s\S]*ferramenta\?id=/); assert.doesNotMatch(txt(ultima(d)), /manter na seleção/);
+  // pergunta que não é "sobre", com a IA fora: responde em vez de repetir o cartão
+  await processar(s, { tipo: 'texto', texto: 'esse combina com o time comercial' }, d.deps);
+  assert.equal(log[0].atual, 'Fernando Rati');
+  assert.match(txt(ultima(d)), /O que eu tenho de Fernando Rati está no cartão acima/);
 });
 
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);

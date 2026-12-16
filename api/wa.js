@@ -8,7 +8,7 @@
 // A resposta para a Meta sai na hora (200); o trabalho roda depois (waitUntil). Cada telefone tem
 // fila e trava no Redis: duas mensagens seguidas são tratadas em ordem, sem atropelar a conversa.
 import { waitUntil } from '@vercel/functions';
-import { redis, whatsDaDona, lerCorpo, decidirAcesso, dadosContato } from './_lib.js';
+import { redis, whatsDaDona, lerCorpo, decidirAcesso, dadosContato, hs } from './_lib.js';
 import { lerSessao, sessaoDoWhats, usuarioPorEmail, enviarCodigoWhats, testeDaEmpresa, MSG_TESTE_FIM } from './_auth.js';
 import crypto from 'node:crypto';
 import { criarPreviaCuradoria } from './_previa.js';
@@ -105,6 +105,15 @@ function depsReais(saida, fone, simulado = false) {
     // pergunta livre sobre a curadoria (fim da Mesa e cartões): IA só com os dados da curadoria
     pergunta: simulado ? async () => ({ tipo: 'curadoria', resposta: 'Resposta simulada sobre a curadoria.' }) : (d) => perguntarCuradoria(d),
     registrar: (motivo, extra) => diario(motivo, { f: fone.slice(-4), ...extra }),
+    // "me fale mais sobre ele": a minibio curta (a mesma da proposta) e a wiki de APRESENTAÇÃO do
+    // contato do palestrante; a wiki interna nunca vai para o cliente
+    sobre: simulado ? async () => ({ minibio: 'Mini bio simulada.', wiki: '' }) : async (idContato) => {
+      if (!/^\d+$/.test(String(idContato || ''))) return null;
+      const c = await hs(`/crm/v3/objects/contacts/${idContato}?properties=minibio_curta,palestrante_wiki_apresentacao_url`, 'GET');
+      const p = (c && c.properties) || {};
+      const wiki = String(p.palestrante_wiki_apresentacao_url || '').trim();
+      return { minibio: String(p.minibio_curta || '').trim(), wiki: /^https:\/\//.test(wiki) ? wiki : '' };
+    },
     equipe: async (curadoriaId = '') => { const d = await whatsDaDona(simulado ? '' : curadoriaId); return { fone: d.fone, nome: NOMES_DONAS[d.dono] || 'equipe' }; },
   };
 }

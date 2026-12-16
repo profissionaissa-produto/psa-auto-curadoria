@@ -59,11 +59,14 @@ export async function perguntarCuradoria({ pergunta, briefing, lista, manter, an
   for (const model of MODELOS) {
     try {
       const r = await client.messages.create({
-        model, max_tokens: 400,
+        model, max_tokens: 600,
+        thinking: { type: 'disabled' },   // (16/12/2026) com o raciocínio ligado por padrão, os 400 tokens acabavam antes do texto: resposta vazia
         system: `${SISTEMA}\n\n${dados({ briefing, lista, manter, atual })}`,
         messages: msgs,
       });
-      return lerSaida((r.content.find((b) => b.type === 'text') || {}).text || '');
+      const texto = (r.content.find((b) => b.type === 'text') || {}).text || '';
+      if (!texto.trim()) { erro = `${model}: sem texto (${r.stop_reason})`; continue; }
+      return lerSaida(texto);
     } catch (e) { erro = `${model}: ${String(e.message || e).slice(0, 150)}`; console.error('WA_PERGUNTA', erro); }
   }
   return { tipo: 'erro', resposta: '', motivo: erro };
