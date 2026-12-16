@@ -525,7 +525,15 @@ async function iniciarMesa(s, j, deps) {
   s.fase = 'mesa';
   s.mesa = { id: s.previa.id, idx: 0, manter: [], lista: inds.map(pequeno) };
   if (deps.vincular) await deps.vincular(s.previa.id).catch(() => {});   // a resposta do palestrante volta para este WhatsApp
-  await falar(s, deps, (s.modo === 'ferramenta' ? `Sua curadoria está pronta! 🎯 São ${inds.length} nomes; vou te mostrar um por vez. Toque em *✓ Fica* nos que você quer consultar agenda e valor.` : `Seus ${inds.length} nomes estão prontos! 🎯 Vou te mostrar um por vez: toque em *✓ Fica* para manter ou *✕ Trocar* que eu trago outro na hora.`) + `\n\nSe preferir ver todos juntos: ${linkCuradoria(s.previa.id)}`);
+  // (Renato, 16/12/2026) antes do 1º nome, explica a dinâmica: escolher é opcional e não compromete
+  const pular = s.modo === 'ferramenta'
+    ? '*Agora não, próximo* para seguir'
+    : '*✕ Trocar por outro* que eu trago outro nome na hora';
+  await falar(s, deps, `Sua curadoria está pronta! 🎯 São ${inds.length} nomes. Funciona assim:\n\n`
+    + `1️⃣ Mostro um nome por vez, com o porquê da indicação.\n`
+    + `2️⃣ Toque em *✓ Fica na curadoria* nos que te interessam, ou em ${pular}. Escolha quantos quiser, ou nenhum.\n`
+    + `3️⃣ No fim, peço agenda e valor dos que ficaram, sem compromisso. Você só fecha se quiser.`
+    + `\n\nSe preferir ver todos juntos: ${linkCuradoria(s.previa.id)}`);
   return mostrarCartao(s, deps);
 }
 // nome que vem todo em minúsculas do cadastro ("carlos bertoldi") só na exibição; o nome original
