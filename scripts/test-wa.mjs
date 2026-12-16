@@ -794,5 +794,29 @@ await t('CEO: já contou o evento na primeira mensagem, não pergunta o modo', a
   assert.equal(d2.chamadas[0].slots._modo, undefined, 'só disse oi: o chat pergunta como prefere responder');
 });
 
+await t('CEO no assinante: primeira mensagem é a escolha; blocos com a parte prática', async () => {
+  const c = await chamarChat({ historico: [], slots: { nome: 'Paulo', email: 'p@x.com.br' }, persona: '', canal: 'whatsapp', continuacao: true, pular: [] });
+  assert.equal(c.j.widget.campo, 'modo'); assert.match(c.j.mensagem, /5\. Data, horário, local e quanto pode investir/);
+  const e = await chamarChat({ historico: [], slots: { nome: 'Paulo' }, persona: '', canal: 'whatsapp', continuacao: true, pular: ['orcamento'] });
+  assert.match(e.j.mensagem, /5\. Data, horário e local\n/, 'Essencial não pergunta orçamento');
+  const a = await chamarChat({ historico: [{ role: 'user', content: chatMod.ESCOLHA_AUDIO }], slots: { nome: 'Paulo' }, persona: '', canal: 'whatsapp', campoRespondido: 'modo', pular: [] });
+  assert.equal(a.j.slots._modo, 'audio'); assert.equal(a.j.widget.campo, 'relato'); assert.match(a.j.mensagem, /4\. O tema, o público/);
+  const u = await chamarChat({ historico: [{ role: 'user', content: chatMod.ESCOLHA_UMA }], slots: { nome: 'Paulo' }, persona: '', canal: 'whatsapp', campoRespondido: 'modo', pular: [] });
+  assert.equal(u.j.fala, undefined); assert.match(u.j.mensagem, /Me conta o evento/);
+  assert.equal(chatMod.etapaDe('horario', true).n, 5); assert.equal(chatMod.etapaDe('palestranteDesejado', true).n, 4); assert.equal(chatMod.etapaDe('horario'), null);
+  const m = chatMod.msgPratico(['data', 'horario', 'estado', 'cidade', 'orcamento']);
+  assert.match(m, /• A data/); assert.equal((m.match(/A cidade/g) || []).length, 1); assert.match(m, /• Quanto pode investir/);
+});
+
+await t('CEO no assinante: o WhatsApp manda canal e mostra o contador', async () => {
+  const d = dubles({ pessoa: { fonte: 'ferramenta', nome: 'Paulo Lima', email: 'paulo@cliente.com.br', doc: '123', produto: 'completa' },
+    roteiro: [{ mensagem: 'Como prefere?', widget: { campo: 'modo', tipo: 'chips', opcoes: ['A', 'B'] } }, { mensagem: 'Qual o horário?', etapa: { n: 5, total: 5, titulo: 'Data, local e investimento' }, widget: { campo: 'horario', tipo: 'texto' } }] });
+  const s = novaSessao('5511988887777');
+  await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);
+  assert.equal(d.chamadas[0].canal, 'whatsapp');
+  await processar(s, { tipo: 'botao', id: 'op0' }, d.deps);
+  assert.equal(txt(ultima(d)), '*5 de 5 · Data, local e investimento*\nQual o horário?');
+});
+
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);
 process.exit(process.exitCode || 0);

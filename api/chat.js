@@ -43,11 +43,43 @@ export const BLOCOS = [
   ['Tema e público', ['macroTema', 'microTema', 'publicoAlvo']],
   ['Palestrante em mente', ['palestranteDesejado']],
 ];
-export function etapaDe(campo) {
-  if (campo === 'clarificar') return { n: 0, total: BLOCOS.length, titulo: 'Para afinar' };
-  const i = BLOCOS.findIndex(([, cs]) => cs.includes(campo));
-  return i < 0 ? null : { n: i + 1, total: BLOCOS.length, titulo: BLOCOS[i][0] };
+// assinante (Completa/Essencial paga) pelo WhatsApp: a curadoria precisa também da parte prática, que vira o bloco 5
+export const BLOCOS_ASS = [
+  ['O evento', ['relato']],
+  ['Por que agora', ['motivacao']],
+  ['Como o público deve sair', ['sentimento']],
+  ['Tema, público e palestrante', ['macroTema', 'microTema', 'publicoAlvo', 'palestranteDesejado']],
+  ['Data, local e investimento', ['pratico', 'data', 'periodo', 'horario', 'duracao', 'formato', 'localEvento', 'estado', 'cidade', 'vendaIngresso', 'empresaPalestra', 'empresa', 'orcamento']],
+];
+export function etapaDe(campo, assinante = false) {
+  const B = assinante ? BLOCOS_ASS : BLOCOS;
+  if (campo === 'clarificar') return { n: 0, total: B.length, titulo: 'Para afinar' };
+  const i = B.findIndex(([, cs]) => cs.includes(campo));
+  return i < 0 ? null : { n: i + 1, total: B.length, titulo: B[i][0] };
 }
+// ordem do assinante no WhatsApp: bloco por bloco, nunca volta (a IA às vezes pulava do público para a data e voltava ao motivo)
+const ORDEM_ASS = ['motivacao', 'sentimento', 'macroTema', 'publicoAlvo', 'palestranteDesejado',
+  'data', 'horario', 'duracao', 'localEvento', 'estado', 'cidade', 'vendaIngresso', 'empresaPalestra', 'empresa', 'orcamento'];
+// bloco 5 numa pergunta só; depois, uma por vez só o que faltou
+const PRATICO = [['data', 'a data (ou o mês previsto)'], ['horario', 'o horário'], ['duracao', 'quanto tempo de palestra'],
+  ['localEvento', 'o local'], ['cidade', 'a cidade'], ['estado', 'a cidade'], ['vendaIngresso', 'se vai ter venda de ingresso'],
+  ['empresaPalestra', 'para qual empresa é a palestra'], ['empresa', 'o nome da sua empresa'], ['orcamento', 'quanto pode investir no cachê']];
+export function msgPratico(faltam) {
+  const itens = [...new Set(PRATICO.filter(([k]) => faltam.includes(k)).map(([, r]) => r))];
+  return `Agora a parte prática. Pode mandar tudo numa mensagem só, por escrito ou em áudio:\n\n${itens.map((t) => '• ' + t.charAt(0).toUpperCase() + t.slice(1)).join('\n')}\n\nO que você ainda não souber, pode dizer que está a definir.`;
+}
+function listaAss(essencial) {
+  return [
+    '1. O evento: o que é, para quem e em que formato',
+    '2. Por que fazer esse evento agora',
+    '3. Como você quer que o público saia',
+    '4. O tema, o público e se já tem algum palestrante em mente',
+    essencial ? '5. Data, horário e local' : '5. Data, horário, local e quanto pode investir',
+  ].join('\n');
+}
+export const msgModoAss = (ess) => `Para montar a sua curadoria, preciso entender 5 coisas do evento:\n\n${listaAss(ess)}\n\nComo você prefere responder?`;
+const msgAudioAss = (ess) => `Combinado! Grava um áudio falando desses 5 pontos, do seu jeito e sem pressa. Eu organizo tudo e só te pergunto o que faltar.\n\n${listaAss(ess)}`;
+const MSG_RELATO_ASS = 'Então vamos lá. Me conta o evento: o que é, para quem e em que formato.';
 // resposta à escolha: botão, ou o que a pessoa escreveu/falou ("prefiro áudio", "vai perguntando")
 export function escolhaDoModo(t) {
   const x = String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
@@ -167,6 +199,7 @@ const rotuloCampo = {
   contexto: 'algum contexto extra (opcional)',
   modo: 'se prefere mandar um áudio com tudo ou responder uma pergunta por vez',
   clarificar: 'perguntas para afinar a curadoria (responder é opcional)',
+  pratico: 'a parte prática, tudo junto: data, horário, duração, local, cidade, venda de ingresso, empresa e orçamento (extraia todos que vierem)',
 };
 
 // subtemas do macro escolhido (MICRO é chaveado por "1".."25" = prefixo do macro)
@@ -581,12 +614,20 @@ export default async function handler(req, res) {
   const marcio = persona === 'marcio';
   // (Renato, 16/12/2026) os 5 blocos, a escolha áudio x uma por vez, o contador e o clarificador são só do WhatsApp; o site segue como era
   const whats = marcio && canal === 'whatsapp';
+  const whatsAss = !marcio && canal === 'whatsapp';   // assinante pelo WhatsApp: os mesmos 5 blocos (Renato, 16/12/2026)
+  const canalWA = whats || whatsAss;
+  const ess = pular.includes('orcamento');
   // (CEO, 16/12/2026) resposta à escolha "áudio com tudo" x "uma por vez": não precisa da IA
-  if (whats && campoRespondido === 'modo') {
+  // assinante: a primeira mensagem já é a escolha (sem IA)
+  if (whatsAss && !slots._modo && !slots._relato && !historico.some(m => m.role === 'user')) {
+    return res.status(200).json({ mensagem: msgModoAss(ess), slots: { ...slots }, widget: { campo: 'modo', tipo: 'chips', opcoes: [ESCOLHA_AUDIO, ESCOLHA_UMA] }, completo: false });
+  }
+  if (canalWA && campoRespondido === 'modo') {
     const tU = String(([...historico].reverse().find(m => m.role === 'user') || {}).content || '');
     const modo = escolhaDoModo(tU);
-    if (modo === 'audio') return res.status(200).json({ mensagem: MSG_AUDIO, slots: { ...slots, _modo: 'audio' }, widget: WIDGET_RELATO, completo: false, etapa: etapaDe('relato') });
-    if (modo === 'texto') return res.status(200).json({ mensagem: MSG_RELATO, slots: { ...slots, _modo: 'texto' }, widget: WIDGET_RELATO, completo: false, fala: 'relato', etapa: etapaDe('relato') });
+    const et = etapaDe('relato', whatsAss);
+    if (modo === 'audio') return res.status(200).json({ mensagem: whatsAss ? msgAudioAss(ess) : MSG_AUDIO, slots: { ...slots, _modo: 'audio' }, widget: WIDGET_RELATO, completo: false, etapa: et });
+    if (modo === 'texto') return res.status(200).json({ mensagem: whatsAss ? MSG_RELATO_ASS : MSG_RELATO, slots: { ...slots, _modo: 'texto' }, widget: WIDGET_RELATO, completo: false, ...(whatsAss ? {} : { fala: 'relato' }), etapa: et });
     // não escolheu: já começou a contar o evento (ou perguntou algo). Vale como o relato.
     slots = { ...slots, _modo: 'texto' };
     campoRespondido = 'relato';
@@ -782,7 +823,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     let msgForcadaComLista = false;
     const limpaMsg = (m) => (msgForcadaComLista && /\n/.test(m)) ? m.split('\n').map(l => semTravessao(l)).join('\n') : semTravessao(semPerguntaRepetida(m));
     const fim = (j) => res.status(200).json({ ...j, mensagem: limpaMsg(j.mensagem || ''), equipe: j.equipe || equipe || undefined,
-      etapa: whats && j.widget && !j.completo ? (etapaDe(j.widget.campo) || undefined) : undefined });
+      etapa: canalWA && j.widget && !j.completo ? (etapaDe(j.widget.campo, whatsAss) || undefined) : undefined });
     if (marcio && slots2.nome) slots2.nome = limparNome(slots2.nome) || slots2.nome;
     if (marcio && slots2.horario) slots2.horario = horaEmQuartos(slots2.horario);
     if (ehOnline(slots2)) { slots2.estado = 'Online'; if (!slots2.localEvento) slots2.localEvento = 'Online'; delete slots2.cidade; }
@@ -817,6 +858,8 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
         const m = [resp, aviso, pede].filter(Boolean).join(' ');
         return fim({ mensagem: m, slots: slots2, widget: { campo: 'relato', tipo: 'texto', multilinha: true, principal: true, placeholder: 'Ex.: convenção de vendas para 300 vendedores, em março, presencial em SP, para motivar o time…' }, completo: false, equipe: n >= 2 ? 'loop' : equipe });
       }
+    } else if (campoRespondido === 'pratico') {
+      slots2._pratico = 1;   // o que veio a IA já extraiu; o que faltou vem uma por vez
     } else if (campoRespondido === 'clarificar') {
       // (CEO, 16/12/2026) resposta às perguntas do clarificador: vai inteira para o contexto da curadoria.
       // "Prefiro pular", "não sei", pergunta ou injeção: segue sem guardar nada.
@@ -906,7 +949,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     }
     const faltando2 = obrigDe(slots2).filter(c => !slots2[c]);
     const dataPendente = !pularSet.has('data') && !slots2._dataOk;   // ainda não perguntamos a data
-    const completo = faltando2.length === 0 && !dataPendente;
+    let completo = faltando2.length === 0 && !dataPendente;
 
     // o SERVIDOR decide o próximo campo/widget. Na abertura (cliente ainda não descreveu
     // o evento), mostra um campo LIVRE pra pessoa contar tudo de uma vez.
@@ -948,6 +991,18 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
           msgForcada = 'E você já tem a data do evento? Se ainda está planejando, toque em "Ainda estou planejando".';
         }
         if (alvo === 'periodo') msgForcada = perguntaCanonica('periodo', slots2);
+        // (Renato, 16/12/2026) assinante no WhatsApp: bloco por bloco; o bloco 5 vem numa pergunta só
+        let faltamPratico = [];
+        if (whatsAss && alvo && alvo !== 'periodo') {
+          const falta = (k) => (k === 'data' ? dataPendente : faltando2.includes(k));
+          const bl = (k) => (etapaDe(k, true) || {}).n || 0;
+          const primeiro = ORDEM_ASS.find(falta);
+          if (primeiro && bl(alvo) > bl(primeiro)) { alvo = primeiro; if (alvo === 'data') msgForcada = 'E você já tem a data do evento? Se ainda está planejando, toque em "Ainda estou planejando".'; }
+          if (bl(alvo) === 5 && !slots2._pratico) {
+            faltamPratico = PRATICO.map(([k]) => k).filter(falta);
+            if (faltamPratico.length >= 2) { alvo = 'pratico'; msgForcada = msgPratico(faltamPratico); msgForcadaComLista = true; }
+          }
+        }
         // GERAL: se o servidor escolheu um campo diferente do que o Santiago perguntou na
         // fala (alvo !== proximoCampo), a mensagem do modelo é sobre OUTRO campo e não bateria
         // com o widget. Força uma pergunta canônica pro campo do widget, pra fala e widget
@@ -957,19 +1012,19 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
           msgForcada = perguntaCanonica(alvo, slots2, marcio);
         }
         prox = alvo;
-        widget = widgetPara(prox, slots2);
+        widget = alvo === 'pratico' ? { campo: 'pratico', tipo: 'texto', multilinha: true, placeholder: 'Ex.: 20/03, às 9h, 1 hora, no auditório da empresa em Curitiba, sem ingresso, até 15 mil' } : widgetPara(prox, slots2);
         if (marcio && alvo && alvo === campoRespondido && !slots2[alvo] && conta(alvo) >= 2) { msgForcada = ajudaLoop(alvo); equipe = equipe || 'loop'; }
       }
     }
 
     // (CEO, 16/12/2026) acabaram os 5 blocos (o próximo seria o e-mail): antes, o clarificador. Falhou ou o
     // briefing já está claro: segue direto, sem pergunta nenhuma.
-    if (whats && !completo && widget && ['email', 'telefone', 'documento'].includes(widget.campo) && !slots2._clarificou && !slots2._corrigiuAgora) {
+    if (((whats && !completo && widget && ['email', 'telefone', 'documento'].includes(widget.campo)) || (whatsAss && completo)) && !slots2._clarificou && !slots2._corrigiuAgora) {
       const qs = await perguntasClarificadoras(client, slots2).catch((e) => { console.error('CLARIFICADOR_FALHOU', e.message); return []; });
       slots2._clarificou = qs.length ? 0 : 1;
       if (qs.length) {
         slots2._clarPerg = qs;
-        prox = 'clarificar'; widget = { ...WIDGET_CLARIFICAR };
+        prox = 'clarificar'; widget = { ...WIDGET_CLARIFICAR }; completo = false;
         msgForcada = msgClarificar(qs); msgForcadaComLista = true;
       }
     }

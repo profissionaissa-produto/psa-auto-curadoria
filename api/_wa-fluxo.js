@@ -866,7 +866,7 @@ async function turnoAssinante(s, deps) {
   if (s.produto === 'essencial') s.slots.orcamento = ORC;
   const j = await deps.chat({ historico: s.hist, slots: s.slots, campoRespondido: s.campo,
     pular: [...(s.slots.macroTema ? ['macroTema', 'microTema'] : []), ...(s.produto === 'essencial' ? ['orcamento'] : [])],
-    evento: false, continuacao: true })
+    evento: false, continuacao: true, canal: 'whatsapp' })
     .catch(() => ({ erro: true, mensagem: 'Tive um probleminha aqui. Pode repetir, por favor?', slots: s.slots, widget: s.widget }));
   return seguirAssinante(s, j, deps);
 }
