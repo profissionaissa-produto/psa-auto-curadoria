@@ -575,7 +575,7 @@ function textoFicha(s, ind) {
 async function mostrarCartao(s, deps) {
   const m = s.mesa, ind = m.lista[m.idx];
   return deps.enviar({ tipo: 'botoes', imagem: /^https:\/\//.test(ind.foto) ? ind.foto : '', texto: textoCartao(s, ind, m.idx, m.lista.length),
-    botoes: [{ id: 'fica', titulo: '✓ Fica na curadoria' }, s.modo === 'ferramenta' ? { id: 'pular', titulo: 'Agora não, próximo' } : { id: 'trocar', titulo: '✕ Trocar por outro' }] });
+    botoes: [...botoesDoCartao(s), { id: 'sobre', titulo: 'Saber mais' }] });   // (16/12/2026) Saber mais = mini bio + wiki
 }
 // ── pergunta livre sobre a curadoria (IA em _wa-pergunta.js, só com os dados da curadoria) ──
 const SAUDACAO = /^\W*(oi+|ol[aá]|opa|bom dia|boa tarde|boa noite|e a[ií]|tudo (bem|bom)|ok|okay|blz|beleza|obrigad[oa]|valeu|show|legal|top)\W*$/i;
@@ -628,6 +628,7 @@ async function sobrePalestrante(s, alvo, deps, naMesa) {
 
 async function responderMesa(s, valor, id, deps) {
   const t = semAcento(valor);
+  if (id === 'sobre') return sobrePalestrante(s, s.mesa.lista[s.mesa.idx], deps, true);
   if (!id && PEDE_SOBRE.test(t) && !PEDE_PRECO.test(t)) return sobrePalestrante(s, nomeCitado(s.mesa.lista, valor) || s.mesa.lista[s.mesa.idx], deps, true);
   // pergunta ("não entendi por que o Cafu?") não pode virar Trocar só por ter um "não" no meio
   if (!id && (/\?\s*$/.test(String(valor || '')) || String(valor || '').length > 60) && (await perguntaLivre(s, valor, deps, true))) return;

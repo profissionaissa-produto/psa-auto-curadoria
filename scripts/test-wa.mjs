@@ -432,7 +432,7 @@ await t('Assinante: curadoria pronta chega pela Mesa, com "Agora não" no lugar 
   assert.equal(s.fase, 'aguardando'); assert.deepEqual(pend, [true]);
   await processar(s, { tipo: 'interno', acao: 'pendente' }, d.deps);
   assert.equal(s.fase, 'mesa');
-  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'pular']);
+  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'pular', 'sobre']);
   await processar(s, { tipo: 'botao', id: 'pular' }, d.deps);
   await processar(s, { tipo: 'botao', id: 'fica' }, d.deps);
   assert.equal(s.fase, 'mesa-fim'); assert.deepEqual(s.mesa.manter, ['Y']);
@@ -578,6 +578,9 @@ await t('Mesa: "me fale mais sobre ele" traz a mini bio e a wiki de apresentaç�
   assert.deepEqual(pedidos, ['140917654919']); assert.equal(log.length, 0, 'não gasta IA');
   assert.match(txt(ultima(d)), /\*Fernando Rati\*\nEngenheiro agrônomo[\s\S]*apresentacao=1[\s\S]*Quer manter na seleção\?/);
   assert.equal(ultima(d).tipo, 'botoes'); assert.equal(s.mesa.idx, 0, 'não pula o nome');
+  // botão Saber mais no cartão abre a mesma ficha
+  await processar(s, { tipo: 'botao', id: 'sobre', titulo: 'Saber mais' }, d.deps);
+  assert.match(txt(ultima(d)), /\*Fernando Rati\*\nEngenheiro agrônomo/); assert.equal(s.mesa.idx, 0);
   // outro nome citado, sem mini bio: cai no perfil e no link da curadoria
   await processar(s, { tipo: 'texto', texto: 'quem é o Cafu?' }, d.deps);
   assert.match(txt(ultima(d)), /\*Cafu\*\nCapitão[\s\S]*ferramenta\?id=/); assert.doesNotMatch(txt(ultima(d)), /manter na seleção/);
