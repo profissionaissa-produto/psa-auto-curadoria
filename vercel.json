@@ -19,7 +19,7 @@
   ],
   "crons": [
     { "path": "/api/conta?cron=acessos", "schedule": "0 12 * * *" },
-    { "path": "/api/negocio-chat?cron=parados", "schedule": "*/10 * * * *" }
+    { "path": "/api/negocio-chat?cron=parados", "schedule": "*/5 * * * *" }
   ],
   "functions": {
     "api/curar.js": { "maxDuration": 60 },

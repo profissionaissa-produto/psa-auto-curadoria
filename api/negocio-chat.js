@@ -17,7 +17,7 @@ const K_TOKEN = (t) => `ac:b2bchat:t:${t}`;
 const K_EMAIL = (e) => `ac:b2bchat:e:${e}`;
 const DIAS_30 = 60 * 60 * 24 * 30;
 const K_PARADOS = 'ac:b2bchat:parados';   // sorted set: token -> última resposta (ms)
-const PARADO_MIN = Math.max(5, Number(process.env.B2BCHAT_PARADO_MIN) || 30);
+const PARADO_MIN = Math.max(5, Number(process.env.B2BCHAT_PARADO_MIN) || 10);
 const txt = (v, n = 300) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, n);
 const dataBR = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : '');
 const hojeISO = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);   // dia em Brasília
@@ -110,8 +110,18 @@ async function abrir(b, ip) {
   if (nome) pc.firstname = nome;
   if (sobrenome) pc.lastname = sobrenome;
   if (fone) pc.phone = fone;
-  const up = await hs('/crm/v3/objects/contacts/batch/upsert', 'POST', { inputs: [{ idProperty: 'email', id: email, properties: pc }] });
-  const contatoId = up?.results?.[0]?.id;
+  // o formulário do HubSpot cria o contato no mesmo instante: o upsert pode bater nessa corrida.
+  // Tenta de novo; se ainda falhar, abre o negócio sem contato (o lead não se perde).
+  let contatoId = '';
+  for (let i = 0; i < 3 && !contatoId; i++) {
+    try {
+      const up = await hs('/crm/v3/objects/contacts/batch/upsert', 'POST', { inputs: [{ idProperty: 'email', id: email, properties: pc }] });
+      contatoId = up?.results?.[0]?.id || '';
+    } catch (e) {
+      console.error('B2BCHAT_CONTATO_TENTATIVA', i + 1, e.message.slice(0, 200));
+      await new Promise((ok) => setTimeout(ok, 1200 * (i + 1)));
+    }
+  }
 
   const deal = {
     dealname: nomeNegocio({ nome: [nome, sobrenome].filter(Boolean).join(' ') }, email),
@@ -163,7 +173,7 @@ async function seguir(b, concluir) {
 }
 
 // Cenário 2 (Renato, 17/12/2026): parou no meio da conversa. Rotina da Vercel (vercel.json) a cada
-// 10 min: quem está sem responder há PARADO_MIN minutos e não terminou tem o negócio distribuído pelo
+// 5 min: quem está sem responder há PARADO_MIN minutos (10, pedido do Renato) e não terminou tem o negócio distribuído pelo
 // SAL, SEM mudar a etapa (segue "Em qualificação"). Cada negócio é distribuído uma vez só.
 async function distribuirParados() {
   const r = redis();
