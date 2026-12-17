@@ -1912,6 +1912,10 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       (vals || []).forEach(function (x) { v[String(x.name).replace(/^0-1\//, '')] = String(x.value == null ? '' : x.value).trim(); });
       var nome = [v.firstname, v.lastname].filter(Boolean).join(' ').replace(/\s+/g, ' ');
       ev('lp_hubspot_form');
+      // (17/12/2026) a LP do HubSpot embute este chat: avisa que o formulário foi enviado de verdade,
+      // para ela disparar o evento no GTM (só aqui, não quando a conversa começa)
+      if (window.parent !== window) { try { window.parent.postMessage({ acFormEnviado: true, formId: HS_FORM }, '*'); } catch (x) {} }
+      try { (window.dataLayer = window.dataLayer || []).push({ event: 'auto_curadoria_formulario_enviado', form_id: HS_FORM, form_nome: 'B2B | Autocuradoria Chat' }); } catch (x) {}
       contatoOk(nome, (v.email || '').toLowerCase(), v.phone || '');
     });
   });
