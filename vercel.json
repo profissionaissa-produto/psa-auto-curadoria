@@ -17,12 +17,16 @@
     { "source": "/(.*)\\.(jpg|webp|png|mp4)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
     { "source": "/falas/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
   ],
-  "crons": [{ "path": "/api/conta?cron=acessos", "schedule": "0 12 * * *" }],
+  "crons": [
+    { "path": "/api/conta?cron=acessos", "schedule": "0 12 * * *" },
+    { "path": "/api/negocio-chat?cron=parados", "schedule": "*/10 * * * *" }
+  ],
   "functions": {
     "api/curar.js": { "maxDuration": 60 },
     "api/previa.js": { "maxDuration": 60 },
     "api/resultado.js": { "maxDuration": 60 },
     "api/chat.js": { "maxDuration": 30 },
+    "api/negocio-chat.js": { "maxDuration": 300 },
     "api/conta.js": { "maxDuration": 120 },
     "api/palestrantes.js": { "maxDuration": 60 },
     "api/depoimentos.js": { "maxDuration": 60 },

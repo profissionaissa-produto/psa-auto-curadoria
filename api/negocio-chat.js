@@ -16,6 +16,8 @@ const UTMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_te
 const K_TOKEN = (t) => `ac:b2bchat:t:${t}`;
 const K_EMAIL = (e) => `ac:b2bchat:e:${e}`;
 const DIAS_30 = 60 * 60 * 24 * 30;
+const K_PARADOS = 'ac:b2bchat:parados';   // sorted set: token -> última resposta (ms)
+const PARADO_MIN = Math.max(5, Number(process.env.B2BCHAT_PARADO_MIN) || 30);
 const txt = (v, n = 300) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, n);
 const dataBR = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : '');
 const hojeISO = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);   // dia em Brasília
@@ -126,6 +128,7 @@ async function abrir(b, ip) {
   const token = crypto.randomUUID();
   await r.set(K_TOKEN(token), JSON.stringify({ dealId: String(criado.id), email, concluido: false }), 'EX', DIAS_30);
   await r.set(K_EMAIL(email), token, 'EX', 86400);
+  await r.zadd(K_PARADOS, Date.now(), token);
   console.log('B2BCHAT_ABERTO', criado.id);
   return [200, { ok: true, token }];
 }
@@ -141,23 +144,63 @@ async function seguir(b, concluir) {
   const props = propsDaConversa(s, b.teto, !!b.tetoMais, reg.email);
   if (!concluir) {
     if (Object.keys(props).length) await gravar(reg.dealId, props);
+    if (!reg.distribuido) await r.zadd(K_PARADOS, Date.now(), token);   // conta o tempo parado a partir daqui
     return [200, { ok: true }];
   }
+  await r.zrem(K_PARADOS, token);
   // cenário 1: preencheu tudo -> "Reunião agendada" e distribuição do SAL para um closer.
   // Marca antes (duas chamadas seguidas não distribuem duas vezes).
   const vez = await r.set(`ac:b2bchat:concluir:${token}`, '1', 'EX', DIAS_30, 'NX');
   if (!vez) return [200, { ok: true, concluido: true }];
   try { await gravar(reg.dealId, { ...props, dealstage: STAGE_REUNIAO, pipedrive___data_de_qualificacao: meiaNoite(hojeISO()) }); }
   catch (e) { await r.del(`ac:b2bchat:concluir:${token}`); throw e; }
-  const dist = await distribuirPeloSAL(reg.dealId);
+  // se já foi distribuído como parado (cenário 2) e a pessoa voltou e terminou, mantém o mesmo dono
+  const dist = reg.distribuido ? { jaTinhaDono: true } : await distribuirPeloSAL(reg.dealId);
   if (!dist) console.error('B2BCHAT_DIST_FALHOU', reg.dealId);
   await r.set(K_TOKEN(token), JSON.stringify({ ...reg, concluido: true }), 'EX', DIAS_30);
   console.log('B2BCHAT_CONCLUIDO', reg.dealId, JSON.stringify(dist || {}).slice(0, 200));
   return [200, { ok: true, concluido: true, distribuido: !!dist }];
 }
 
+// Cenário 2 (Renato, 17/12/2026): parou no meio da conversa. Rotina da Vercel (vercel.json) a cada
+// 10 min: quem está sem responder há PARADO_MIN minutos e não terminou tem o negócio distribuído pelo
+// SAL, SEM mudar a etapa (segue "Em qualificação"). Cada negócio é distribuído uma vez só.
+async function distribuirParados() {
+  const r = redis();
+  const limite = Date.now() - PARADO_MIN * 60 * 1000;
+  const tokens = await r.zrangebyscore(K_PARADOS, '-inf', limite, 'LIMIT', 0, 10);
+  const feitos = [];
+  for (const token of tokens) {
+    await r.zrem(K_PARADOS, token);
+    const reg = JSON.parse((await r.get(K_TOKEN(token))) || 'null');
+    if (!reg || reg.concluido || reg.distribuido) continue;
+    const dist = await distribuirPeloSAL(reg.dealId);
+    if (!dist) {
+      // falhou: tenta de novo na próxima rodada depois de outro intervalo, até 3 vezes
+      const tent = (reg.tentativas || 0) + 1;
+      console.error('B2BCHAT_PARADO_DIST_FALHOU', reg.dealId, tent);
+      if (tent < 3) {
+        await r.set(K_TOKEN(token), JSON.stringify({ ...reg, tentativas: tent }), 'EX', DIAS_30);
+        await r.zadd(K_PARADOS, Date.now(), token);
+      }
+      continue;
+    }
+    await r.set(K_TOKEN(token), JSON.stringify({ ...reg, distribuido: true }), 'EX', DIAS_30);
+    console.log('B2BCHAT_PARADO_DISTRIBUIDO', reg.dealId, JSON.stringify(dist).slice(0, 200));
+    feitos.push(reg.dealId);
+  }
+  return { ok: true, vistos: tokens.length, distribuidos: feitos };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'GET' && req.query?.cron === 'parados') {
+    const seg = process.env.CRON_SECRET;
+    const ok = seg ? req.headers.authorization === `Bearer ${seg}` : /vercel-cron/i.test(req.headers['user-agent'] || '');
+    if (!ok) return res.status(401).json({ ok: false });
+    try { return res.status(200).json(await distribuirParados()); }
+    catch (e) { console.error('B2BCHAT_PARADOS_FALHOU', e.message); return res.status(500).json({ ok: false }); }
+  }
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   // só o próprio chat (mesmo domínio) chama esta rota
   const origem = String(req.headers.origin || '');
