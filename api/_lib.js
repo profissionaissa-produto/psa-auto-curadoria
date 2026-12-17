@@ -408,6 +408,22 @@ export async function distribuirPeloSAL(dealId) {
     return j;
   } catch (e) { console.error('COTACAO_DIST falhou:', e.message); return null; }
 }
+// análise do SAL num negócio que já existe (Renato, 17/12/2026): nota do SAL, critérios e nota do
+// briefing, gravados no negócio pela rota /api/sal/analisar-negocio do psa-ia-board. Não muda etapa
+// nem dono. Leva uns 40s. Nunca derruba quem chamou: sem análise, a distribuição segue igual.
+const ANALISE_URL = process.env.ANALISE_URL || DIST_URL.replace(/\/api\/dist-recomenda$/, '/api/sal/analisar-negocio');
+export async function analisarPeloSAL(dealId) {
+  const segredo = await distSecret();
+  if (!segredo) return null;
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 90000);
+    const r = await fetch(ANALISE_URL, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${segredo}` }, body: JSON.stringify({ dealId: String(dealId) }), signal: ctl.signal });
+    clearTimeout(tm);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { console.error('SAL_ANALISE', dealId, r.status, JSON.stringify(j).slice(0, 200)); return null; }
+    return j;
+  } catch (e) { console.error('SAL_ANALISE falhou:', dealId, e.message); return null; }
+}
 // Pedido de cotação acima da faixa (Renato, 14/12/2026): NÃO abre mais negócio no Funil de Vendas B2B.
 // Só vai para o B2B quando fechar (moverFechamentoParaB2B). Aqui vira nota no próprio negócio da
 // curadoria; o aviso para a equipe sai pelo evento fora_faixa (aba Eventos + proprietário).

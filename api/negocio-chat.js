@@ -8,7 +8,7 @@
 //                "Reunião agendada" e o SAL distribui para um closer (psa-ia-board /api/dist-recomenda).
 // O negócio da curadoria (funil Auto Curadoria, o que gera os nomes) segue à parte, como antes.
 import crypto from 'node:crypto';
-import { hs, redis, criarNegocio, distribuirPeloSAL, telefoneE164, PIPE_B2B, reservarNegocioB2B, gravarNegocioB2B, liberarNegocioB2B, upsertContatoB2B } from './_lib.js';
+import { hs, redis, criarNegocio, distribuirPeloSAL, analisarPeloSAL, telefoneE164, PIPE_B2B, reservarNegocioB2B, gravarNegocioB2B, liberarNegocioB2B, upsertContatoB2B } from './_lib.js';
 
 const STAGE_EM_QUALIFICACAO = process.env.STAGE_EM_QUALIFICACAO || '1517609126';
 const STAGE_REUNIAO = process.env.STAGE_REUNIAO_AGENDADA || 'decisionmakerboughtin';
@@ -167,6 +167,9 @@ async function seguir(b, concluir) {
   if (!vez) return [200, { ok: true, concluido: true }];
   try { await gravar(reg.dealId, { ...props, dealstage: STAGE_REUNIAO, pipedrive___data_de_qualificacao: meiaNoite(hojeISO()) }); }
   catch (e) { await r.del(`ac:b2bchat:concluir:${token}`); throw e; }
+  // análise do SAL antes da distribuição (refaz se já foi analisado como parado: agora tem a conversa toda)
+  const analise = await analisarPeloSAL(reg.dealId);
+  console.log('B2BCHAT_ANALISE', reg.dealId, JSON.stringify(analise || {}).slice(0, 200));
   // se já foi distribuído como parado (cenário 2) e a pessoa voltou e terminou, mantém o mesmo dono
   const dist = reg.distribuido ? { jaTinhaDono: true } : await distribuirPeloSAL(reg.dealId);
   if (!dist) console.error('B2BCHAT_DIST_FALHOU', reg.dealId);
@@ -183,10 +186,19 @@ async function distribuirParados() {
   const limite = Date.now() - PARADO_MIN * 60 * 1000;
   const tokens = await r.zrangebyscore(K_PARADOS, '-inf', limite, 'LIMIT', 0, 10);
   const feitos = [];
+  // análise do SAL de todos ao mesmo tempo (uns 40s cada; em fila estouraria o tempo da rotina)
+  const regs = {};
   for (const token of tokens) {
     await r.zrem(K_PARADOS, token);
     const reg = JSON.parse((await r.get(K_TOKEN(token))) || 'null');
-    if (!reg || reg.concluido || reg.distribuido) continue;
+    if (reg && !reg.concluido && !reg.distribuido) regs[token] = reg;
+  }
+  await Promise.all(Object.values(regs).filter((reg) => !reg.tentativas).map(async (reg) => {
+    const a = await analisarPeloSAL(reg.dealId);
+    console.log('B2BCHAT_PARADO_ANALISE', reg.dealId, JSON.stringify(a || {}).slice(0, 200));
+  }));
+  // a distribuição, uma de cada vez: ela conta a carga do dia de cada closer
+  for (const [token, reg] of Object.entries(regs)) {
     const dist = await distribuirPeloSAL(reg.dealId);
     if (!dist) {
       // falhou: tenta de novo na próxima rodada depois de outro intervalo, até 3 vezes
