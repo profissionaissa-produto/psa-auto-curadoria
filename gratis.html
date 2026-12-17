@@ -1864,8 +1864,8 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
   // (Renato, 17/12/2026) os 3 dados vêm pelo formulário do HubSpot (o envio fica no HubSpot, com UTMs),
   // com o visual do chat. Quando o HubSpot confirma o envio, a conversa segue.
   var HS_PORTAL = '49656171', HS_FORM = 'a40c2a9a-76ed-4848-8b1a-323ec0b7b67d';
-  function pedirContato() {
-    bolha('m', MSG_CONTATO);
+  function pedirContato(msg) {
+    bolha('m', msg || MSG_CONTATO);
     st.campo = 'contato'; st.widget = { campo: 'contato', tipo: 'contato' };
     salvar(); widget(st.widget);
     ev('lp_pergunta', 'contato');
@@ -2450,7 +2450,19 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     };
     // (Renato, 16/12/2026) a LP do HubSpot (lps.profissionaissa.com/auto-curadoria) embute este chat e manda
     // o que a pessoa escreveu na caixa da hero: vira o relato do evento e a conversa segue dali (o nome vem depois).
-    window.iniciarComTexto = function (texto) {
+    // (Renato, 17/12/2026) a hero passou a perguntar "Como posso te chamar?": se a resposta parece um nome,
+    // ele já vai preenchido no formulário e o Márcio pede só e-mail e WhatsApp. Se a pessoa já descreveu
+    // o evento (frase longa, com números), o texto segue como relato, como antes.
+    function nomeDaHero(t) {
+      var s = String(t || '').trim()
+        .replace(/^(oi+|ol[aá]|bom dia|boa tarde|boa noite|e a[ií])[\s,!.]*/i, '')
+        .replace(/^(meu nome [eé]|me chamo|pode me chamar de|eu sou( o| a)?|sou( o| a)?)\s+/i, '')
+        .replace(/[\s,!.;:]+$/, '').replace(/\s+/g, ' ');
+      if (!s || s.length > 40 || /\d|@|\?/.test(s) || s.split(' ').length > 4) return '';
+      if (!/^[A-Za-zÀ-ÿ' -]+$/.test(s)) return '';
+      return s.toLowerCase().split(' ').map(function (w, i) { return (i && /^(da|de|do|das|dos|e)$/.test(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+    }
+    window.iniciarComTexto = function (texto, ehNome) {
       texto = String(texto || '').trim().slice(0, 4000);
       if (!texto || iniciado) return;
       iniciado = true;
@@ -2458,6 +2470,16 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       ev('lp_produto', st.produto); ev('lp_hero_texto');
       inicio.remove();
       carregarAvatar();
+      var nome = ehNome ? nomeDaHero(texto) : '';
+      if (nome) {
+        $('.chat').classList.remove('capa');
+        bolha('u', texto);
+        st.hist = [];
+        st.slots = st.slots || {}; st.slots.nome = nome;
+        ev('lp_hero_nome');
+        pedirContato('Prazer, ' + nome.split(' ')[0] + '! Antes de começar, me passa o e-mail da empresa e o seu WhatsApp? É com eles que eu libero os seus nomes no fim.');
+        return;
+      }
       // (Renato, 17/12/2026) o texto da hero aparece, o Márcio pede nome, e-mail e WhatsApp, e só
       // depois a IA lê o texto como o relato do evento
       $('.chat').classList.remove('capa');
@@ -2472,8 +2494,8 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     alinharInicio(); window.addEventListener('resize', alinharInicio);
     // mensagem nova da hero que chegou com uma conversa antiga salva: a página recomeçou e a usa agora
     try {
-      var pendente = sessionStorage.getItem('ac_lp_texto');
-      if (pendente) { sessionStorage.removeItem('ac_lp_texto'); setTimeout(function () { window.iniciarComTexto(pendente); }, 0); }
+      var pendente = sessionStorage.getItem('ac_lp_texto'), pendNome = sessionStorage.getItem('ac_lp_nome') === '1';
+      if (pendente) { sessionStorage.removeItem('ac_lp_texto'); sessionStorage.removeItem('ac_lp_nome'); setTimeout(function () { window.iniciarComTexto(pendente, pendNome); }, 0); }
     } catch (e) {}
   }
   // (Renato, 11/12/2026) a /auto-curadoria embute este chat: os botões dos cartões escolhem o produto
@@ -2481,10 +2503,10 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     var d = e.data || {};
     if (d && d.acProduto && window.iniciarCuradoria) window.iniciarCuradoria(d.acProduto === 'essencial' ? 'essencial' : 'gratis');
     if (d && typeof d.acTexto === 'string' && String(d.acTexto).trim()) {
-      if (window.iniciarComTexto) window.iniciarComTexto(d.acTexto);
+      if (window.iniciarComTexto) window.iniciarComTexto(d.acTexto, !!d.acNome);
       // (Renato, 16/12/2026) a pessoa escreveu uma mensagem nova na hero, mas havia uma conversa salva:
       // começa outra conversa com a mensagem nova (antes a antiga voltava e a mensagem se perdia)
-      else { try { sessionStorage.setItem('ac_lp_texto', String(d.acTexto)); } catch (x) {} recomecar(); }
+      else { try { sessionStorage.setItem('ac_lp_texto', String(d.acTexto)); sessionStorage.setItem('ac_lp_nome', d.acNome ? '1' : ''); } catch (x) {} recomecar(); }
     }
   });
   // avisa quem embutiu que o chat já pode receber a primeira mensagem (com conversa salva também: ela recomeça)
