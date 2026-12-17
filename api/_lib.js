@@ -331,7 +331,7 @@ async function distSecret() {
   if (process.env.DIST_SECRET) return process.env.DIST_SECRET;
   try { return (await redis().get(CHAVE_DIST_SECRET)) || ''; } catch (e) { return ''; }
 }
-async function distribuirPeloSAL(dealId) {
+export async function distribuirPeloSAL(dealId) {
   const segredo = await distSecret();
   if (!segredo) { console.error('COTACAO_DIST: DIST_SECRET ausente'); return null; }
   try {
@@ -388,7 +388,7 @@ const dataBR = iso => (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').r
  * uma opção de enum que mudou no HubSpot não pode custar o lead: a propriedade
  * problemática é descartada e o valor continua na observação, que leva tudo.
  */
-async function criarNegocio(properties, contatoId) {
+export async function criarNegocio(properties, contatoId) {
   const associations = contatoId ? [{
     to: { id: contatoId },
     types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 3 }],

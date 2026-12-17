@@ -1,0 +1,180 @@
+// Negócio do chat grátis no Funil de Vendas B2B (Renato, 17/12/2026).
+//   abrir     -> o formulário do chat (nome, e-mail, WhatsApp) foi enviado: abre o negócio na etapa
+//                "Em qualificação", SEM proprietário, com Origem do Lead Inbound, Canal de entrada
+//                "Autocuradoria - Chat" e as UTMs. Devolve um token; o navegador só conhece o token.
+//   atualizar -> a conversa seguiu: grava no mesmo negócio o que o SAL usa (tema, motivação,
+//                resultado esperado, briefing, budget, data, cidade...).
+//   concluir  -> cenário 1, preencheu tudo (o Márcio vai montar os nomes): grava, move para
+//                "Reunião agendada" e o SAL distribui para um closer (psa-ia-board /api/dist-recomenda).
+// O negócio da curadoria (funil Auto Curadoria, o que gera os nomes) segue à parte, como antes.
+import crypto from 'node:crypto';
+import { hs, redis, criarNegocio, distribuirPeloSAL, telefoneE164, PIPE_B2B } from './_lib.js';
+
+const STAGE_EM_QUALIFICACAO = process.env.STAGE_EM_QUALIFICACAO || '1517609126';
+const STAGE_REUNIAO = process.env.STAGE_REUNIAO_AGENDADA || 'decisionmakerboughtin';
+const UTMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+const K_TOKEN = (t) => `ac:b2bchat:t:${t}`;
+const K_EMAIL = (e) => `ac:b2bchat:e:${e}`;
+const DIAS_30 = 60 * 60 * 24 * 30;
+const txt = (v, n = 300) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, n);
+const dataBR = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : '');
+const hojeISO = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);   // dia em Brasília
+const meiaNoite = (iso) => Date.parse(`${iso}T00:00:00Z`);
+
+// valor que a pessoa disse no chat -> opção do "Orçamento Disponível" (budget) do SAL.
+// Os VALORES de algumas opções diferem do rótulo no HubSpot (ex.: rótulo "21k à 30k" = valor "21k à 40k").
+function budgetSAL(teto, mais) {
+  const n = Math.round(Number(teto) || 0);
+  if (!(n > 0)) return '';
+  if (mais) return n >= 80000 ? '+ de 80k' : n >= 50000 ? '51k à 60k' : '';   // "mais de 50 mil": piso da faixa
+  if (n <= 1000) return 'Até 1k';
+  if (n <= 2000) return 'Até 2k';
+  if (n <= 3000) return 'Até 3k';
+  if (n <= 5000) return 'Até 5k';
+  if (n <= 10000) return '6k à 10k';
+  if (n <= 20000) return '11k à 20k';
+  if (n <= 30000) return '21k à 40k';
+  if (n <= 40000) return '31k à 40k';
+  if (n <= 50000) return '41k à 60k';
+  if (n <= 60000) return '51k à 60k';
+  if (n <= 70000) return '61k à 80k';
+  if (n <= 80000) return '71k à 80k';
+  return '+ de 80k';
+}
+
+// nome no padrão do SAL: origem, empresa, pessoa e data do evento
+function nomeNegocio(s, email) {
+  const dom = /@(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|uol|bol|terra|ig|globo|protonmail)\./i.test(String(email)) ? '' : (String(email || '').split('@')[1] || '');
+  const empresa = txt(s.empresa, 80) || (dom ? dom.replace(/\.(com|org|net|gov|edu)?(\.br)?$/i, '') : '');
+  return ['Inbound', empresa, txt(s.nome, 80), dataBR(String(s.data || ''))].filter(Boolean).join(' - ').slice(0, 240);
+}
+
+// o que a conversa já tem -> propriedades do SAL no negócio
+function propsDaConversa(s = {}, teto, mais, email) {
+  const p = {};
+  const motivacao = txt(s.motivacao, 2000), sentimento = txt(s.sentimento, 2000);
+  if (s.macroTema) p.macro_tema = txt(s.macroTema, 80);
+  if (s.microTema) p.micro_tema = txt(s.microTema, 120);
+  if (motivacao) p.sal_motivacao = motivacao;
+  if (sentimento) p.sal_resultado_esperado = sentimento;
+  if (motivacao || sentimento) p.objetivos_do_evento = [motivacao, sentimento].filter(Boolean).join('\n').slice(0, 4000);
+  const orc = budgetSAL(teto, mais);
+  if (orc) p.budget = orc;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(s.data || ''))) p.data_prevista_do_evento = meiaNoite(s.data);
+  const cidade = [txt(s.cidade, 100), txt(s.estado, 30)].filter((x) => x && !/^a definir$/i.test(x)).join(', ');
+  if (cidade) p.cidade = cidade;
+  const linhas = [
+    txt(s.resumoEvento, 3000) ? `RESUMO DO EVENTO: ${txt(s.resumoEvento, 3000)}` : '',
+    txt(s.contexto, 3000),
+    s.publicoAlvo ? `Público: ${txt(s.publicoAlvo, 300)}` : '',
+    s.macroTema ? `Tema: ${[txt(s.macroTema, 80), txt(s.microTema, 120)].filter(Boolean).join(' · ')}` : '',
+    s.formato ? `Formato: ${txt(s.formato, 80)}` : '',
+    teto ? `Investimento no cachê: ${mais ? 'mais de' : 'até'} R$ ${Number(teto).toLocaleString('pt-BR')}` : '',
+    s.palestranteDesejado ? `Palestrante desejado: ${txt(s.palestranteDesejado, 120)}` : '',
+  ].filter(Boolean);
+  if (linhas.length) p.briefing = linhas.join('\n').slice(0, 5000);
+  if (s.nome || s.data || s.empresa) p.dealname = nomeNegocio(s, email);
+  return p;
+}
+
+// PATCH tolerando propriedade recusada (opção que mudou no HubSpot não derruba o resto)
+async function gravar(dealId, props) {
+  const p = { ...props };
+  for (let i = 0; i < 6 && Object.keys(p).length; i++) {
+    try { return await hs(`/crm/v3/objects/deals/${dealId}`, 'PATCH', { properties: p }); }
+    catch (e) {
+      const recusadas = [...e.message.matchAll(/"name\\?":\\?"([a-z0-9_]+)\\?"/g)].map((m) => m[1]).filter((k) => k in p && k !== 'dealstage');
+      if (!recusadas.length) throw e;
+      for (const k of recusadas) delete p[k];
+      console.error('B2BCHAT_PROP_RECUSADA', dealId, recusadas.join(','));
+    }
+  }
+}
+
+async function abrir(b, ip) {
+  const email = txt(b.email, 120).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return [400, { ok: false, erro: 'email' }];
+  const r = redis();
+  const kIp = `ac:b2bchat:ip:${ip || 'sem-ip'}`;
+  const porIp = await r.incr(kIp);
+  if (porIp === 1) await r.expire(kIp, 3600);
+  if (porIp > 10) return [429, { ok: false }];
+  // a mesma pessoa recomeçando o chat em 24h continua no mesmo negócio
+  const ja = await r.get(K_EMAIL(email));
+  if (ja && await r.exists(K_TOKEN(ja))) return [200, { ok: true, token: ja, repetido: true }];
+
+  const nome = txt(b.firstname, 80), sobrenome = txt(b.lastname, 80), fone = telefoneE164(b.phone);
+  const pc = { email };
+  if (nome) pc.firstname = nome;
+  if (sobrenome) pc.lastname = sobrenome;
+  if (fone) pc.phone = fone;
+  const up = await hs('/crm/v3/objects/contacts/batch/upsert', 'POST', { inputs: [{ idProperty: 'email', id: email, properties: pc }] });
+  const contatoId = up?.results?.[0]?.id;
+
+  const deal = {
+    dealname: nomeNegocio({ nome: [nome, sobrenome].filter(Boolean).join(' ') }, email),
+    pipeline: PIPE_B2B,
+    dealstage: STAGE_EM_QUALIFICACAO,
+    origem_do_lead: 'Inbound',
+    canal_de_entrada: 'Autocuradoria - Chat',
+    email_contratante: email,
+  };
+  if (fone) { deal.telefone_contratante = fone; deal.telefone_whatsapp = fone; }
+  for (const k of UTMS) { const v = txt(b[k], 250); if (v) deal[k] = v; }
+  const criado = await criarNegocio(deal, contatoId);   // sem hubspot_owner_id: nasce sem proprietário
+
+  const token = crypto.randomUUID();
+  await r.set(K_TOKEN(token), JSON.stringify({ dealId: String(criado.id), email, concluido: false }), 'EX', DIAS_30);
+  await r.set(K_EMAIL(email), token, 'EX', 86400);
+  console.log('B2BCHAT_ABERTO', criado.id);
+  return [200, { ok: true, token }];
+}
+
+async function seguir(b, concluir) {
+  const token = txt(b.token, 60);
+  if (!/^[0-9a-f-]{36}$/i.test(token)) return [400, { ok: false }];
+  const r = redis();
+  const reg = JSON.parse((await r.get(K_TOKEN(token))) || 'null');
+  if (!reg) return [404, { ok: false }];
+  if (reg.concluido) return [200, { ok: true, concluido: true }];   // já foi para o closer: não mexe mais
+  const s = (b.slots && typeof b.slots === 'object') ? b.slots : {};
+  const props = propsDaConversa(s, b.teto, !!b.tetoMais, reg.email);
+  if (!concluir) {
+    if (Object.keys(props).length) await gravar(reg.dealId, props);
+    return [200, { ok: true }];
+  }
+  // cenário 1: preencheu tudo -> "Reunião agendada" e distribuição do SAL para um closer.
+  // Marca antes (duas chamadas seguidas não distribuem duas vezes).
+  const vez = await r.set(`ac:b2bchat:concluir:${token}`, '1', 'EX', DIAS_30, 'NX');
+  if (!vez) return [200, { ok: true, concluido: true }];
+  try { await gravar(reg.dealId, { ...props, dealstage: STAGE_REUNIAO, pipedrive___data_de_qualificacao: meiaNoite(hojeISO()) }); }
+  catch (e) { await r.del(`ac:b2bchat:concluir:${token}`); throw e; }
+  const dist = await distribuirPeloSAL(reg.dealId);
+  if (!dist) console.error('B2BCHAT_DIST_FALHOU', reg.dealId);
+  await r.set(K_TOKEN(token), JSON.stringify({ ...reg, concluido: true }), 'EX', DIAS_30);
+  console.log('B2BCHAT_CONCLUIDO', reg.dealId, JSON.stringify(dist || {}).slice(0, 200));
+  return [200, { ok: true, concluido: true, distribuido: !!dist }];
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ ok: false });
+  // só o próprio chat (mesmo domínio) chama esta rota
+  const origem = String(req.headers.origin || '');
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  if (origem && origem !== `https://${host}` && origem !== `http://${host}`) return res.status(403).json({ ok: false });
+  let b = req.body;
+  if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+  b = b || {};
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  try {
+    const [st, corpo] = b.acao === 'abrir' ? await abrir(b, ip)
+      : b.acao === 'atualizar' ? await seguir(b, false)
+        : b.acao === 'concluir' ? await seguir(b, true)
+          : [400, { ok: false }];
+    return res.status(st).json(corpo);
+  } catch (e) {
+    console.error('B2BCHAT_FALHOU', b.acao, e.message);
+    return res.status(500).json({ ok: false });
+  }
+}

@@ -1918,6 +1918,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       var nome = [v.firstname, v.lastname].filter(Boolean).join(' ').replace(/\s+/g, ' ');
       ev('lp_hubspot_form');
       enviarPelaApi(vals);
+      abrirNegocioB2B(v);
       // (17/12/2026) a LP do HubSpot embute este chat: avisa que o formulário foi enviado de verdade,
       // para ela disparar o evento no GTM (só aqui, não quando a conversa começa)
       if (window.parent !== window) { try { window.parent.postMessage({ acFormEnviado: true, formId: HS_FORM }, '*'); } catch (x) {} }
@@ -1945,6 +1946,35 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       }).then(function (r) { if (!r.ok) r.text().then(function (t) { ev('lp_hubspot_api_erro', String(r.status) + ' ' + t.slice(0, 120)); }); })
         .catch(function (e) { ev('lp_hubspot_api_erro', String(e && e.message || e).slice(0, 120)); });
     } catch (x) {}
+  }
+  // (Renato, 17/12/2026) negócio no Funil de Vendas B2B (api/negocio-chat): abre no envio do formulário
+  // (Em qualificação, sem proprietário), vai sendo preenchido a cada resposta e, quando a conversa
+  // termina, vai para "Reunião agendada" e o SAL distribui para um closer. O navegador só guarda o token.
+  var b2bAbrindo = false, b2bEnviado = '';
+  function abrirNegocioB2B(v) {
+    if (st.b2b || b2bAbrindo || !v || !v.email) return;
+    var d = { acao: 'abrir', email: v.email, firstname: v.firstname || '', lastname: v.lastname || '', phone: v.phone || '' };
+    var q = new URLSearchParams(location.search);
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) { d[k] = v[k] || q.get(k) || ''; });
+    b2bAbrindo = true;
+    fetch('/api/negocio-chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d), keepalive: true })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        b2bAbrindo = false;
+        if (!j || !j.token) return ev('lp_b2b_erro', 'abrir');
+        st.b2b = j.token; salvar();
+        if (st.b2bConcluir) negocioB2B('concluir'); else negocioB2B('atualizar');
+      }).catch(function () { b2bAbrindo = false; ev('lp_b2b_erro', 'abrir'); });
+  }
+  function negocioB2B(acao) {
+    if (acao === 'concluir') st.b2bConcluir = true;
+    if (!st.b2b || st.b2bFeito) return;
+    var corpo = JSON.stringify({ acao: acao, token: st.b2b, slots: st.slots || {}, teto: st.teto || 0, tetoMais: !!st.tetoMais });
+    if (acao === 'atualizar' && corpo === b2bEnviado) return;   // nada mudou desde a última vez
+    b2bEnviado = corpo;
+    if (acao === 'concluir') { st.b2bFeito = true; salvar(); }
+    fetch('/api/negocio-chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: corpo, keepalive: true })
+      .then(function (r) { if (!r.ok) ev('lp_b2b_erro', acao + ' ' + r.status); })
+      .catch(function () { ev('lp_b2b_erro', acao); });
   }
   function contatoOk(nome, email, tel) {
     calarMarcio(); entrada.innerHTML = '';
@@ -2023,6 +2053,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       }
       st.slots = j.slots || st.slots;
       if (!st.slots.orcamento) st.slots.orcamento = ORC;
+      negocioB2B('atualizar');
       // (Renato, 16/12/2026) nome pedido escrito errado / só sobrenome / homônimos: escolhe antes de seguir
       conferirNomeLP(j, function () { seguirTurno(j); });
     }).catch(function () {
@@ -2155,6 +2186,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     falar('montando', MSG_MONTANDO.length);
     st.contatoCedo = true;   // (QA Manu 14, 10/12/2026) pede e-mail e WhatsApp durante os ~3 min, não depois
     salvar(); atualizarRoteiro();
+    negocioB2B('concluir');   // cenário 1: preencheu tudo
     criarPrevia();
     setTimeout(seguirParaContato, 1800);
   }
