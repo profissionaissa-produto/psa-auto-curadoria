@@ -1386,6 +1386,9 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     ['Público', ['publicoAlvo']], ['Palestrante', ['palestranteDesejado']],
     ['E-mail', ['email']], ['WhatsApp', ['telefone']]
   ];
+  // (Renato, 17/12/2026) nome, e-mail e WhatsApp são a primeira pergunta: aparecem no topo do briefing.
+  // Só a ordem de exibição muda; os índices do ROTEIRO (usados na correção pelo painel) ficam iguais.
+  var ORDEM = [0, 6, 7, 1, 2, 3, 4, 5];
   function atualizarRoteiro() {
     var ol = document.getElementById('roteiro'); if (!ol) return;
     var sl = st.slots || {}, iniciou = st.hist.length > 0, adiante = false, html = [];
@@ -1393,11 +1396,12 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       var algum = r[1].some(function (k) { return sl[k]; });
       return { feito: st.completo || r[1].every(function (k) { return sl[k]; }), agora: iniciou && !st.completo && r[1].indexOf(st.campo === 'relato' ? '_relato' : st.campo) >= 0, algum: algum };
     });
-    for (var i = est.length - 1; i >= 0; i--) {   // item que ficou para trás (campo pulado, ex.: local em evento online) também ganha ✓
+    for (var j = ORDEM.length - 1; j >= 0; j--) {   // item que ficou para trás (campo pulado, ex.: local em evento online) também ganha ✓
+      var i = ORDEM[j];
       if (!est[i].feito && !est[i].agora && adiante && est[i].algum) est[i].feito = true;
       if (est[i].feito || est[i].agora) adiante = true;
     }
-    ROTEIRO.forEach(function (r, i) { html.push('<li class="' + (est[i].agora ? 'agora' : est[i].feito ? 'feito' : '') + '">' + r[0] + '</li>'); });
+    ORDEM.forEach(function (i) { var r = ROTEIRO[i]; html.push('<li class="' + (est[i].agora ? 'agora' : est[i].feito ? 'feito' : '') + '">' + r[0] + '</li>'); });
     ol.innerHTML = html.join('');
     // (QA Manu 09/12/2026) "2 de 8" com 3 campos preenchidos: o Objetivo pela metade (só o motivo) já conta
     var n = est.filter(function (e) { return e.feito || e.algum; }).length, c = document.getElementById('roteiroConta');
@@ -1442,11 +1446,11 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     html.push('<div class="brief__h"><span class="brief__t">Seu briefing</span><span class="brief__n' + (n === tot ? ' ok' : '') + '">' + (n === tot ? '✓ completo' : n + ' de ' + tot) + '</span></div>');
     html.push('<div class="brief__bar"><i style="width:' + Math.round(n / tot * 100) + '%"></i></div>');
     if (!n) html.push('<p class="brief__dica">Vai se preenchendo enquanto você conversa com o Márcio.</p>');
-    ROTEIRO.forEach(function (r, i) {
-      var v = valorTopico(i), e = est[i], pode = !!v && !e.agora && podeEditar(i);
+    ORDEM.forEach(function (i, j) {
+      var r = ROTEIRO[i], v = valorTopico(i), e = est[i], pode = !!v && !e.agora && podeEditar(i);
       if (pode) algum = true;
       var vt = e.agora ? (v ? esc(v) : 'aguardando sua resposta…') : (v ? esc(v) : (e.feito ? '—' : '…'));
-      html.push('<div class="fld' + (e.agora ? ' agora' : '') + (e.feito && !e.agora ? ' feito' : '') + (i === ROTEIRO.length - 1 ? ' ult' : '') + (pode ? ' edita' : '') + '" data-i="' + i + '"' + (pode ? ' role="button" tabindex="0" title="Clique para corrigir"' : '') + '>'
+      html.push('<div class="fld' + (e.agora ? ' agora' : '') + (e.feito && !e.agora ? ' feito' : '') + (j === ORDEM.length - 1 ? ' ult' : '') + (pode ? ' edita' : '') + '" data-i="' + i + '"' + (pode ? ' role="button" tabindex="0" title="Clique para corrigir"' : '') + '>'
         + '<span class="k">' + r[0] + '</span><span class="v' + (v || e.agora ? '' : ' vazio') + '"><span>' + vt + '</span>' + (e.feito && !e.agora ? '<i>✓</i>' : '') + '</span></div>');
     });
     if (st.conta || st.completo) html.push('<div class="brief__pe ok">Este briefing vai junto para a sua curadoria.</div>');
@@ -1462,7 +1466,8 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     var c = document.getElementById('anotei');
     if (c && c.querySelector('input')) return;   // editando: não redesenha
     var linhas = [], algum = false;
-    ROTEIRO.forEach(function (r, i) {
+    ORDEM.forEach(function (i) {
+      var r = ROTEIRO[i];
       if (i === 0) return;   // o nome não entra no resumo do evento
       var v = valorTopico(i); if (!v || est[i].agora) return;
       var pode = podeEditar(i); if (pode) algum = true;
