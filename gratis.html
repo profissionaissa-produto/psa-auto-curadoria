@@ -470,6 +470,9 @@ select.campo{flex:0 1 130px;cursor:pointer}
 .cad .acoes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .cad .acoes a{font-size:var(--t-caption);color:var(--fg-2);text-decoration:underline}
 @media (max-width:520px){.cad{grid-template-columns:1fr}}
+.entrada .cad--contato{flex-basis:100%}
+.cad--contato .acoes .erro{flex:1 1 200px}
+.cad--contato .acoes .chip{text-decoration:none}
 .stats__grid--5{grid-template-columns:repeat(5,1fr)}
 @media(max-width:760px){.stats__grid--5{grid-template-columns:repeat(2,1fr)}.stats__grid--5 .stat:last-child{grid-column:1/-1}.stats__grid--5 .stat:last-child::before{display:none}}
 
@@ -884,6 +887,11 @@ html.pele-lp .previa__n img,html.pele-lp .previa__n span.ini{border-color:#F0D7C
 html.pele-lp .prontos,html.pele-lp.claro .prontos{background:#FAF9F5;color:var(--fg-1);border:1px solid var(--border-subtle);border-radius:14px}
 html.pele-lp .cad{background:#fff;border:1px solid var(--border-subtle);border-radius:14px}
 html.pele-lp .cad input{background:#fff;border:1px solid var(--border);border-radius:8px}
+html.pele-lp .entrada:has(.cad--contato){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html.pele-lp .cad--contato{border-color:var(--border);box-shadow:0 1px 2px rgba(31,30,29,.04),0 4px 16px rgba(31,30,29,.04);padding:16px}
+html.pele-lp .cad--contato label{font-weight:500;font-size:12.5px}
+html.pele-lp .cad--contato input{font:15px/1.4 var(--font-body);color:var(--fg-1);padding:10px 12px}
+html.pele-lp .cad--contato input:focus{border-color:var(--psa-orange)}
 html.pele-lp .modal-box h2{font-family:var(--font-display);font-weight:400;text-transform:none;line-height:1.1;letter-spacing:-.015em}
 html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
 @media(min-width:761px){
@@ -1494,6 +1502,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     atualizarRoteiro();
     entrada.innerHTML = '';
     if (!w) return;
+    if (w.tipo === 'contato') return montarContato();
     montarWidget(w);
     entrada.appendChild(botaoMic(w));
   }
@@ -1828,6 +1837,87 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     ev('lp_pergunta', 'confirmar');
   }
 
+  // ── (Renato, 17/12/2026) a primeira pergunta é nome, e-mail da empresa e WhatsApp, num cartão só.
+  //    O cadastro no fim usa esses dados e não pergunta de novo. ──
+  var MSG_CONTATO = 'Antes de começar, me passa o seu nome, o e-mail da empresa e o seu WhatsApp? É com eles que eu libero os seus nomes no fim.';
+  var MOTIVO_EMAIL = {
+    ja_tem: 'Esse e-mail já tem acesso à Auto Curadoria. Entre com ele ou use outro e-mail da empresa.',
+    ja_testou: 'Esse e-mail já fez a curadoria gratuita. Entre com ele ou use outro e-mail da empresa.',
+    empresa_tem: 'A sua empresa já tem acesso à Auto Curadoria. Peça para quem administra te convidar, ou fale com a nossa equipe.',
+    empresa_testou: 'A sua empresa já usou a curadoria gratuita. Fala com a nossa equipe que a gente te ajuda.'
+  };
+  function pedirContato() {
+    bolha('m', MSG_CONTATO);
+    st.campo = 'contato'; st.widget = { campo: 'contato', tipo: 'contato' };
+    salvar(); widget(st.widget);
+    ev('lp_pergunta', 'contato');
+  }
+  function montarContato() {
+    var s = st.slots || {};
+    var f = document.createElement('form'); f.className = 'cad cad--contato'; f.noValidate = true;
+    f.innerHTML = '<label class="full">Seu nome<input name="nome" autocomplete="name" placeholder="Nome e sobrenome"></label>'
+      + '<label>E-mail da empresa<input name="email" type="email" inputmode="email" autocomplete="email" placeholder="voce@suaempresa.com.br"></label>'
+      + '<label>WhatsApp<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="41 99999-9999"></label>'
+      + '<div class="acoes"><span class="erro" role="alert"></span><button type="submit" class="btn btn--primary">Continuar</button></div>';
+    var el = f.elements;
+    el.nome.value = s.nome || ''; el.email.value = s.email || ''; el.tel.value = s.telefone ? digCel(s.telefone) : '';
+    f.addEventListener('submit', function (e) { e.preventDefault(); enviarContato(f); });
+    entrada.appendChild(f);
+    rolar(); manterNaTela();
+    setTimeout(function () { var v = [el.nome, el.email, el.tel].filter(function (i) { return !i.value; })[0]; try { (v || el.nome).focus({ preventScroll: true }); } catch (x) {} }, 80);
+  }
+  function enviarContato(f) {
+    if (ocupado) return;
+    var el = f.elements, er = f.querySelector('.erro'), bt = f.querySelector('button[type=submit]');
+    var nome = el.nome.value.trim().replace(/\s+/g, ' '), email = el.email.value.trim().toLowerCase(), tel = el.tel.value.trim();
+    function falha(i, msg) { er.textContent = msg; try { i.focus(); } catch (x) {} return false; }
+    er.textContent = '';
+    Array.prototype.forEach.call(f.querySelectorAll('a.chip'), function (a) { a.remove(); });
+    if (nome.length < 2 || !/[a-zà-ÿ]/i.test(nome)) return falha(el.nome, 'Me diz o seu nome.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return falha(el.email, /^[^\s@]+@[^\s@.]+$/.test(email) ? 'Parece que faltou o final do e-mail (o .com ou .com.br).' : 'Confere o e-mail? Algo como voce@suaempresa.com.br.');
+    if (PESSOAL.test(email)) return falha(el.email, 'Preciso do e-mail da empresa: gmail, hotmail e parecidos não liberam a conta.');
+    var d = digCel(tel);
+    if (!/^[1-9][1-9]9\d{8}$/.test(d)) return falha(el.tel, 'Não consegui ler esse número. Me passa o WhatsApp com DDD, tipo 41 99999-9999.');
+    ocupado = true; bt.disabled = true; bt.textContent = 'Conferindo…';
+    fetch('/api/conta', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ acao: 'checar-email-lp', email: email }) })
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: true }; })
+      .then(function (c) {
+        ocupado = false; bt.disabled = false; bt.textContent = 'Continuar';
+        if (c && c.ok === false && c.motivo) {
+          ev('lp_contato_email_usado', c.motivo);
+          falha(el.email, MOTIVO_EMAIL[c.motivo] || c.erro || 'Esse e-mail não serviu. Pode usar outro da empresa?');
+          var a = document.createElement('a'); a.className = 'chip';
+          if (/^empresa_/.test(c.motivo)) { a.textContent = 'Falar com a equipe'; a.href = 'https://psa-auto-curadoria.vercel.app/api/whats'; a.target = '_blank'; a.rel = 'noopener'; }
+          else { a.textContent = 'Entrar com ' + email; a.href = '/ferramenta'; a.target = '_top'; }
+          f.querySelector('.acoes').insertBefore(a, bt);
+          return;
+        }
+        contatoOk(nome, email, '+55' + d);
+      });
+  }
+  function contatoOk(nome, email, cel) {
+    calarMarcio(); entrada.innerHTML = '';
+    $('.chat').classList.remove('capa');
+    bolha('u', nome + ' · ' + email + ' · ' + cel.replace(/^\+55(\d\d)(\d{5})(\d{4})$/, '($1) $2-$3'));
+    st.slots = st.slots || {};
+    st.slots.nome = nome; st.slots.email = email; st.slots.telefone = cel;
+    st.contatoInicio = true;
+    ev('lp_contato_inicio');
+    try { (window._hsq = window._hsq || []).push(['identify', { email: email, firstname: nome }]); window._hsq.push(['trackPageView']); } catch (e) {}
+    if (st.relatoInicial) {
+      // veio da hero: a IA lê o relato (o nome já está guardado) e segue a conversa dali
+      var t = st.relatoInicial; st.relatoInicial = '';
+      st.hist = [{ role: 'user', content: t }];
+      st.campo = 'relato'; st.widget = null;
+    } else {
+      // começou pelo botão: para a IA, é como ter respondido "Como posso te chamar?"
+      st.hist = [{ role: 'santiago', content: 'Como posso te chamar?' }, { role: 'user', content: nome }];
+      st.campo = 'nome'; st.widget = null;
+    }
+    salvar(); atualizarRoteiro();
+    turno();
+  }
+
   // ── turnos com a API (mesma do Santiago, com a persona do Márcio) ──
   var ocupado = false;
   function responder(valor, rotulo) {
@@ -1887,8 +1977,11 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
 
   function seguirTurno(j) {
     // (08/12/2026) acabou a conversa do evento: mostra os nomes ANTES de pedir e-mail, CNPJ e WhatsApp
-    if (!st.previa && !j.completo && j.widget && j.widget.campo === 'email') {
-      st.previaPendente = { mensagem: j.mensagem || '', widget: j.widget };
+    // (Renato, 17/12/2026) contato pedido no início: a conversa acaba "completa" sem chegar no e-mail;
+    // segue o mesmo caminho (orçamento, resumo, prévia) e depois cria o acesso sem perguntar de novo
+    var fimComContato = !st.previa && j.completo && st.contatoInicio;
+    if (!st.previa && ((!j.completo && j.widget && j.widget.campo === 'email') || fimComContato)) {
+      st.previaPendente = fimComContato ? { mensagem: '', widget: null } : { mensagem: j.mensagem || '', widget: j.widget };
       if (!st.teto) return pedirOrcamento();   // (Márcio, 10/12/2026) quanto pode investir no cachê
       if (!st.confirmou) return pedirConfirmacao();
       return comecarPrevia();
@@ -2116,6 +2209,12 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
   function seguirParaContato() {
     if (st.contatoPedido) return;
     st.contatoPedido = true;
+    // e-mail e WhatsApp já vieram no início: vai direto criar o acesso
+    if (st.contatoInicio && st.slots && st.slots.email && st.slots.telefone) {
+      st.previaPendente = null; st.completo = true; st.campo = ''; st.widget = null;
+      salvar(); atualizarRoteiro(); ev('lp_conversa_fim');
+      return mostrarCadastro();
+    }
     var p = st.previaPendente || { mensagem: '', widget: { campo: 'email', tipo: 'texto' } };
     st.previaPendente = null;
     var msg = p.mensagem || 'Para liberar os seus nomes, qual o seu e-mail da empresa? É por ele que você acessa a sua curadoria depois.';
@@ -2320,12 +2419,8 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       ev('lp_produto', st.produto);
       inicio.remove();
       tocarAbertura();
-      falaPendente = 'nome';
-      bolha('m', ABERTURA);
-      st.campo = 'nome';
-      st.widget = { campo: 'nome', tipo: 'texto', placeholder: 'Seu nome' };
-      salvar();
-      widget(st.widget);
+      st.hist = [];   // (Renato, 17/12/2026) a primeira pergunta é o cartão de nome, e-mail e WhatsApp
+      pedirContato();
     };
     // (Renato, 16/12/2026) a LP do HubSpot (lps.profissionaissa.com/auto-curadoria) embute este chat e manda
     // o que a pessoa escreveu na caixa da hero: vira o relato do evento e a conversa segue dali (o nome vem depois).
@@ -2337,11 +2432,13 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       ev('lp_produto', st.produto); ev('lp_hero_texto');
       inicio.remove();
       carregarAvatar();
-      st.hist = [];   // sem a pergunta do nome: a primeira fala é o relato
-      st.campo = 'relato';
-      st.widget = { campo: 'relato', tipo: 'texto' };
-      salvar();
-      responder(texto);
+      // (Renato, 17/12/2026) o texto da hero aparece, o Márcio pede nome, e-mail e WhatsApp, e só
+      // depois a IA lê o texto como o relato do evento
+      $('.chat').classList.remove('capa');
+      bolha('u', texto);
+      st.hist = [];
+      st.relatoInicial = texto;
+      pedirContato();
     };
     Array.prototype.forEach.call(inicio.querySelectorAll('button[data-produto]'), function (b) { b.addEventListener('click', function () { window.iniciarCuradoria(b.getAttribute('data-produto')); }); });
     // alinha o botão com o meio da foto (a foto muda de tamanho com a largura da tela)
