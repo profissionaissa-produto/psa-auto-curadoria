@@ -6,7 +6,8 @@
 // etapa "Em qualificação", com dono sorteado entre Rafael Teixeira e Vitor Martini, Origem do Lead
 // Inbound, Canal de entrada "Autocuradoria - Botão whats" e as UTMs. O resto do SAL (empresa,
 // budget, data...) o dono completa na qualificação.
-import { whatsDaDona, linkWhats, WHATS_PSA_FIXO, hs, redis, reservarNegocioB2B, gravarNegocioB2B, liberarNegocioB2B, upsertContatoB2B } from './_lib.js';
+import crypto from 'node:crypto';
+import { whatsDaDona, linkWhats, WHATS_PSA_FIXO, hs, redis, analisarPeloSAL,reservarNegocioB2B, gravarNegocioB2B, liberarNegocioB2B, upsertContatoB2B } from './_lib.js';
 
 const ORIGENS_OK = ['https://lps.profissionaissa.com'];
 const PIPE_B2B = process.env.PIPE_B2B || 'default';
@@ -86,8 +87,54 @@ async function negocioDoBotao(req, res) {
   }
 }
 
+// Análise do SAL nos negócios do botão (Renato, 17/12/2026). O formulário só tem nome, e-mail e
+// WhatsApp: não há o que analisar na criação. Quem analisa é esta rotina (vercel.json, a cada 15
+// min): pega os negócios do botão dos últimos 30 dias que já têm o briefing ou a motivação
+// preenchidos pelo dono, e roda a análise quando esses campos mudaram e o negócio está há 20 min
+// sem edição (o dono terminou de preencher). Cada versão do briefing é analisada uma vez só.
+const CAMPOS_ANALISE = ['briefing', 'sal_motivacao', 'sal_resultado_esperado', 'macro_tema', 'budget', 'data_prevista_do_evento', 'cidade'];
+async function analisarBotao() {
+  const agora = Date.now();
+  const j = await hs('/crm/v3/objects/deals/search', 'POST', {
+    filterGroups: ['briefing', 'sal_motivacao'].map((campo) => ({ filters: [
+      { propertyName: 'canal_de_entrada', operator: 'EQ', value: 'Autocuradoria - Botão whats' },
+      { propertyName: 'createdate', operator: 'GTE', value: String(agora - 30 * 86400000) },
+      { propertyName: campo, operator: 'HAS_PROPERTY' },
+    ] })),
+    properties: [...CAMPOS_ANALISE, 'hs_lastmodifieddate'],
+    sorts: [{ propertyName: 'hs_lastmodifieddate', direction: 'DESCENDING' }],
+    limit: 100,
+  });
+  const r = redis();
+  const fila = [];
+  for (const d of j.results || []) {
+    const p = d.properties || {};
+    if (agora - Date.parse(p.hs_lastmodifieddate || 0) < 20 * 60000) continue;   // ainda editando
+    const marca = crypto.createHash('sha1').update(CAMPOS_ANALISE.map((k) => p[k] || '').join('|')).digest('hex');
+    if ((await r.get(`ac:botao-analise:${d.id}`)) === marca) continue;   // essa versão já foi analisada
+    fila.push({ id: d.id, marca });
+    if (fila.length >= 5) break;
+  }
+  const feitos = await Promise.all(fila.map(async ({ id, marca }) => {
+    const a = await analisarPeloSAL(id);
+    console.log('BOTAO_WHATS_ANALISE', id, JSON.stringify(a || {}).slice(0, 200));
+    // a análise grava no negócio e muda o hs_lastmodifieddate, mas não os campos da marca
+    if (a) await r.set(`ac:botao-analise:${id}`, marca, 'EX', 40 * 86400);
+    return { id, ok: !!a?.ok, nota: a?.nota ?? null, notaBriefing: a?.notaBriefing ?? null };
+  }));
+  return { ok: true, candidatos: (j.results || []).length, analisados: feitos };
+}
+
 export default async function handler(req, res) {
   if (req.method === 'POST' || req.method === 'OPTIONS') return negocioDoBotao(req, res);
+  if (req.query?.cron === 'analise') {
+    res.setHeader('Cache-Control', 'no-store');
+    const seg = process.env.CRON_SECRET;
+    const ok = seg ? req.headers.authorization === `Bearer ${seg}` : /vercel-cron/i.test(req.headers['user-agent'] || '');
+    if (!ok) return res.status(401).json({ ok: false });
+    try { return res.status(200).json(await analisarBotao()); }
+    catch (e) { console.error('BOTAO_WHATS_ANALISE_FALHOU', e.message); return res.status(500).json({ ok: false }); }
+  }
   const id = String(req.query?.id || '').trim();
   let fone = WHATS_PSA_FIXO;
   try { fone = (await whatsDaDona(/^[0-9a-f-]{36}$/i.test(id) ? id : '')).fone; }

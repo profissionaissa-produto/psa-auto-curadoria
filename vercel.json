@@ -19,7 +19,8 @@
   ],
   "crons": [
     { "path": "/api/conta?cron=acessos", "schedule": "0 12 * * *" },
-    { "path": "/api/negocio-chat?cron=parados", "schedule": "*/5 * * * *" }
+    { "path": "/api/negocio-chat?cron=parados", "schedule": "*/5 * * * *" },
+    { "path": "/api/whats?cron=analise", "schedule": "*/15 * * * *" }
   ],
   "functions": {
     "api/curar.js": { "maxDuration": 60 },
@@ -27,6 +28,7 @@
     "api/resultado.js": { "maxDuration": 60 },
     "api/chat.js": { "maxDuration": 30 },
     "api/negocio-chat.js": { "maxDuration": 300 },
+    "api/whats.js": { "maxDuration": 300 },
     "api/conta.js": { "maxDuration": 120 },
     "api/palestrantes.js": { "maxDuration": 60 },
     "api/depoimentos.js": { "maxDuration": 60 },
