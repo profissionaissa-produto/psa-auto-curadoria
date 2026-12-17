@@ -344,9 +344,19 @@ export async function reservarNegocioB2B(email, canal) {
   for (let i = 0; i < 4; i++) {
     const atual = JSON.parse((await r.get(K_TRAVA_B2B(email))) || 'null');
     if (!atual) return reservarNegocioB2B(email, canal);   // venceu no meio do caminho
+    if (atual.dealId && !(await negocioExiste(atual.dealId))) {
+      // o negócio da trava foi apagado no HubSpot: solta a trava e abre um novo
+      await r.del(K_TRAVA_B2B(email));
+      return reservarNegocioB2B(email, canal);
+    }
     if (atual.dealId || i === 3) return { novo: false, atual };
     await new Promise((ok) => setTimeout(ok, 1500));
   }
+}
+// só "não existe" quando o HubSpot diz 404 (apagado); qualquer outro erro conta como existe
+async function negocioExiste(dealId) {
+  try { await hs(`/crm/v3/objects/deals/${dealId}?properties=dealstage`, 'GET'); return true; }
+  catch (e) { return !/HubSpot 404/.test(String(e.message)); }
 }
 async function negocioB2BRecente(email) {
   try {
