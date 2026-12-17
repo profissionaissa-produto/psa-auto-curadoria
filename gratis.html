@@ -1951,8 +1951,9 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
   // (Em qualificação, sem proprietário), vai sendo preenchido a cada resposta e, quando a conversa
   // termina, vai para "Reunião agendada" e o SAL distribui para um closer. O navegador só guarda o token.
   var b2bAbrindo = false, b2bEnviado = '';
-  function abrirNegocioB2B(v) {
+  function abrirNegocioB2B(v, tentativa) {
     if (st.b2b || b2bAbrindo || !v || !v.email) return;
+    var deNovo = function () { if (!tentativa) setTimeout(function () { abrirNegocioB2B(v, 1); }, 4000); };
     var d = { acao: 'abrir', email: v.email, firstname: v.firstname || '', lastname: v.lastname || '', phone: v.phone || '' };
     var q = new URLSearchParams(location.search);
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) { d[k] = v[k] || q.get(k) || ''; });
@@ -1960,10 +1961,10 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     fetch('/api/negocio-chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d), keepalive: true })
       .then(function (r) { return r.json(); }).then(function (j) {
         b2bAbrindo = false;
-        if (!j || !j.token) return ev('lp_b2b_erro', 'abrir');
+        if (!j || !j.token) { ev('lp_b2b_erro', 'abrir'); return deNovo(); }   // uma segunda tentativa
         st.b2b = j.token; salvar();
         if (st.b2bConcluir) negocioB2B('concluir'); else negocioB2B('atualizar');
-      }).catch(function () { b2bAbrindo = false; ev('lp_b2b_erro', 'abrir'); });
+      }).catch(function () { b2bAbrindo = false; ev('lp_b2b_erro', 'abrir'); deNovo(); });
   }
   function negocioB2B(acao) {
     if (acao === 'concluir') st.b2bConcluir = true;

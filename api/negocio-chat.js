@@ -8,13 +8,12 @@
 //                "Reunião agendada" e o SAL distribui para um closer (psa-ia-board /api/dist-recomenda).
 // O negócio da curadoria (funil Auto Curadoria, o que gera os nomes) segue à parte, como antes.
 import crypto from 'node:crypto';
-import { hs, redis, criarNegocio, distribuirPeloSAL, telefoneE164, PIPE_B2B } from './_lib.js';
+import { hs, redis, criarNegocio, distribuirPeloSAL, telefoneE164, PIPE_B2B, reservarNegocioB2B, gravarNegocioB2B, liberarNegocioB2B, upsertContatoB2B } from './_lib.js';
 
 const STAGE_EM_QUALIFICACAO = process.env.STAGE_EM_QUALIFICACAO || '1517609126';
 const STAGE_REUNIAO = process.env.STAGE_REUNIAO_AGENDADA || 'decisionmakerboughtin';
 const UTMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 const K_TOKEN = (t) => `ac:b2bchat:t:${t}`;
-const K_EMAIL = (e) => `ac:b2bchat:e:${e}`;
 const DIAS_30 = 60 * 60 * 24 * 30;
 const K_PARADOS = 'ac:b2bchat:parados';   // sorted set: token -> última resposta (ms)
 const PARADO_MIN = Math.max(5, Number(process.env.B2BCHAT_PARADO_MIN) || 10);
@@ -101,43 +100,47 @@ async function abrir(b, ip) {
   const porIp = await r.incr(kIp);
   if (porIp === 1) await r.expire(kIp, 3600);
   if (porIp > 10) return [429, { ok: false }];
-  // a mesma pessoa recomeçando o chat em 24h continua no mesmo negócio
-  const ja = await r.get(K_EMAIL(email));
-  if (ja && await r.exists(K_TOKEN(ja))) return [200, { ok: true, token: ja, repetido: true }];
+  // (Renato, 17/12/2026) um negócio por pessoa a cada 3 dias, somando botão do WhatsApp e chat.
+  // Já existe: o chat não abre outro, segue preenchendo o mesmo negócio. Se ele veio do botão,
+  // já tem dono (Rafael/Vitor): o SAL não redistribui e o dono fica.
+  const reserva = await reservarNegocioB2B(email, 'chat');
+  if (!reserva.novo) {
+    const atual = reserva.atual || {};
+    if (atual.token && await r.exists(K_TOKEN(atual.token))) return [200, { ok: true, token: atual.token, repetido: true }];
+    if (!atual.dealId) return [409, { ok: false, erro: 'criando' }];
+    const token = crypto.randomUUID();
+    const temDono = atual.canal === 'botao';
+    await r.set(K_TOKEN(token), JSON.stringify({ dealId: String(atual.dealId), email, concluido: false, distribuido: temDono }), 'EX', DIAS_30);
+    await gravarNegocioB2B(email, { token });
+    if (!temDono) await r.zadd(K_PARADOS, Date.now(), token);
+    console.log('B2BCHAT_REAPROVEITADO', atual.dealId, atual.canal);
+    return [200, { ok: true, token, repetido: true }];
+  }
 
   const nome = txt(b.firstname, 80), sobrenome = txt(b.lastname, 80), fone = telefoneE164(b.phone);
-  const pc = { email };
+  const pc = {};
   if (nome) pc.firstname = nome;
   if (sobrenome) pc.lastname = sobrenome;
   if (fone) pc.phone = fone;
-  // o formulário do HubSpot cria o contato no mesmo instante: o upsert pode bater nessa corrida.
-  // Tenta de novo; se ainda falhar, abre o negócio sem contato (o lead não se perde).
-  let contatoId = '';
-  for (let i = 0; i < 3 && !contatoId; i++) {
-    try {
-      const up = await hs('/crm/v3/objects/contacts/batch/upsert', 'POST', { inputs: [{ idProperty: 'email', id: email, properties: pc }] });
-      contatoId = up?.results?.[0]?.id || '';
-    } catch (e) {
-      console.error('B2BCHAT_CONTATO_TENTATIVA', i + 1, e.message.slice(0, 200));
-      await new Promise((ok) => setTimeout(ok, 1200 * (i + 1)));
-    }
-  }
-
-  const deal = {
-    dealname: nomeNegocio({ nome: [nome, sobrenome].filter(Boolean).join(' ') }, email),
-    pipeline: PIPE_B2B,
-    dealstage: STAGE_EM_QUALIFICACAO,
-    origem_do_lead: 'Inbound',
-    canal_de_entrada: 'Autocuradoria - Chat',
-    email_contratante: email,
-  };
-  if (fone) { deal.telefone_contratante = fone; deal.telefone_whatsapp = fone; }
-  for (const k of UTMS) { const v = txt(b[k], 250); if (v) deal[k] = v; }
-  const criado = await criarNegocio(deal, contatoId);   // sem hubspot_owner_id: nasce sem proprietário
+  let criado;
+  try {
+    const contatoId = await upsertContatoB2B(email, pc);
+    const deal = {
+      dealname: nomeNegocio({ nome: [nome, sobrenome].filter(Boolean).join(' ') }, email),
+      pipeline: PIPE_B2B,
+      dealstage: STAGE_EM_QUALIFICACAO,
+      origem_do_lead: 'Inbound',
+      canal_de_entrada: 'Autocuradoria - Chat',
+      email_contratante: email,
+    };
+    if (fone) { deal.telefone_contratante = fone; deal.telefone_whatsapp = fone; }
+    for (const k of UTMS) { const v = txt(b[k], 250); if (v) deal[k] = v; }
+    criado = await criarNegocio(deal, contatoId);   // sem hubspot_owner_id: nasce sem proprietário
+  } catch (e) { await liberarNegocioB2B(email); throw e; }
 
   const token = crypto.randomUUID();
   await r.set(K_TOKEN(token), JSON.stringify({ dealId: String(criado.id), email, concluido: false }), 'EX', DIAS_30);
-  await r.set(K_EMAIL(email), token, 'EX', 86400);
+  await gravarNegocioB2B(email, { canal: 'chat', dealId: String(criado.id), token });
   await r.zadd(K_PARADOS, Date.now(), token);
   console.log('B2BCHAT_ABERTO', criado.id);
   return [200, { ok: true, token }];

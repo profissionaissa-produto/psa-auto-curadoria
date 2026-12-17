@@ -322,6 +322,71 @@ function _propsBriefing(briefing) {
  * Farmer/SDR Finalizar" está em etapasIgnoradas e a distribuição pularia o negócio. Abrir negócio B2B tira o contato da
  * campanha Essencial Gratuita (lista-trava), que é o esperado. */
 export const PIPE_B2B = process.env.PIPE_B2B || 'default';
+
+// ── Um negócio por pessoa a cada 3 dias no Funil B2B, somando o botão do WhatsApp da LP e o chat
+// grátis (Renato, 17/12/2026). Chave por e-mail no Redis: { canal: 'botao'|'chat', dealId, token }.
+// reservar é atômico (SET NX): dois envios ao mesmo tempo não abrem dois negócios.
+const TRAVA_B2B_SEG = 3 * 24 * 3600;
+const K_TRAVA_B2B = (e) => `ac:negocio-b2b:${String(e || '').trim().toLowerCase()}`;
+export async function reservarNegocioB2B(email, canal) {
+  const r = redis();
+  const novo = await r.set(K_TRAVA_B2B(email), JSON.stringify({ canal, pendente: true, em: Date.now() }), 'EX', TRAVA_B2B_SEG, 'NX');
+  if (novo) {
+    // confere também no HubSpot (negócios de antes desta trava, ou chave perdida no Redis)
+    const doHub = await negocioB2BRecente(email);
+    if (!doHub) return { novo: true };
+    const atual = { canal: doHub.canal, dealId: doHub.id };
+    const resta = TRAVA_B2B_SEG - Math.floor((Date.now() - doHub.criadoEm) / 1000);
+    await r.set(K_TRAVA_B2B(email), JSON.stringify(atual), 'EX', Math.max(60, resta));
+    return { novo: false, atual };
+  }
+  // o outro canal pode estar criando agora: espera o id do negócio aparecer
+  for (let i = 0; i < 4; i++) {
+    const atual = JSON.parse((await r.get(K_TRAVA_B2B(email))) || 'null');
+    if (!atual) return reservarNegocioB2B(email, canal);   // venceu no meio do caminho
+    if (atual.dealId || i === 3) return { novo: false, atual };
+    await new Promise((ok) => setTimeout(ok, 1500));
+  }
+}
+async function negocioB2BRecente(email) {
+  try {
+    const desde = Date.now() - TRAVA_B2B_SEG * 1000;
+    const j = await hs('/crm/v3/objects/deals/search', 'POST', {
+      filterGroups: [{ filters: [
+        { propertyName: 'email_contratante', operator: 'EQ', value: String(email).trim().toLowerCase() },
+        { propertyName: 'canal_de_entrada', operator: 'IN', values: ['Autocuradoria - Chat', 'Autocuradoria - Botão whats'] },
+        { propertyName: 'createdate', operator: 'GTE', value: String(desde) },
+      ] }],
+      properties: ['canal_de_entrada', 'createdate'], sorts: [{ propertyName: 'createdate', direction: 'DESCENDING' }], limit: 1,
+    });
+    const d = j?.results?.[0];
+    if (!d) return null;
+    return { id: String(d.id), canal: /bot/i.test(d.properties?.canal_de_entrada || '') ? 'botao' : 'chat', criadoEm: Date.parse(d.properties?.createdate) || Date.now() };
+  } catch (e) { console.error('TRAVA_B2B_BUSCA', e.message.slice(0, 200)); return null; }
+}
+export async function gravarNegocioB2B(email, info) {
+  const r = redis();
+  const ttl = await r.ttl(K_TRAVA_B2B(email));
+  const atual = JSON.parse((await r.get(K_TRAVA_B2B(email))) || '{}');
+  const { pendente, ...resto } = { ...atual, ...info };
+  await r.set(K_TRAVA_B2B(email), JSON.stringify(resto), 'EX', ttl > 0 ? ttl : TRAVA_B2B_SEG);
+}
+export async function liberarNegocioB2B(email) {
+  try { await redis().del(K_TRAVA_B2B(email)); } catch (e) { /* a trava vence sozinha */ }
+}
+// O formulário do HubSpot cria o contato no mesmo instante em que estas rotas fazem o upsert:
+// tenta de novo; se ainda falhar, devolve '' e o negócio nasce sem contato (o lead não se perde).
+export async function upsertContatoB2B(email, props) {
+  for (let i = 0; i < 3; i++) {
+    try {
+      const up = await hs('/crm/v3/objects/contacts/batch/upsert', 'POST', { inputs: [{ idProperty: 'email', id: email, properties: { ...props, email } }] });
+      const id = up?.results?.[0]?.id;
+      if (id) return String(id);
+    } catch (e) { console.error('CONTATO_B2B_TENTATIVA', i + 1, e.message.slice(0, 200)); }
+    await new Promise((ok) => setTimeout(ok, 1200 * (i + 1)));
+  }
+  return '';
+}
 export const STAGE_COTACAO = process.env.STAGE_COTACAO || 'decisionmakerboughtin';
 const DIST_URL = process.env.DIST_URL || 'https://psa-ia-board.vercel.app/api/dist-recomenda';
 // distribuição do SAL: escolhe e grava o dono (distribuirAuto). Nunca derruba a cotação.

@@ -6,7 +6,7 @@
 // etapa "Em qualificação", com dono sorteado entre Rafael Teixeira e Vitor Martini, Origem do Lead
 // Inbound, Canal de entrada "Autocuradoria - Botão whats" e as UTMs. O resto do SAL (empresa,
 // budget, data...) o dono completa na qualificação.
-import { whatsDaDona, linkWhats, WHATS_PSA_FIXO, hs, redis } from './_lib.js';
+import { whatsDaDona, linkWhats, WHATS_PSA_FIXO, hs, redis, reservarNegocioB2B, gravarNegocioB2B, liberarNegocioB2B, upsertContatoB2B } from './_lib.js';
 
 const ORIGENS_OK = ['https://lps.profissionaissa.com'];
 const PIPE_B2B = process.env.PIPE_B2B || 'default';
@@ -29,25 +29,25 @@ async function negocioDoBotao(req, res) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, erro: 'email' });
   const nome = limpa(b.firstname, 80), sobrenome = limpa(b.lastname, 80), fone = limpa(b.phone, 30);
 
-  // um negócio por pessoa a cada 24h, e no máximo 10 por IP por hora (o formulário é público)
+  // um negócio por pessoa a cada 3 dias, somando botão e chat (reservarNegocioB2B),
+  // e no máximo 10 por IP por hora (o formulário é público)
   const r = redis();
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'sem-ip';
   try {
     const porIp = await r.incr(`ac:botao-whats:ip:${ip}`);
     if (porIp === 1) await r.expire(`ac:botao-whats:ip:${ip}`, 3600);
     if (porIp > 10) return res.status(429).json({ ok: false });
-    const novo = await r.set(`ac:botao-whats:${email}`, '1', 'EX', 86400, 'NX');
-    if (!novo) return res.status(200).json({ ok: true, repetido: true });
+    const reserva = await reservarNegocioB2B(email, 'botao');
+    if (!reserva.novo) return res.status(200).json({ ok: true, repetido: true, negocio: reserva.atual?.dealId || null });
   } catch (e) { console.error('BOTAO_WHATS_REDIS', e.message); }
 
   try {
     // contato: cria ou atualiza pelo e-mail
-    const props = { email };
+    const props = {};
     if (nome) props.firstname = nome;
     if (sobrenome) props.lastname = sobrenome;
     if (fone) props.phone = fone;
-    const up = await hs('/crm/v3/objects/contacts/batch/upsert', 'POST', { inputs: [{ idProperty: 'email', id: email, properties: props }] });
-    const contatoId = up?.results?.[0]?.id;
+    const contatoId = await upsertContatoB2B(email, props);
 
     const dono = DONOS_BOTAO[Math.floor(Math.random() * DONOS_BOTAO.length)];
     const pessoa = [nome, sobrenome].filter(Boolean).join(' ') || email;
@@ -77,10 +77,11 @@ async function negocioDoBotao(req, res) {
         console.error('BOTAO_WHATS_PROP_RECUSADA', recusadas.join(','));
       }
     }
+    if (criado?.id) await gravarNegocioB2B(email, { canal: 'botao', dealId: String(criado.id) }).catch((e) => console.error('BOTAO_WHATS_TRAVA', e.message));
     return res.status(200).json({ ok: true, negocio: criado?.id || null });
   } catch (e) {
     console.error('BOTAO_WHATS_FALHOU', e.message);
-    try { await redis().del(`ac:botao-whats:${email}`); } catch (x) {}
+    await liberarNegocioB2B(email);
     return res.status(500).json({ ok: false });
   }
 }
