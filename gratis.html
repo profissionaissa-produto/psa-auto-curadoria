@@ -1917,6 +1917,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       (vals || []).forEach(function (x) { v[String(x.name).replace(/^0-1\//, '')] = String(x.value == null ? '' : x.value).trim(); });
       var nome = [v.firstname, v.lastname].filter(Boolean).join(' ').replace(/\s+/g, ' ');
       ev('lp_hubspot_form');
+      enviarPelaApi(vals);
       // (17/12/2026) a LP do HubSpot embute este chat: avisa que o formulário foi enviado de verdade,
       // para ela disparar o evento no GTM (só aqui, não quando a conversa começa)
       if (window.parent !== window) { try { window.parent.postMessage({ acFormEnviado: true, formId: HS_FORM }, '*'); } catch (x) {} }
@@ -1924,6 +1925,27 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       contatoOk(nome, (v.email || '').toLowerCase(), v.phone || '');
     });
   });
+  // (Renato, 17/12/2026) o HubSpot aceita o envio feito daqui (vercel.app), mas não registra a conversão;
+  // o mesmo formulário enviado da página da LP grava. Então o chat também manda os dados pela API pública
+  // de formulários, com a LP como página de origem e o cookie do visitante (hutk).
+  var LP_URL = 'https://lps.profissionaissa.com/auto-curadoria';
+  function enviarPelaApi(vals) {
+    try {
+      var fields = (vals || []).filter(function (x) { return x && x.name && x.value != null && String(x.value).trim() !== ''; })
+        .map(function (x) { var n = String(x.name); return { objectTypeId: '0-1', name: n.replace(/^0-1\//, ''), value: String(x.value).trim() }; });
+      if (!fields.some(function (f) { return f.name === 'email'; })) return;
+      var m = document.cookie.match(/(?:^|;\s*)hubspotutk=([^;]+)/);
+      var ref = String(document.referrer || '');
+      var page = /^https:\/\/lps\.profissionaissa\.com\/[^?#]/.test(ref) ? ref : LP_URL + location.search.replace(/[?&](embed|pele)=[^&]*/g, '').replace(/^&/, '?');
+      var ctx = { pageUri: page, pageName: 'Auto Curadoria | PSA Palestras' };
+      if (m) ctx.hutk = decodeURIComponent(m[1]);
+      fetch('https://api.hsforms.com/submissions/v3/integration/submit/' + HS_PORTAL + '/' + HS_FORM, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ fields: fields, context: ctx })
+      }).then(function (r) { if (!r.ok) r.text().then(function (t) { ev('lp_hubspot_api_erro', String(r.status) + ' ' + t.slice(0, 120)); }); })
+        .catch(function (e) { ev('lp_hubspot_api_erro', String(e && e.message || e).slice(0, 120)); });
+    } catch (x) {}
+  }
   function contatoOk(nome, email, tel) {
     calarMarcio(); entrada.innerHTML = '';
     Array.prototype.forEach.call(log.querySelectorAll('.cad--contato'), function (x) { x.remove(); });
