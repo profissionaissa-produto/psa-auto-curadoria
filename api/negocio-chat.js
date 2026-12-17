@@ -70,7 +70,7 @@ function propsDaConversa(s = {}, teto, mais, email) {
     s.macroTema ? `Tema: ${[txt(s.macroTema, 80), txt(s.microTema, 120)].filter(Boolean).join(' · ')}` : '',
     s.formato ? `Formato: ${txt(s.formato, 80)}` : '',
     teto ? `Investimento no cachê: ${mais ? 'mais de' : 'até'} R$ ${Number(teto).toLocaleString('pt-BR')}` : '',
-    s.palestranteDesejado ? `Palestrante desejado: ${txt(s.palestranteDesejado, 120)}` : '',
+    s.palestranteDesejado && !/sugest|sugira|n[aã]o tenho|sem nome/i.test(s.palestranteDesejado) ? `Palestrante desejado: ${txt(s.palestranteDesejado, 120)}` : '',
   ].filter(Boolean);
   if (linhas.length) p.briefing = linhas.join('\n').slice(0, 5000);
   if (s.nome || s.data || s.empresa) p.dealname = nomeNegocio(s, email);
