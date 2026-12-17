@@ -470,7 +470,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
 .cad .acoes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .cad .acoes a{font-size:var(--t-caption);color:var(--fg-2);text-decoration:underline}
 @media (max-width:520px){.cad{grid-template-columns:1fr}}
-.entrada .cad--contato{flex-basis:100%}
+.log .cad--contato{flex:none;max-width:560px}
 .cad--contato .acoes .erro{flex:1 1 200px}
 .cad--contato .acoes .chip{text-decoration:none}
 .stats__grid--5{grid-template-columns:repeat(5,1fr)}
@@ -887,7 +887,7 @@ html.pele-lp .previa__n img,html.pele-lp .previa__n span.ini{border-color:#F0D7C
 html.pele-lp .prontos,html.pele-lp.claro .prontos{background:#FAF9F5;color:var(--fg-1);border:1px solid var(--border-subtle);border-radius:14px}
 html.pele-lp .cad{background:#fff;border:1px solid var(--border-subtle);border-radius:14px}
 html.pele-lp .cad input{background:#fff;border:1px solid var(--border);border-radius:8px}
-html.pele-lp .entrada:has(.cad--contato){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html.pele-lp .log .cad--contato{margin-left:42px;max-width:min(560px,calc(100% - 42px))}
 html.pele-lp .cad--contato{border-color:var(--border);box-shadow:0 1px 2px rgba(31,30,29,.04),0 4px 16px rgba(31,30,29,.04);padding:16px}
 html.pele-lp .cad--contato label{font-weight:500;font-size:12.5px}
 html.pele-lp .cad--contato input{font:15px/1.4 var(--font-body);color:var(--fg-1);padding:10px 12px}
@@ -1862,7 +1862,9 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     var el = f.elements;
     el.nome.value = s.nome || ''; el.email.value = s.email || ''; el.tel.value = s.telefone ? digCel(s.telefone) : '';
     f.addEventListener('submit', function (e) { e.preventDefault(); enviarContato(f); });
-    entrada.appendChild(f);
+    // (Renato, 17/12/2026) o cartão fica dentro da conversa, logo abaixo da fala do Márcio
+    Array.prototype.forEach.call(log.querySelectorAll('.cad--contato'), function (x) { x.remove(); });
+    log.appendChild(f);
     rolar(); manterNaTela();
     setTimeout(function () { var v = [el.nome, el.email, el.tel].filter(function (i) { return !i.value; })[0]; try { (v || el.nome).focus({ preventScroll: true }); } catch (x) {} }, 80);
   }
@@ -1897,6 +1899,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
   }
   function contatoOk(nome, email, cel) {
     calarMarcio(); entrada.innerHTML = '';
+    Array.prototype.forEach.call(log.querySelectorAll('.cad--contato'), function (x) { x.remove(); });
     $('.chat').classList.remove('capa');
     bolha('u', nome + ' · ' + email + ' · ' + cel.replace(/^\+55(\d\d)(\d{5})(\d{4})$/, '($1) $2-$3'));
     st.slots = st.slots || {};
