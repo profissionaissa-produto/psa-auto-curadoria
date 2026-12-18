@@ -243,7 +243,8 @@ async function gravarNomes(token, reg) {
   const mantidos = Array.isArray(cur?.mesaDecisao?.manter) ? cur.mesaDecisao.manter : [];
   const hash = crypto.createHash('sha1').update(valor + ref + JSON.stringify(trocas) + JSON.stringify(mantidos)).digest('hex');
   if (hash === (await redis().get(K_HASH(token)))) return false;
-  await gravar(reg.dealId, { palestrantes_apresentados: valor, auto_curadoria_ref: ref });
+  // (Renato, 18/12/2026) `auto_curadoria_link`: só o link, para o fluxo do Léo mandar no WhatsApp quando a curadoria termina
+  await gravar(reg.dealId, { palestrantes_apresentados: valor, auto_curadoria_ref: ref, auto_curadoria_link: `https://psa-auto-curadoria.vercel.app/ferramenta?id=${previaId}` });
   await observacaoDosNomes(token, reg.dealId, previaId, inds, trocas, mantidos)
     .catch((e) => console.error('B2BCHAT_NOTA_FALHOU', reg.dealId, e.message));
   await redis().set(K_HASH(token), hash, 'EX', DIAS_30);
