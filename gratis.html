@@ -2688,9 +2688,16 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
         if (document.documentElement.scrollHeight > window.innerHeight + 4) window.scrollTo({ top: Math.max(0, topoPag), behavior: 'smooth' });
       } catch (e) {}
     };
-    setTimeout(naFala, 60);
+    // (18/12/2026) a Mesa nasce baixa: sem espaço embaixo a fala não tinha como subir. A caixa ocupa pelo menos
+    // a altura da conversa, e a subida se repete enquanto a Mesa cresce (até a pessoa rolar por conta própria)
+    var logRola = log.scrollHeight > log.clientHeight + 4 || getComputedStyle(log).overflowY === 'auto' || getComputedStyle(log).overflowY === 'scroll';
+    box.style.minHeight = Math.max(420, (logRola ? log.clientHeight : window.innerHeight) - 40) + 'px';
+    var mexeu = false, ini = Date.now();
+    ['wheel', 'touchmove', 'keydown'].forEach(function (t) { window.addEventListener(t, function () { mexeu = true; }, { once: true, passive: true }); });
+    var sobe = function () { if (!mexeu && Date.now() - ini < 15000) naFala(); };
+    setTimeout(sobe, 60); setTimeout(sobe, 600); setTimeout(sobe, 1500);
     var primeiraCarga = true;
-    fr.addEventListener('load', function () { if (primeiraCarga) { primeiraCarga = false; setTimeout(naFala, 300); } });
+    fr.addEventListener('load', function () { if (primeiraCarga) { primeiraCarga = false; setTimeout(sobe, 300); } });
     // anima via JS (o mesmo vaivém do explicador da ferramenta): direita = Manter, esquerda = Trocar
     (function () {
       var c = topo.querySelector('.mesa-lp__card'), sm = topo.querySelector('.mesa-lp__selo--m'), sT = topo.querySelector('.mesa-lp__selo--t'), fase = 0;
@@ -2709,6 +2716,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       // (Renato, 18/12/2026) o Márcio do Manter/Trocar só aparece quando os cards chegam (no "Quase lá" não)
       topo.style.display = e.data.mesaPronta ? '' : 'none';
       fr.style.height = Math.max(420, Math.min(4000, +e.data.mesaAltura || 0)) + 'px';
+      setTimeout(sobe, 50);
     });
     ev('lp_mesa', id);
   }
