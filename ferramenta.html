@@ -2448,7 +2448,10 @@ function montarLista(curadorias) {
     const rot = escHTML(c.label || 'Curadoria');
     // admin vê quem criou cada curadoria (as de antes dos usuários aparecem sem autor)
     const autor = admin ? (c.autor ? `por ${escHTML(c.autor.nome || c.autor.email)}` : 'sem autor (anterior aos usuários)') : '';
-    const sub = [criada ? `criada em ${criada}` : '', autor].filter(Boolean).join(' · ');
+    // (Renato, 18/12/2026) equipe PSA vê o proprietário da curadoria (dono do negócio no HubSpot)
+    const equipe = !!(usuarioAtual && (usuarioAtual.suporte || usuarioAtual.superAdmin));
+    const dono = equipe ? `proprietário: ${c.dono ? escHTML(c.dono.nome || c.dono.email) : 'sem proprietário'}` : '';
+    const sub = [criada ? `criada em ${criada}` : '', autor, dono].filter(Boolean).join(' · ');
 
     const item = document.createElement('div');
     item.style.cssText = 'display:flex;flex-direction:column;gap:6px';

@@ -2215,11 +2215,15 @@ export async function listarCuradorias(bruto) {
         ],
       })),
       sorts: [{ propertyName: 'createdate', direction: 'DESCENDING' }],
-      properties: ['dealname', 'createdate', 'dealstage', 'pipeline', 'respostas_disponibilidade'],
+      properties: ['dealname', 'createdate', 'dealstage', 'pipeline', 'respostas_disponibilidade', 'hubspot_owner_id'],
       limit: 100,
     });
     const out = [];
     const vistos = new Set();
+    // (Renato, 18/12/2026) proprietário da curadoria = dono do negócio no HubSpot (Katy na Essencial, closer do SAL na Completa)
+    let owners = {};
+    try { owners = await (await import('./_donos.js')).mapaOwners(); } catch (e) {}
+    const donoDe = (d) => { const o = owners[String(d.properties?.hubspot_owner_id || '')]; return o ? { nome: String(o.nome || '').split(/\s+/).slice(0, 2).join(' '), email: o.email } : null; };
     for (const d of (deals.results || [])) {
       const uuid = await redis().get(chaveDeal(d.id));
       if (!uuid || vistos.has(uuid)) continue;
@@ -2234,7 +2238,7 @@ export async function listarCuradorias(bruto) {
       const label = [empresa || nome || 'Curadoria', dataBR(b.data) ? `evento ${dataBR(b.data)}` : 'evento a definir'].join(' · ');
       const finalizada = (!!stFinal && String(d.properties?.dealstage) === String(stFinal)) || String(d.properties?.pipeline) === String(PIPE_B2B);
       const jornada = jornadaDaCuradoria(reg, d.properties?.respostas_disponibilidade);
-      out.push({ id: uuid, label, criadoEm: reg.criadoEm || null, finalizada, autor: reg.usuario || null, jornada });
+      out.push({ id: uuid, label, criadoEm: reg.criadoEm || null, finalizada, autor: reg.usuario || null, jornada, dono: donoDe(d) });
     }
     return out;
   } catch (e) { console.error('listarCuradorias falhou:', e.message); return []; }
