@@ -1,5 +1,28 @@
 import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, idsDasRespostas, anexarBriefingAoNegocio, atualizarPropsBriefing, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano, porquesDoPalestrante, avisarCloserEscolha, clienteEhSetorPublico, avisarDonaCurador } from './_lib.js';
 
+// (Renato, 18/12/2026) o nome que o cliente pediu entra na curadoria mesmo quando não combina com o evento, e a
+// IA escreve o porquê CONTRA ele ("inadequado", "recomendamos substituí-lo"). Para o cliente isso soa como
+// crítica ao pedido dele: na tela, esse porquê vira um texto neutro. O texto original fica no registro (time).
+const RE_PORQUE_CONTRA = /inadequad|sem conex[aã]o|n[aã]o (responde|entrega|atende|h[aá] evid)|substitu[ií]|compromete|fora d[oa] (tema|perfil|objetivo)|n[aã]o (é|e) (a melhor|indicad)/i;
+const semAcentoMin = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+function porqueDoNomePedido(cliente, briefing) {
+  const pedido = semAcentoMin(briefing?.palestranteDesejado);
+  if (!pedido || /aceito sugest/.test(pedido)) return;
+  const palavras = new Set(pedido.split(' ').filter((p) => p.length > 2));
+  for (const ind of cliente?.indicacoes || []) {
+    const nome = semAcentoMin(ind.nome).split(' ').filter((p) => p.length > 2);
+    const iguais = nome.filter((p) => palavras.has(p)).length;
+    if (!nome.length || iguais < Math.min(2, nome.length)) continue;   // nome e sobrenome (ou o único nome) batem
+    if (!RE_PORQUE_CONTRA.test((ind.porque || []).join(' '))) continue;
+    ind.pedidoPeloCliente = true;
+    ind.porque = [
+      'Você pediu este nome, então ele está na sua mesa junto com as indicações da curadoria.',
+      'Os outros nomes foram escolhidos pelo seu tema, pelo seu público e pelo resultado que você quer no evento: vale comparar com eles antes de decidir.',
+      'Se quiser seguir com ele, peça a agenda e o investimento: a nossa equipe confirma a disponibilidade e o valor para a sua data.',
+    ];
+  }
+}
+
 // Essencial: nomes pedidos pelo cliente que ficaram fora por ter cachê acima do teto.
 // O psa-ia-board grava a linha `ACIMA_DO_TETO: [A | B]` junto com os nomes.
 const acimaDoTetoDe = (txt) => { const m = String(txt || '').match(/ACIMA_DO_TETO:\s*\[([^\]]*)\]/i); return m ? m[1].split('|').map((x) => x.trim()).filter(Boolean) : []; };
@@ -328,6 +351,7 @@ export default async function handler(req, res) {
     }
 
     const cliente = paraCliente(reg.resultado);
+    porqueDoNomePedido(cliente, reg.briefing);
     // selo de documentação: só para cliente de órgão público. Classifica 1x por curadoria e guarda.
     if (!reg.setorPublico && reg.hubspot?.negocioId) {
       const sp = await clienteEhSetorPublico(reg.hubspot.negocioId);
