@@ -5129,7 +5129,19 @@ const semNomesCache = {};
 function renderNaoEncontrado(id, d) {
   const nomes = (d.naoEncontrados || []).filter(Boolean);
   const varios = nomes.length > 1;
-  $('#resultado').innerHTML = `
+  // (18/12/2026) curadoria por tema que terminou sem nenhum nome (tema + orçamento sem ninguém na base)
+  if (d.semAderencia) {
+    const orc = String(d.orcamento || '').trim();
+    $('#resultado').innerHTML = `
+    <span class="eyebrow">Curadoria concluída</span>
+    <h1>Não encontramos um nome<br>que feche com esse evento.</h1>
+    <p class="leitura">Cruzamos o tema e o público do seu evento com a nossa base, mas nenhum palestrante combinou com o que você pediu${orc ? ` dentro do orçamento informado (${esc(orc)})` : ' dentro do orçamento informado'}.</p>
+    <p class="nao-enc__dica">Um curador da PSA pode buscar opções com você, ou você pode fazer uma nova curadoria com outro orçamento ou um tema mais amplo.</p>
+    <div class="acoes">
+      <button class="btn btn--primary" id="quero-curador">Falar com um curador da PSA</button>
+      <button class="btn btn--ghost" id="nova-curadoria">Fazer uma nova curadoria</button>
+    </div>`;
+  } else $('#resultado').innerHTML = `
     <span class="eyebrow">Curadoria concluída</span>
     <h1>${varios ? 'Esses palestrantes não estão' : 'Esse palestrante não está'}<br>na nossa base.</h1>
     <p class="leitura">Você pediu uma curadoria com ${varios ? 'os nomes abaixo, mas eles não fazem' : 'o nome abaixo, mas ele não faz'} parte da base de palestrantes da PSA. Por isso não conseguimos montar a curadoria com ${varios ? 'eles' : 'ele'}.</p>

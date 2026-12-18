@@ -592,6 +592,15 @@ async function verNomes(s, deps, perguntou) {
   const j = await deps.resultado(id, s.conta && s.conta.sessao).catch(() => null);
   const inds = (j && j.pronto && !j.bloqueada && j.resultado && j.resultado.indicacoes) || [];
   if (inds.length) { await deps.pendente(false); return iniciarMesa(s, j, deps); }
+  // (18/12/2026) a IA terminou sem nenhum nome (tema + orçamento sem ninguém na base): avisa já, sem esperar 20 min
+  if (j && j.semNomes) {
+    await deps.pendente(false);
+    const orc = String(j.orcamento || '').trim();
+    const texto = j.semAderencia
+      ? `Cruzei o seu evento com a nossa base, mas nenhum palestrante combinou com o tema dentro do orçamento informado${orc ? ` (${orc})` : ''}. A nossa equipe pode buscar opções com você.`
+      : 'Os nomes que você pediu não estão na nossa base, então não consegui montar a lista com eles. A nossa equipe pode buscar opções com você.';
+    return deps.enviar({ tipo: 'botoes', texto, botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
+  }
   if (!s.avisouEspera || perguntou) {
     s.avisouEspera = true;
     await deps.pendente(true);

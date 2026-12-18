@@ -154,6 +154,16 @@ export default async function handler(req, res) {
           }
           return res.status(200).json({ id, pronto: false, semNomes: true, naoEncontrados: pedidos });
         }
+        // CURADORIA POR TEMA que terminou VAZIA (18/12/2026, caso EHS Negócios: Economia com orçamento de
+        // R$ 3 mil, ninguém da base cabia). Mesmo sinal da lista fechada: link gravado + nenhum nome = a IA
+        // acabou. Antes a tela girava pra sempre e o reenvio rodava a IA de novo à toa. Os 3 min de folga
+        // protegem o negócio reaproveitado (trava de 3 dias), que pode ter o link vazio da rodada anterior.
+        const desde = Math.max(Date.parse(reg.refeitoEm || '') || 0, Date.parse(reg.criadoEm || '') || 0);
+        if (curadoria.link && !reg.nomesDoCliente && !reg.refeitoEm && !mantidos.length
+            && !lerNomes(curadoria.nomesBruto).length && !acimaDoTetoDe(curadoria.nomesBruto).length
+            && desde && Date.now() - desde >= 3 * 60000) {
+          return res.status(200).json({ id, pronto: false, semNomes: true, semAderencia: true, orcamento: reg.briefing?.orcamento || '' });
+        }
         const TIMEOUT_MIN = Number(process.env.CURADORIA_TIMEOUT_MIN || 8);
         // reenvio automático (02/12/2026, caso Leandro): o n8n da RevOps cai por falta de
         // memória e derruba a execução que estava rodando, sem gravar nada. Estourou o tempo
