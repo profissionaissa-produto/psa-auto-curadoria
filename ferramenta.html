@@ -5182,6 +5182,23 @@ function renderEmProducao(id, dado) {
       <div class="mesa-espera"><i></i></div>
     </div>`;
     const ini = Date.now(), barra = $('.mesa-espera i');
+    // (18/12/2026) consulta a cada 6 s pelo relógio da última consulta. Antes era "(agora - início) % 6000":
+    // com a aba em segundo plano o navegador roda o timer só 1 vez por minuto, o resto ficava sempre igual
+    // e a Mesa nunca mais consultava (nomes prontos, tela parada em "Quase lá").
+    let ultima = 0, consultando = false;
+    const consultar = async () => {
+      if (consultando) return;
+      consultando = true; ultima = Date.now();
+      try {
+        const d = await (await fetchResultado(id)).json();
+        if (!document.body.contains(barra)) return;
+        if (d.semNomes) { clearInterval(t); return renderNaoEncontrado(id, d); }
+        if (!d.pronto) return;
+        clearInterval(t);
+        d.pago ? renderCompleto(d) : renderTeaser({ id, ...d });
+      } catch (e) { /* tenta na próxima */ } finally { consultando = false; }
+    };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && document.body.contains(barra)) consultar(); });
     const t = setInterval(async () => {
       if (barra) barra.style.width = Math.min(95, 5 + (Date.now() - ini) / 1000 / 200 * 90) + '%';
       // (QA 3, baixos) não fica consultando para sempre: depois de 20 min para e oferece recarregar
@@ -5191,14 +5208,7 @@ function renderEmProducao(id, dado) {
         setTimeout(postaAltura, 50);
         return;
       }
-      if ((Date.now() - ini) % 6000 > 1000) return;
-      try {
-        const d = await (await fetchResultado(id)).json();
-        if (d.semNomes) { clearInterval(t); return renderNaoEncontrado(id, d); }
-        if (!d.pronto) return;
-        clearInterval(t);
-        d.pago ? renderCompleto(d) : renderTeaser({ id, ...d });
-      } catch (e) { /* tenta na próxima */ }
+      if (Date.now() - ultima >= 6000) consultar();
     }, 1000);
     mostra('resultado', 0);
     setTimeout(postaAltura, 50);
