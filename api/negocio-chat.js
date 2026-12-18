@@ -8,7 +8,7 @@
 //                "Reunião agendada" e o SAL distribui para um closer (psa-ia-board /api/dist-recomenda).
 // O negócio da curadoria (funil Auto Curadoria, o que gera os nomes) segue à parte, como antes.
 import crypto from 'node:crypto';
-import { hs, redis, criarNegocio, distribuirPeloSAL, analisarPeloSAL, telefoneE164, PIPE_B2B, reservarNegocioB2B, gravarNegocioB2B, liberarNegocioB2B, upsertContatoB2B } from './_lib.js';
+import { hs, redis, chave, criarNegocio, distribuirPeloSAL, analisarPeloSAL, telefoneE164, PIPE_B2B, reservarNegocioB2B, gravarNegocioB2B, liberarNegocioB2B, upsertContatoB2B } from './_lib.js';
 
 const STAGE_EM_QUALIFICACAO = process.env.STAGE_EM_QUALIFICACAO || '1517609126';
 const STAGE_REUNIAO = process.env.STAGE_REUNIAO_AGENDADA || 'decisionmakerboughtin';
@@ -178,6 +178,65 @@ async function seguir(b, concluir) {
   return [200, { ok: true, concluido: true, distribuido: !!dist }];
 }
 
+// (Renato, 18/12/2026) os palestrantes que o cliente viu no chat vão para o negócio do B2B, no campo
+// `palestrantes_apresentados`: a proposta deste negócio sai com eles (a prévia automática da IA Curadoria
+// é barrada no psa-ia-board /api/curadoria/trava-proposta). O chat manda o id da curadoria; a lista é
+// lida da curadoria e regravada quando muda (o cliente pode trocar nomes na Mesa). Rotina a cada 5 min.
+const K_NOMES = 'ac:b2bchat:nomes';   // sorted set: token -> quando a curadoria foi ligada (ms)
+const NOMES_DIAS = 3;
+
+async function gravarNomes(token, reg) {
+  if (!reg?.previaId || !reg.dealId) return false;
+  const cur = JSON.parse((await redis().get(chave(reg.previaId))) || 'null');
+  const inds = (cur?.resultado?.indicacoes || []).filter((i) => i && i.nome && !i._teste);
+  if (!inds.length) return false;
+  const linhas = inds.map((i, n) => `${n + 1}. ${txt(i.nome, 120)}${i.valorVenda ? ` (${txt(i.valorVenda, 60)})` : ''}`);
+  const valor = [
+    ...linhas,
+    '',
+    'A proposta deste negócio sai com estes nomes: foram os que o cliente viu na Auto Curadoria.',
+    `Curadoria: https://psa-auto-curadoria.vercel.app/ferramenta?id=${reg.previaId}`,
+  ].join('\n');
+  const hash = crypto.createHash('sha1').update(valor).digest('hex');
+  if (hash === reg.nomesHash) return false;
+  await gravar(reg.dealId, { palestrantes_apresentados: valor });
+  const fresco = JSON.parse((await redis().get(K_TOKEN(token))) || 'null') || reg;
+  await redis().set(K_TOKEN(token), JSON.stringify({ ...fresco, nomesHash: hash }), 'EX', DIAS_30);
+  console.log('B2BCHAT_NOMES', reg.dealId, inds.length);
+  return true;
+}
+
+async function ligarCuradoria(b) {
+  const token = txt(b.token, 60), previaId = txt(b.previaId, 60);
+  if (!/^[0-9a-f-]{36}$/i.test(token) || !/^[0-9a-f-]{36}$/i.test(previaId)) return [400, { ok: false }];
+  const r = redis();
+  const reg = JSON.parse((await r.get(K_TOKEN(token))) || 'null');
+  if (!reg) return [404, { ok: false }];
+  if (!(await r.exists(chave(previaId)))) return [404, { ok: false }];
+  if (reg.previaId !== previaId) {
+    reg.previaId = previaId;
+    delete reg.nomesHash;
+    await r.set(K_TOKEN(token), JSON.stringify(reg), 'EX', DIAS_30);
+    await r.zadd(K_NOMES, Date.now(), token);
+  }
+  await gravarNomes(token, reg).catch((e) => console.error('B2BCHAT_NOMES_FALHOU', reg.dealId, e.message));
+  return [200, { ok: true }];
+}
+
+async function atualizarNomes() {
+  const r = redis();
+  await r.zremrangebyscore(K_NOMES, '-inf', Date.now() - NOMES_DIAS * 86400000);
+  const tokens = await r.zrange(K_NOMES, 0, 49);
+  let gravados = 0;
+  for (const token of tokens) {
+    const reg = JSON.parse((await r.get(K_TOKEN(token))) || 'null');
+    if (!reg) { await r.zrem(K_NOMES, token); continue; }
+    try { if (await gravarNomes(token, reg)) gravados++; }
+    catch (e) { console.error('B2BCHAT_NOMES_FALHOU', reg.dealId, e.message); }
+  }
+  return { vistos: tokens.length, gravados };
+}
+
 // Cenário 2 (Renato, 17/12/2026): parou no meio da conversa. Rotina da Vercel (vercel.json) a cada
 // 5 min: quem está sem responder há PARADO_MIN minutos (10, pedido do Renato) e não terminou tem o negócio distribuído pelo
 // SAL, SEM mudar a etapa (segue "Em qualificação"). Cada negócio é distribuído uma vez só.
@@ -223,7 +282,10 @@ export default async function handler(req, res) {
     const seg = process.env.CRON_SECRET;
     const ok = seg ? req.headers.authorization === `Bearer ${seg}` : /vercel-cron/i.test(req.headers['user-agent'] || '');
     if (!ok) return res.status(401).json({ ok: false });
-    try { return res.status(200).json(await distribuirParados()); }
+    try {
+      const nomes = await atualizarNomes().catch((e) => { console.error('B2BCHAT_NOMES_ROTINA', e.message); return null; });
+      return res.status(200).json({ ...(await distribuirParados()), nomes });
+    }
     catch (e) { console.error('B2BCHAT_PARADOS_FALHOU', e.message); return res.status(500).json({ ok: false }); }
   }
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
@@ -239,7 +301,8 @@ export default async function handler(req, res) {
     const [st, corpo] = b.acao === 'abrir' ? await abrir(b, ip)
       : b.acao === 'atualizar' ? await seguir(b, false)
         : b.acao === 'concluir' ? await seguir(b, true)
-          : [400, { ok: false }];
+          : b.acao === 'curadoria' ? await ligarCuradoria(b)
+            : [400, { ok: false }];
     return res.status(st).json(corpo);
   } catch (e) {
     console.error('B2BCHAT_FALHOU', b.acao, e.message);

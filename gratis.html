@@ -1964,7 +1964,17 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
         if (!j || !j.token) { ev('lp_b2b_erro', 'abrir'); return deNovo(); }   // uma segunda tentativa
         st.b2b = j.token; salvar();
         if (st.b2bConcluir) negocioB2B('concluir'); else negocioB2B('atualizar');
+        curadoriaB2B();
       }).catch(function () { b2bAbrindo = false; ev('lp_b2b_erro', 'abrir'); deNovo(); });
+  }
+  // (Renato, 18/12/2026) liga a curadoria ao negócio do B2B: os nomes que a pessoa vê vão para o negócio
+  function curadoriaB2B() {
+    var pid = st.previa && st.previa.id;
+    if (!st.b2b || !pid || st.b2bPrevia === pid) return;
+    st.b2bPrevia = pid; salvar();
+    fetch('/api/negocio-chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ acao: 'curadoria', token: st.b2b, previaId: pid }), keepalive: true })
+      .then(function (r) { if (!r.ok) { st.b2bPrevia = ''; salvar(); ev('lp_b2b_erro', 'curadoria ' + r.status); } })
+      .catch(function () { st.b2bPrevia = ''; salvar(); ev('lp_b2b_erro', 'curadoria'); });
   }
   function negocioB2B(acao) {
     if (acao === 'concluir') st.b2bConcluir = true;
@@ -2204,6 +2214,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     }) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (x) {
       if (!x.ok || !x.j.id) return previaFalhou();
       st.previa = { estado: 'gerando', id: x.j.id, em: Date.now() }; salvar();
+      curadoriaB2B();
       esperarPrevia();
     }).catch(previaFalhou);
   }
@@ -2242,6 +2253,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
   }
   function tirarEspera() { clearInterval(esperaTimer); if (esperaEl) esperaEl.remove(); esperaEl = null; }
   function esperarPrevia() {
+    curadoriaB2B();   // quem recarregou a página no meio da espera
     cartaoEspera();
     var id = st.previa && st.previa.id; if (!id) return previaFalhou();
     var limite = (st.previa.em || Date.now()) + 9 * 60 * 1000;
