@@ -1777,7 +1777,11 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     var sl = st.slots || {}, l = [];
     var ev0 = String(sl.resumoEvento || sl.contexto || '').replace(/\s+/g, ' ').trim();
     if (ev0) l.push('• Evento: ' + ev0);
+    var pr = st.pratico || {};
     if (sl.data) l.push('• Data: ' + sl.data.split('-').reverse().join('/'));
+    else if (pr.data) l.push('• Data: a definir');
+    if (sl.horario || pr.horario) l.push('• Horário: ' + (sl.horario || 'a definir'));
+    if (sl.duracao || pr.duracao) l.push('• Duração: ' + (sl.duracao || 'a definir'));
     if (sl.formato) l.push('• Formato: ' + sl.formato);
     var obj = valorTopico(2); if (obj) l.push('• Objetivo: ' + obj);
     var tema = valorTopico(3); if (tema) l.push('• Tema: ' + tema);
@@ -1827,6 +1831,55 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     st.widget = { campo: 'orcamentoLP', tipo: 'texto', atalhos: ATALHOS_ORC, placeholder: 'Ou escreva o valor, ex.: 6 mil' };
     if (ehEss()) st.widget.atalhos = ['Até R$ 3 mil', 'Até R$ 5 mil', 'Até R$ 8 mil', 'Até R$ 10 mil'];
     salvar(); widget(st.widget); rolar(); manterNaTela();
+  }
+  // ── (Renato, 18/12/2026) data, horário e duração antes do cachê. Pula o que a pessoa já contou;
+  //    "A definir" vale como resposta (fica em st.pratico e não volta a ser perguntado). ──
+  var DURACOES_LP = ['30 minutos', '45 minutos', '1 hora', '1 hora e 30 minutos', '2 horas', 'Meio período', 'Dia inteiro'];
+  var PRATICO_LP = {
+    dataLP: { slot: 'data', msg: 'Qual a data do evento? Se ainda está planejando, toque em "A definir".' },
+    horarioLP: { slot: 'horario', msg: 'E a palestra começa que horas?' },
+    duracaoLP: { slot: 'duracao', msg: 'E quanto tempo de palestra?' }
+  };
+  function proximoPratico() {
+    var s = st.slots || {}, feito = st.pratico || {};
+    return ['dataLP', 'horarioLP', 'duracaoLP'].filter(function (c) { var k = PRATICO_LP[c].slot; return !s[k] && !feito[k]; })[0] || '';
+  }
+  function widgetPratico(c) {
+    var w = c === 'dataLP' ? { campo: c, tipo: 'data', atalhos: ['A definir'], min: new Date().toISOString().slice(0, 10) }
+      : c === 'horarioLP' ? { campo: c, tipo: 'hora', atalhos: ['A definir'] }
+        : { campo: c, tipo: 'texto', atalhos: DURACOES_LP.slice(0, 5).concat(['A definir']), placeholder: 'Ou escreva, ex.: 50 minutos' };
+    st.campo = c; st.widget = w; salvar(); widget(w); rolar(); manterNaTela();
+  }
+  function pedirPratico() {
+    var c = proximoPratico();
+    if (!c) return pedirOrcamento();
+    var m = PRATICO_LP[c].msg;
+    st.hist.push({ role: 'santiago', content: m }); bolha('m', m);
+    falar('', m.length);
+    widgetPratico(c);
+    ev('lp_pergunta', PRATICO_LP[c].slot);
+  }
+  function respPratico(valor, rotulo) {
+    calarMarcio(); entrada.innerHTML = '';
+    var c = st.campo, k = PRATICO_LP[c].slot, v = String(valor || '').trim();
+    bolha('u', rotulo || v); st.hist.push({ role: 'user', content: rotulo || v });
+    st.slots = st.slots || {}; st.pratico = st.pratico || {};
+    var aDefinir = /^(a definir|n[aã]o sei|ainda n[aã]o sei|sem data|indefinid\w*)$/i.test(v);
+    if (aDefinir) st.pratico[k] = 'A definir';
+    else if (k === 'data' && /^\d{4}-\d{2}-\d{2}$/.test(v)) st.slots.data = v;
+    else if (k === 'horario' && /^\d{1,2}:\d{2}$/.test(v)) st.slots.horario = v;
+    else if (k === 'duracao') st.slots.duracao = DURACOES_LP.filter(function (d) { return d.toLowerCase() === v.toLowerCase(); })[0] || v.slice(0, 60);
+    else {
+      var e = k === 'data' ? 'Escolhe a data no calendário ou toque em "A definir".' : 'Escolhe o horário ou toque em "A definir".';
+      st.hist.push({ role: 'santiago', content: e }); bolha('m', e);
+      return widgetPratico(c);
+    }
+    st.campo = ''; salvar();
+    negocioB2B('atualizar');
+    if (proximoPratico()) return pedirPratico();
+    if (!st.teto) return pedirOrcamento();
+    if (st.confirmou) return comecarPrevia();
+    pedirConfirmacao();
   }
   function pedirOrcamento() {
     var m = ehEss() ? 'Última pergunta sobre o evento: quanto você pode investir no cachê? Na Essencial eu busco palestrantes até R$ 10 mil.' : 'Última pergunta sobre o evento: quanto você pode investir no cachê do palestrante?';
@@ -2022,6 +2075,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     if (ocupado) return;
     if (st.escolhaNome) { var esc = st.escolhaNome.opcoes.filter(function (n) { return n.toLowerCase() === String(valor || '').trim().toLowerCase(); })[0]; return escolheuNome(esc || String(valor || '').trim() || null, rotulo || valor); }
     if (st.campo === 'orcamentoLP') return respOrcamento(valor, rotulo);
+    if (PRATICO_LP[st.campo]) return respPratico(valor, rotulo);
     // na confirmação, "pode ser até 5 mil" ajusta o orçamento aqui mesmo (a IA não guarda esse valor)
     if (st.campo === 'confirmar' && /(or[cç]amento|cach[eê]|invest|verba|valor|\bmil\b|r\$)/i.test(String(valor || '')) && lerValor(valor)) return respOrcamento(valor, rotulo);
     if (st.campo === 'confirmar') {
@@ -2081,6 +2135,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     var fimComContato = !st.previa && j.completo && st.contatoInicio;
     if (!st.previa && ((!j.completo && j.widget && j.widget.campo === 'email') || fimComContato)) {
       st.previaPendente = fimComContato ? { mensagem: '', widget: null } : { mensagem: j.mensagem || '', widget: j.widget };
+      if (proximoPratico()) return pedirPratico();   // (Renato, 18/12/2026) data, horário e duração
       if (!st.teto) return pedirOrcamento();   // (Márcio, 10/12/2026) quanto pode investir no cachê
       if (!st.confirmou) return pedirConfirmacao();
       return comecarPrevia();
@@ -2497,6 +2552,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     if (st.completo) mostrarCadastro();
     else if (st.escolhaNome) mostrarEscolhaNome(false);   // recarregou no meio da escolha do nome
     else if (st.previaPendente && st.confirmou) { if (st.previa && st.previa.id) esperarPrevia(); else { st.previa = { estado: 'criando', em: Date.now() }; criarPrevia(); } if (st.contatoCedo) seguirParaContato(); }
+    else if (st.previaPendente && PRATICO_LP[st.campo]) widgetPratico(st.campo);   // recarregou no meio da data/horário/duração
     else if (st.previaPendente && !st.teto && st.campo === 'orcamentoLP') widgetOrcamento();
     else if (st.previaPendente) { st.campo = 'confirmar'; widget(st.widget && st.widget.campo === 'confirmar' ? st.widget : { campo: 'confirmar', tipo: 'texto', atalhos: [OK_RESUMO], placeholder: 'Ou escreva o que quer ajustar…' }); }
     else {
