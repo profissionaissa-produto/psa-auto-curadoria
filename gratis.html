@@ -2360,6 +2360,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
           st.conta = { sessao: j.sessao, email: dados.email };
           if (j.previaId && !(st.previa && st.previa.id)) st.previa = { estado: 'pronta', id: j.previaId };
           salvar(); atualizarRoteiro();   // conta criada: os campos deixam de ser editáveis
+          curadoriaB2B();   // (18/12/2026) prévia que falhou e saiu pelo cadastro: os nomes também vão para o negócio do B2B
           try { localStorage.setItem('ac_sessao', j.sessao); localStorage.setItem('ac_ultimo_email', dados.email); } catch (e) {}
           ev('cadastro');
           try { (window._hsq = window._hsq || []).push(['identify', { email: dados.email }]); window._hsq.push(['trackPageView']); } catch (e) {}
