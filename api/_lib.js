@@ -434,6 +434,17 @@ export async function analisarPeloSAL(dealId) {
     return j;
   } catch (e) { console.error('SAL_ANALISE falhou:', dealId, e.message); return null; }
 }
+// Nomes do chat gravados no negócio B2B (Renato, 18/12/2026): o SAL roda a IA Curadoria do negócio de
+// novo, troca os nomes dela pelos que o cliente viu e solta UMA prévia com eles (/api/curadoria/auto-curadoria).
+const CURADORIA_AC_URL = process.env.CURADORIA_AC_URL || DIST_URL.replace(/\/api\/dist-recomenda$/, '/api/curadoria/auto-curadoria');
+export async function curadoriaPeloSAL(dealId) {
+  const segredo = await distSecret();
+  if (!segredo) return null;
+  try {
+    const r = await fetch(CURADORIA_AC_URL, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${segredo}` }, body: JSON.stringify({ dealId: String(dealId) }), signal: AbortSignal.timeout(40000) });
+    return { status: r.status, ...(await r.json().catch(() => ({}))) };
+  } catch (e) { console.error('SAL_CURADORIA_AC falhou:', dealId, e.message); return null; }
+}
 // Pedido de cotação acima da faixa (Renato, 14/12/2026): NÃO abre mais negócio no Funil de Vendas B2B.
 // Só vai para o B2B quando fechar (moverFechamentoParaB2B). Aqui vira nota no próprio negócio da
 // curadoria; o aviso para a equipe sai pelo evento fora_faixa (aba Eventos + proprietário).

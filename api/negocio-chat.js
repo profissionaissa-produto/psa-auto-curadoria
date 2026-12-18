@@ -8,7 +8,7 @@
 //                "Reunião agendada" e o SAL distribui para um closer (psa-ia-board /api/dist-recomenda).
 // O negócio da curadoria (funil Auto Curadoria, o que gera os nomes) segue à parte, como antes.
 import crypto from 'node:crypto';
-import { hs, redis, chave, criarNegocio, distribuirPeloSAL, analisarPeloSAL, telefoneE164, PIPE_B2B, reservarNegocioB2B, gravarNegocioB2B, liberarNegocioB2B, upsertContatoB2B } from './_lib.js';
+import { hs, redis, chave, criarNegocio, distribuirPeloSAL, analisarPeloSAL, curadoriaPeloSAL, telefoneE164, PIPE_B2B, reservarNegocioB2B, gravarNegocioB2B, liberarNegocioB2B, upsertContatoB2B } from './_lib.js';
 
 const STAGE_EM_QUALIFICACAO = process.env.STAGE_EM_QUALIFICACAO || '1517609126';
 const STAGE_REUNIAO = process.env.STAGE_REUNIAO_AGENDADA || 'decisionmakerboughtin';
@@ -202,11 +202,17 @@ async function gravarNomes(token, reg) {
     'A proposta deste negócio sai com estes nomes: foram os que o cliente viu na Auto Curadoria.',
     `Curadoria: https://psa-auto-curadoria.vercel.app/ferramenta?id=${previaId}`,
   ].join('\n');
-  const hash = crypto.createHash('sha1').update(valor).digest('hex');
+  // o que o SAL lê para a IA Curadoria e a prévia saírem com estes nomes (psa-ia-board lib/auto-curadoria)
+  const ref = JSON.stringify({
+    negocio: String(cur?.hubspot?.negocioId || ''), previa: previaId,
+    nomes: inds.map((i) => ({ nome: txt(i.nome, 120), id: String(i.id_contato || '') })),
+  });
+  const hash = crypto.createHash('sha1').update(valor + ref).digest('hex');
   if (hash === (await redis().get(K_HASH(token)))) return false;
-  await gravar(reg.dealId, { palestrantes_apresentados: valor });
+  await gravar(reg.dealId, { palestrantes_apresentados: valor, auto_curadoria_ref: ref });
   await redis().set(K_HASH(token), hash, 'EX', DIAS_30);
-  console.log('B2BCHAT_NOMES', reg.dealId, inds.length);
+  const sal = await curadoriaPeloSAL(reg.dealId);
+  console.log('B2BCHAT_NOMES', reg.dealId, inds.length, JSON.stringify(sal).slice(0, 120));
   return true;
 }
 
