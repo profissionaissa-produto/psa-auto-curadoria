@@ -1970,11 +1970,11 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
   // (Renato, 18/12/2026) liga a curadoria ao negócio do B2B: os nomes que a pessoa vê vão para o negócio
   function curadoriaB2B() {
     var pid = st.previa && st.previa.id;
-    if (!st.b2b || !pid || st.b2bPrevia === pid) return;
-    st.b2bPrevia = pid; salvar();
+    if (!st.b2b || !pid || st.b2bCur === pid) return;
+    st.b2bCur = pid; salvar();
     fetch('/api/negocio-chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ acao: 'curadoria', token: st.b2b, previaId: pid }), keepalive: true })
-      .then(function (r) { if (!r.ok) { st.b2bPrevia = ''; salvar(); ev('lp_b2b_erro', 'curadoria ' + r.status); } })
-      .catch(function () { st.b2bPrevia = ''; salvar(); ev('lp_b2b_erro', 'curadoria'); });
+      .then(function (r) { if (!r.ok) { st.b2bCur = ''; salvar(); ev('lp_b2b_erro', 'curadoria ' + r.status); } })
+      .catch(function () { st.b2bCur = ''; salvar(); ev('lp_b2b_erro', 'curadoria'); });
   }
   function negocioB2B(acao) {
     if (acao === 'concluir') st.b2bConcluir = true;
@@ -2279,6 +2279,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     else { log.appendChild(d); rolar(); }
   }
   function previaPronta(total) {
+    curadoriaB2B();
     if (st.contatoCedo) {
       var no = esperaEl; clearInterval(esperaTimer); esperaEl = null;
       st.previa.estado = 'pronta'; st.previa.total = total;

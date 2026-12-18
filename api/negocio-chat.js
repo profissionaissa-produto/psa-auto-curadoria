@@ -184,10 +184,15 @@ async function seguir(b, concluir) {
 // lida da curadoria e regravada quando muda (o cliente pode trocar nomes na Mesa). Rotina a cada 5 min.
 const K_NOMES = 'ac:b2bchat:nomes';   // sorted set: token -> quando a curadoria foi ligada (ms)
 const NOMES_DIAS = 3;
+// chaves próprias: o "concluir" leva ~40 s (análise do SAL) e regrava o registro do token no fim;
+// guardado ali, o id da curadoria que chegou no meio se perdia (teste de 18/12/2026)
+const K_PREV = (t) => `ac:b2bchat:prev:${t}`;
+const K_HASH = (t) => `ac:b2bchat:nomeshash:${t}`;
 
 async function gravarNomes(token, reg) {
-  if (!reg?.previaId || !reg.dealId) return false;
-  const cur = JSON.parse((await redis().get(chave(reg.previaId))) || 'null');
+  const previaId = await redis().get(K_PREV(token));
+  if (!previaId || !reg?.dealId) return false;
+  const cur = JSON.parse((await redis().get(chave(previaId))) || 'null');
   const inds = (cur?.resultado?.indicacoes || []).filter((i) => i && i.nome && !i._teste);
   if (!inds.length) return false;
   const linhas = inds.map((i, n) => `${n + 1}. ${txt(i.nome, 120)}${i.valorVenda ? ` (${txt(i.valorVenda, 60)})` : ''}`);
@@ -195,13 +200,12 @@ async function gravarNomes(token, reg) {
     ...linhas,
     '',
     'A proposta deste negócio sai com estes nomes: foram os que o cliente viu na Auto Curadoria.',
-    `Curadoria: https://psa-auto-curadoria.vercel.app/ferramenta?id=${reg.previaId}`,
+    `Curadoria: https://psa-auto-curadoria.vercel.app/ferramenta?id=${previaId}`,
   ].join('\n');
   const hash = crypto.createHash('sha1').update(valor).digest('hex');
-  if (hash === reg.nomesHash) return false;
+  if (hash === (await redis().get(K_HASH(token)))) return false;
   await gravar(reg.dealId, { palestrantes_apresentados: valor });
-  const fresco = JSON.parse((await redis().get(K_TOKEN(token))) || 'null') || reg;
-  await redis().set(K_TOKEN(token), JSON.stringify({ ...fresco, nomesHash: hash }), 'EX', DIAS_30);
+  await redis().set(K_HASH(token), hash, 'EX', DIAS_30);
   console.log('B2BCHAT_NOMES', reg.dealId, inds.length);
   return true;
 }
@@ -213,10 +217,9 @@ async function ligarCuradoria(b) {
   const reg = JSON.parse((await r.get(K_TOKEN(token))) || 'null');
   if (!reg) return [404, { ok: false }];
   if (!(await r.exists(chave(previaId)))) return [404, { ok: false }];
-  if (reg.previaId !== previaId) {
-    reg.previaId = previaId;
-    delete reg.nomesHash;
-    await r.set(K_TOKEN(token), JSON.stringify(reg), 'EX', DIAS_30);
+  if ((await r.get(K_PREV(token))) !== previaId) {
+    await r.set(K_PREV(token), previaId, 'EX', DIAS_30);
+    await r.del(K_HASH(token));
     await r.zadd(K_NOMES, Date.now(), token);
   }
   await gravarNomes(token, reg).catch((e) => console.error('B2BCHAT_NOMES_FALHOU', reg.dealId, e.message));
