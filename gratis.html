@@ -675,7 +675,7 @@ select.campo{flex:0 1 130px;cursor:pointer}
 }
 /* Mesa dentro da LP (Renato, 18/12/2026): continua dentro da conversa. A fala do Márcio é um balão normal,
    a Mesa vem logo abaixo, no histórico; só some a caixa de escrever/falar. */
-.chat.chat--mesa .entrada,.chat.chat--mesa .recomecar{display:none!important}
+.chat.chat--mesa .entrada,.chat.chat--mesa .recomecar,.chat.chat--mesa .log>.inicio{display:none!important}
 .chat.chat--mesa .chat-top .roteiro{display:none}
 .mesa-lp{padding:0;flex:none}
 html.pele-lp .log .mesa-lp{margin-left:42px}
@@ -2659,8 +2659,11 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
   // A Mesa é a mesma da ferramenta (/ferramenta?vista=mesa), num iframe no lugar da conversa: um nome por vez,
   // Manter/Trocar com a reserva. "Pedir agenda e investimento" leva para a ferramenta (página inteira).
   var CHAVE_MESA = 'ac_lp_mesa';
-  function mostrarMesa(id) {
-    try { localStorage.setItem(CHAVE_MESA, JSON.stringify({ id: id, em: Date.now() })); } catch (e) {}
+  function mostrarMesa(id, slotsSalvos) {
+    // guarda também o briefing: quem recarrega a página vê a Mesa com o "Seu briefing" preenchido ao lado
+    var temSlots = st.slots && Object.keys(st.slots).some(function (k) { return k !== 'orcamento' && st.slots[k]; });
+    if (!temSlots && slotsSalvos) { st.slots = slotsSalvos; try { atualizarRoteiro(); } catch (e) {} }
+    try { localStorage.setItem(CHAVE_MESA, JSON.stringify({ id: id, em: Date.now(), slots: temSlots ? st.slots : (slotsSalvos || null) })); } catch (e) {}
     var chat = $('.chat');
     if (chat.querySelector('.mesa-lp')) return;
     calarMarcio && calarMarcio();
@@ -2699,7 +2702,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
   // voltou à LP depois de liberar os nomes: a Mesa continua aqui (por 14 dias)
   try {
     var mesaSalva = JSON.parse(localStorage.getItem(CHAVE_MESA) || 'null');
-    if (mesaSalva && mesaSalva.id && Date.now() - mesaSalva.em < 14 * 864e5 && localStorage.getItem('ac_sessao')) setTimeout(function () { mostrarMesa(mesaSalva.id); }, 0);
+    if (mesaSalva && mesaSalva.id && Date.now() - mesaSalva.em < 14 * 864e5 && localStorage.getItem('ac_sessao')) setTimeout(function () { mostrarMesa(mesaSalva.id, mesaSalva.slots); }, 0);
   } catch (e) {}
 
   ev('lp_visita');
