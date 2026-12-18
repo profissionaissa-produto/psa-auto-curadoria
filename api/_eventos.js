@@ -1,4 +1,21 @@
-import { redis, hs, ownersToken, stageCuradoria } from './_lib.js';
+import { redis, hs, ownersToken, stageCuradoria, ESCOLHA_DONO_CURADORIA } from './_lib.js';
+import { mapaOwners } from './_donos.js';
+
+// (Renato, 18/12/2026) o aviso vai SEMPRE para o proprietário da curadoria = dono do negócio no HubSpot
+// (Katy na Essencial, closer do SAL na Completa). Sem negócio (ex.: empresa nova), cai no dono da empresa.
+async function donoDaCuradoria(dealId) {
+  if (!dealId) return null;
+  const escolha = ESCOLHA_DONO_CURADORIA.get(String(dealId));
+  if (escolha) await Promise.race([escolha.catch(() => {}), new Promise((r) => setTimeout(r, 30000))]);
+  try {
+    const d = await hs(`/crm/v3/objects/deals/${dealId}?properties=hubspot_owner_id`, 'GET');
+    const id = String(d.properties?.hubspot_owner_id || '');
+    if (!id) return null;
+    let email = '';
+    try { email = (await mapaOwners())[id]?.email || ''; } catch (e) {}
+    return { id, email };
+  } catch (e) { console.error('EVENTO_DONO_CURADORIA', dealId, String(e.message || e).slice(0, 150)); return null; }
+}
 
 /* ── Avisos ao proprietário + painel de eventos (Renato, 11/12/2026) ─────────────────────
  * Seis eventos das empresas da Auto Curadoria:
@@ -109,7 +126,8 @@ export async function registrarEvento(tipo, reg = {}, d = {}) {
     if (!TIPOS_EVENTO[tipo]) return;
     const curadoriaId = d.curadoriaId || reg.id || '';
     const dealId = String(reg.hubspot?.negocioId || '');
-    const dono = await donoDaEmpresa(reg);
+    const daCuradoria = await donoDaCuradoria(dealId);
+    const dono = daCuradoria?.email || (dealId ? '' : await donoDaEmpresa(reg));
     const titulo = montar(tipo, reg, d).slice(0, 250);
     const ev = {
       id: Math.random().toString(36).slice(2, 10), em: new Date().toISOString(), tipo, titulo,
@@ -120,8 +138,8 @@ export async function registrarEvento(tipo, reg = {}, d = {}) {
     await redis().lpush(K_EVENTOS, JSON.stringify(ev));
     await redis().ltrim(K_EVENTOS, 0, 2999);
     console.log('EVENTO_AC', tipo, ev.empresa, dono || '(sem proprietário)', dealId);
-    if (!dono || !dealId || ehTeste(ev.empresa, [ev.autor])) return;
-    const ownerId = await ownerIdDoEmail(dono);
+    if (!dealId || ehTeste(ev.empresa, [ev.autor])) return;
+    const ownerId = daCuradoria?.id || (dono ? await ownerIdDoEmail(dono) : '');
     if (!ownerId) return;
     const texto = [
       titulo,

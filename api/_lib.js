@@ -752,6 +752,8 @@ export async function proximoDonoAC() {
   } catch (e) { console.error('revezamento de dono falhou:', e.message); return DONOS_AC_PADRAO[Date.now() % DONOS_AC_PADRAO.length]; }
 }
 
+// negócio da curadoria -> promessa da escolha do dono pelo SAL (mesma execução da função)
+export const ESCOLHA_DONO_CURADORIA = new Map();
 export async function criarNegocioCuradoria(contatoId, briefing, id, notaExtra = '', usuario = null) {
   const props = _propsBriefing(briefing);
   props.hubspot_owner_id = await proximoDonoAC();
@@ -770,9 +772,13 @@ export async function criarNegocioCuradoria(contatoId, briefing, id, notaExtra =
   // Em segundo plano: se o SAL falhar, o negócio fica com a Katy. Só curadoria de assinante (`usuario`):
   // a prévia da LP grátis já tem o negócio do chat no B2B, distribuído pelo SAL (não conta duas vezes).
   if (usuario && briefing?.produto === 'completa') {
-    waitUntil(distribuirPeloSAL(deal.id, { curadoria: true })
+    const p = distribuirPeloSAL(deal.id, { curadoria: true })
       .then((j) => console.log('CURADORIA_DONO_SAL', deal.id, j?.atribuido || '(sem troca)', j?.primary?.nome || '', j?.skip || ''))
-      .catch((e) => console.error('CURADORIA_DONO_SAL_FALHOU', deal.id, e.message)));
+      .catch((e) => console.error('CURADORIA_DONO_SAL_FALHOU', deal.id, e.message))
+      .finally(() => setTimeout(() => ESCOLHA_DONO_CURADORIA.delete(String(deal.id)), 60000));
+    // o aviso "Nova curadoria" (registrarEvento) espera esta escolha para ir ao closer certo
+    ESCOLHA_DONO_CURADORIA.set(String(deal.id), p);
+    waitUntil(p);
   }
   return { negocioId: deal.id };
 }
