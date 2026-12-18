@@ -166,7 +166,8 @@ async function seguir(b, concluir) {
   // Marca antes (duas chamadas seguidas não distribuem duas vezes).
   const vez = await r.set(`ac:b2bchat:concluir:${token}`, '1', 'EX', DIAS_30, 'NX');
   if (!vez) return [200, { ok: true, concluido: true }];
-  try { await gravar(reg.dealId, { ...props, dealstage: STAGE_REUNIAO, pipedrive___data_de_qualificacao: meiaNoite(hojeISO()) }); }
+  // (Renato, 18/12/2026) `auto_curadoria_chat`: foi até o fim / não completou (gatilho do WhatsApp do Léo)
+  try { await gravar(reg.dealId, { ...props, dealstage: STAGE_REUNIAO, pipedrive___data_de_qualificacao: meiaNoite(hojeISO()), auto_curadoria_chat: 'concluiu' }); }
   catch (e) { await r.del(`ac:b2bchat:concluir:${token}`); throw e; }
   // análise do SAL antes da distribuição (refaz se já foi analisado como parado: agora tem a conversa toda)
   const analise = await analisarPeloSAL(reg.dealId);
@@ -243,8 +244,7 @@ async function gravarNomes(token, reg) {
   const mantidos = Array.isArray(cur?.mesaDecisao?.manter) ? cur.mesaDecisao.manter : [];
   const hash = crypto.createHash('sha1').update(valor + ref + JSON.stringify(trocas) + JSON.stringify(mantidos)).digest('hex');
   if (hash === (await redis().get(K_HASH(token)))) return false;
-  // (Renato, 18/12/2026) `auto_curadoria_link`: só o link, para o fluxo do Léo mandar no WhatsApp quando a curadoria termina
-  await gravar(reg.dealId, { palestrantes_apresentados: valor, auto_curadoria_ref: ref, auto_curadoria_link: `https://psa-auto-curadoria.vercel.app/ferramenta?id=${previaId}` });
+  await gravar(reg.dealId, { palestrantes_apresentados: valor, auto_curadoria_ref: ref });
   await observacaoDosNomes(token, reg.dealId, previaId, inds, trocas, mantidos)
     .catch((e) => console.error('B2BCHAT_NOTA_FALHOU', reg.dealId, e.message));
   await redis().set(K_HASH(token), hash, 'EX', DIAS_30);
@@ -297,6 +297,9 @@ async function distribuirParados() {
     const reg = JSON.parse((await r.get(K_TOKEN(token))) || 'null');
     if (reg && !reg.concluido && !reg.distribuido) regs[token] = reg;
   }
+  // parou no meio há 10 min: marca "não completou" (se voltar e terminar, o concluir troca para "concluiu")
+  await Promise.all(Object.values(regs).filter((reg) => !reg.tentativas).map((reg) =>
+    gravar(reg.dealId, { auto_curadoria_chat: 'nao_concluiu' }).catch((e) => console.error('B2BCHAT_STATUS_FALHOU', reg.dealId, e.message))));
   await Promise.all(Object.values(regs).filter((reg) => !reg.tentativas).map(async (reg) => {
     const a = await analisarPeloSAL(reg.dealId);
     console.log('B2BCHAT_PARADO_ANALISE', reg.dealId, JSON.stringify(a || {}).slice(0, 200));
