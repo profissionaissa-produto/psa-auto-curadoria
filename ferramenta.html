@@ -4022,35 +4022,50 @@ async function popupSenha() {
   let r = null; try { r = await postJSON('/api/conta', { acao: 'eu', sessao: sessaoAtual }); } catch (e) {}
   const segue = () => { if (VEIO_AGENDA) irParaDisponibilidade(); };
   if (!r || !r.ok || !r.semSenha) return segue();
-  const email = (r.usuario && r.usuario.email) || '';
+  CONTA_EMAIL = (r.usuario && r.usuario.email) || '';
+  abrirPopupSenha(false).then(segue);
+}
+// (Renato, 18/12/2026) senha + código do WhatsApp (garante que o telefone é real). paraAgenda: aberto pelo
+// pedido de disponibilidade (o servidor respondeu precisaSenha). Resolve true se salvou.
+let CONTA_EMAIL = '';
+function abrirPopupSenha(paraAgenda) {
+  return new Promise((resolve) => {
+  const email = CONTA_EMAIL;
+  const segue = () => {};
   const fundo = document.createElement('div');
   fundo.setAttribute('role', 'dialog'); fundo.setAttribute('aria-modal', 'true'); fundo.setAttribute('aria-label', 'Salve a sua senha');
   fundo.style.cssText = 'position:fixed;inset:0;z-index:200;background:#0e111680;display:grid;place-items:center;padding:16px';
   fundo.innerHTML = `<div style="background:#fff;color:#0e1116;border-radius:20px;max-width:420px;width:100%;padding:26px 24px 20px;box-shadow:0 40px 90px -30px #0e111680;font-family:inherit">
     <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c2410c;font-weight:700">Seu acesso</div>
     <h2 style="font-family:'Source Serif 4',Georgia,serif;font-weight:500;font-size:26px;line-height:1.15;margin:6px 0 8px">Salve a sua senha</h2>
-    <p style="margin:0 0 14px;font-size:14px;line-height:1.5;color:#3a3e46">Com ela você volta para a sua curadoria quando quiser, de qualquer aparelho${email ? `, entrando com <b>${escHTML(email)}</b>` : ''}.</p>
+    <p style="margin:0 0 14px;font-size:14px;line-height:1.5;color:#3a3e46">${paraAgenda ? 'Para pedir a agenda do palestrante, salve a sua senha. ' : ''}Com ela você volta para a sua curadoria quando quiser, de qualquer aparelho${email ? `, entrando com <b>${escHTML(email)}</b>` : ''}.</p>
+    <label for="psCodigo" style="display:block;font-size:13px;font-weight:600;margin:0 0 6px">Código que enviamos no seu WhatsApp</label>
+    <input id="psCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" style="width:100%;box-sizing:border-box;border:1px solid #0e111633;border-radius:10px;padding:12px;font:inherit;font-size:18px;letter-spacing:.3em;color:#0e1116;background:#fff;margin-bottom:10px">
     <input id="psSenha" type="password" autocomplete="new-password" placeholder="Crie uma senha (8+ caracteres, letras e números)" style="width:100%;box-sizing:border-box;border:1px solid #0e111633;border-radius:10px;padding:12px;font:inherit;font-size:15px;color:#0e1116;background:#fff">
     <p id="psErro" style="min-height:18px;margin:6px 0 8px;font-size:13px;color:#b91c1c"></p>
-    <button id="psSalvar" type="button" class="btn btn--primary" style="width:100%;justify-content:center">${VEIO_AGENDA ? 'Salvar e pedir a agenda' : 'Salvar senha'}</button>
+    <button id="psSalvar" type="button" class="btn btn--primary" style="width:100%;justify-content:center">${VEIO_AGENDA || paraAgenda ? 'Salvar e pedir a agenda' : 'Salvar senha'}</button>
     <button id="psDepois" type="button" style="display:block;margin:12px auto 0;background:none;border:0;color:#6b6e76;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer">Agora não</button>
   </div>`;
   document.body.appendChild(fundo);
-  const fecha = () => { fundo.remove(); segue(); };
-  setTimeout(() => { try { $('#psSenha').focus(); } catch (e) {} }, 50);
-  $('#psDepois').addEventListener('click', () => { rastro('senha_popup_depois', {}); fecha(); });
+  const fecha = (salvou) => { fundo.remove(); segue(); resolve(!!salvou); };
+  setTimeout(() => { try { $('#psCodigo').focus(); } catch (e) {} }, 50);
+  $('#psDepois').addEventListener('click', () => { rastro('senha_popup_depois', {}); fecha(false); });
   const salvar = async () => {
-    const senha = $('#psSenha').value;
+    const senha = $('#psSenha').value, codigo = $('#psCodigo').value.replace(/\D/g, '');
     $('#psErro').textContent = '';
+    if (codigo.length !== 6) { $('#psErro').textContent = 'Digite o código de 6 números que enviamos no seu WhatsApp.'; $('#psCodigo').focus(); return; }
     if (senha.length < 8 || !/[a-zA-Z]/.test(senha) || !/\d/.test(senha)) { $('#psErro').textContent = 'Use pelo menos 8 caracteres, com letras e números.'; return; }
     $('#psSalvar').disabled = true;
-    let j = null; try { j = await postJSON('/api/conta', { acao: 'senha-pela-sessao', sessao: sessaoAtual, senha }); } catch (e) {}
-    if (j && (j.ok || j.motivo === 'ja_tem')) { rastro('senha_popup_salvou', {}); return fecha(); }
+    let j = null; try { j = await postJSON('/api/conta', { acao: 'senha-pela-sessao', sessao: sessaoAtual, senha, codigo }); } catch (e) {}
+    if (j && (j.ok || j.motivo === 'ja_tem')) { rastro('senha_popup_salvou', {}); return fecha(true); }
     $('#psSalvar').disabled = false;
+    if (j && j.campo === 'codigo') { rastro('senha_popup_codigo_errado', {}); $('#psCodigo').focus(); }
     $('#psErro').textContent = (j && j.erro) || 'Não conseguimos salvar agora. Tente de novo.';
   };
   $('#psSalvar').addEventListener('click', salvar);
   $('#psSenha').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); salvar(); } });
+  $('#psCodigo').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#psSenha').focus(); } });
+  });
 }
 popupSenha();
 $('#btnConvidar').addEventListener('click', async () => {
@@ -5179,10 +5194,12 @@ async function salvarBriefingFormExistente() {
       const iso = corpo.data;
       const datas = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : '';
       try {
-        await fetch(`/api/resultado?id=${alvo.id}`, {
+        const pedir = () => fetch(`/api/resultado?id=${alvo.id}`, {
           method: 'POST', headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'disponibilidade', palestrantes: [alvo.dispNome], datas }),
         });
+        const r1 = await pedir();
+        if (r1.status === 428 && (await r1.json().catch(() => ({}))).precisaSenha && await abrirPopupSenha(true)) await pedir();
         rastro('disponibilidade', { p: alvo.id, d: alvo.dispNome });
       } catch (e) { /* mesmo se falhar, volta pro resultado e o cliente tenta de novo */ }
     }
@@ -6180,6 +6197,11 @@ function wireNomes(d) {
           });
           if (r.status !== 428) break;
           const jc = await r.clone().json().catch(() => ({}));
+          // (18/12/2026) conta da LP sem senha: senha + código do WhatsApp e tenta de novo
+          if (jc.precisaSenha) {
+            if (!(await abrirPopupSenha(true))) { btn.disabled = false; btn.textContent = antes; return; }
+            continue;
+          }
           if (!jc.precisaCnpj) break;
           const dados = await pedirCnpj(jc.erro, jc.campo === 'empresa' || !!extra.empresa, extra.documento);
           if (!dados) { btn.disabled = false; btn.textContent = antes; return; }

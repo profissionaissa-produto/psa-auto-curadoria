@@ -26,7 +26,7 @@ function porqueDoNomePedido(cliente, briefing) {
 // Essencial: nomes pedidos pelo cliente que ficaram fora por ter cachê acima do teto.
 // O psa-ia-board grava a linha `ACIMA_DO_TETO: [A | B]` junto com os nomes.
 const acimaDoTetoDe = (txt) => { const m = String(txt || '').match(/ACIMA_DO_TETO:\s*\[([^\]]*)\]/i); return m ? m[1].split('|').map((x) => x.trim()).filter(Boolean) : []; };
-import { lerSessao, ehProvisoria, migrarProvisoria } from './_auth.js';
+import { lerSessao, ehProvisoria, migrarProvisoria, semSenhaPelaSessao } from './_auth.js';
 import { waitUntil } from '@vercel/functions';
 import { avisarIndicados, empresaDoCliente } from './_aviso-indicacao.js';
 import { registrarEvento, curadoriaLPNoPainel } from './_eventos.js';
@@ -751,6 +751,11 @@ export default async function handler(req, res) {
 
     if (acao === 'disponibilidade') {
       if (!reg.pago) return res.status(402).json({ erro: 'disponível após a liberação da curadoria' });
+      // (Renato, 18/12/2026) conta da LP ainda sem senha: salva a senha com o código do WhatsApp antes da
+      // agenda ("queremos garantir que o telefone é real")
+      if (!pelaPSA && corpo.sessao && await semSenhaPelaSessao(corpo.sessao)) {
+        return res.status(428).json({ precisaSenha: true, erro: 'Salve a sua senha com o código do WhatsApp para pedir a agenda.' });
+      }
       // conta da LP grátis sem CNPJ (Renato, 08/12/2026): o CNPJ entra aqui, que é quando a PSA precisa dele
       if (!pelaPSA && ehProvisoria(sess.doc)) {
         if (!String(corpo.documento || '').replace(/\D/g, '')) {

@@ -75,7 +75,7 @@ export default async function handler(req, res) {
         const s = await lerSessao(b.sessao);
         return res.status(200).json(s ? { ok: true, usuario: publico({ ...s, status: 'ativo' }), semSenha: await semSenhaPelaSessao(b.sessao).catch(() => false) } : { ok: false, motivo: 'sessao' });
       }
-      case 'senha-pela-sessao': return res.status(200).json(await senhaPelaSessao(b.sessao, b.senha));
+      case 'senha-pela-sessao': return res.status(200).json(await senhaPelaSessao(b.sessao, b.senha, b.codigo));
       case 'meu-celular': {
         const s = await lerSessao(b.sessao);
         if (!s) return res.status(200).json({ ok: false, motivo: 'sessao', erro: 'Sua sessão expirou. Entre de novo.' });

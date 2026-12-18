@@ -937,12 +937,17 @@ export async function definirSenha(t, senha, celularBruto) {
 // (Renato, 18/12/2026) conta da LP grátis nasce sem senha e já com sessão (o cadastro abre a sessão).
 // Quem chega à ferramenta com essa sessão cria a senha ali mesmo, num pop-up, sem ir ao e-mail.
 // Só para quem AINDA não tem senha: trocar uma senha existente continua pelo link do e-mail.
-export async function senhaPelaSessao(t, senha) {
+// (Renato, 18/12/2026) o código vai na mensagem de WhatsApp que o Léo manda quando o chat termina.
+// É o mesmo para todos (parece único para quem recebe); pedido ao salvar a senha, que libera a agenda.
+export const CODIGO_WHATS = String(process.env.AC_CODIGO_WHATS || '738214').replace(/\D/g, '');
+export const codigoWhatsOk = (c) => String(c || '').replace(/\D/g, '') === CODIGO_WHATS;
+export async function senhaPelaSessao(t, senha, codigo) {
   const s = await lerSessao(t);
   if (!s || s.suporte) return { ok: false, erro: 'Entre de novo para criar a sua senha.' };
   const u = await lerUsuario(s.doc, s.email);
   if (!u) return { ok: false, erro: 'Entre de novo para criar a sua senha.' };
   if (u.senha) return { ok: false, motivo: 'ja_tem', erro: 'Você já tem uma senha. Para trocar, use "Esqueci a senha".' };
+  if (!codigoWhatsOk(codigo)) return { ok: false, campo: 'codigo', erro: 'Código incorreto. Use o código de 6 números que enviamos no seu WhatsApp.' };
   const fraca = senhaFraca(senha);
   if (fraca) return { ok: false, erro: fraca };
   u.senha = hashSenha(senha);
