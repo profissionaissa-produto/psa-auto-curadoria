@@ -673,13 +673,13 @@ select.campo{flex:0 1 130px;cursor:pointer}
   .hero::before{height:calc(80vh / .9)}
   .modal-box{max-height:calc(100vh / .9 - 40px)}
 }
-/* Mesa dentro da LP: some a conversa, fica o Márcio no topo e a Mesa embaixo */
-.chat.chat--mesa{display:block!important;height:auto!important;padding:0!important;overflow:hidden}
-.chat.chat--mesa>:not(.chat-top):not(.mesa-lp){display:none!important}
-.chat.chat--mesa .chat-top{padding:14px 18px 12px;border-bottom:1px solid var(--border-subtle);display:flex;flex-direction:row;align-items:center;gap:10px}
-.chat.chat--mesa .chat-top .av{width:52px;height:52px;border-radius:50%}
+/* Mesa dentro da LP (Renato, 18/12/2026): continua dentro da conversa. A fala do Márcio é um balão normal,
+   a Mesa vem logo abaixo, no histórico; só some a caixa de escrever/falar. */
+.chat.chat--mesa .entrada,.chat.chat--mesa .recomecar{display:none!important}
 .chat.chat--mesa .chat-top .roteiro{display:none}
-.mesa-lp{padding:14px 14px 16px}
+.mesa-lp{padding:0;flex:none}
+html.pele-lp .log .mesa-lp{margin-left:42px}
+@media(max-width:760px){html.pele-lp .log .mesa-lp{margin-left:0}}
 .mesa-lp__fala{font-family:"Source Serif 4",Georgia,serif;font-size:16px;line-height:1.5;margin:0 4px 12px;color:var(--fg-1)}
 /* (Renato, 08/12/2026) a fala da Mesa mostra o Márcio indo para a direita (Manter) e para a esquerda (Trocar) */
 .mesa-lp__topo{display:flex;align-items:center;gap:14px;margin:0 4px 12px}
@@ -691,7 +691,8 @@ select.campo{flex:0 1 130px;cursor:pointer}
 .mesa-lp__selo--t{color:#fff;background:#dc2626;border-color:#ef4444}
 @media(max-width:760px){.mesa-lp__topo{margin:0 8px 10px;gap:10px}.mesa-lp__demo{width:66px;height:74px}.mesa-lp__card{width:48px;height:60px}.mesa-lp__topo .mesa-lp__fala{font-size:15px}}
 .mesa-lp__frame{display:block;width:100%;height:760px;border:0;border-radius:16px;background:transparent}
-@media(max-width:760px){.chat.chat--mesa .chat-top{display:flex}.mesa-lp{padding:10px 4px 8px}.mesa-lp__fala{margin:0 8px 10px}.mesa-lp__frame{border-radius:14px}}
+@media(max-width:760px){.mesa-lp__frame{border-radius:14px}}
+.mesa-lp__topo .mesa-lp__demo{margin:0}
 /* ════════ VARIANTE CLARA (Renato, 08/12/2026: "tela inicial mais legal, olhar de UX e inovação, tudo menos escuro pra testar")
    Liga com ?v=claro (fica na aba pelo sessionStorage; ?v=escuro volta). A conversa é a mesma; só muda a pele e o topo. ════════ */
 html:not(.claro) .cl-only{display:none !important}
@@ -2664,15 +2665,17 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     if (chat.querySelector('.mesa-lp')) return;
     calarMarcio && calarMarcio();
     chat.classList.remove('capa'); chat.classList.add('chat--mesa');
+    entrada.innerHTML = '';
+    // (Renato, 18/12/2026) a Mesa continua dentro da conversa: a fala é um balão do Márcio e a Mesa vem logo abaixo
+    bolha('m', 'Aqui você escolhe os seus nomes, um por vez. Arraste para a direita quem fica. Se algum não combinar, arraste para a esquerda que eu troco na hora. Se preferir, toque em ✓ ou ✕.', false);
+    var falaEl = log.lastElementChild;
     var box = document.createElement('div'); box.className = 'mesa-lp';
-    var fala = document.createElement('p'); fala.className = 'mesa-lp__fala';
-    fala.textContent = 'Aqui você escolhe os seus nomes, um por vez. Arraste para a direita quem fica. Se algum não combinar, arraste para a esquerda que eu troco na hora. Se preferir, toque em ✓ ou ✕.';
     var fr = document.createElement('iframe'); fr.className = 'mesa-lp__frame'; fr.title = 'Sua mesa de curadoria';
     fr.src = '/ferramenta?vista=mesa&pele=clara&id=' + encodeURIComponent(id);
     var topo = document.createElement('div'); topo.className = 'mesa-lp__topo';
     topo.innerHTML = '<div class="mesa-lp__demo" aria-hidden="true"><div class="mesa-lp__card"><span class="mesa-lp__selo mesa-lp__selo--m">Manter</span><span class="mesa-lp__selo mesa-lp__selo--t">Trocar</span></div></div>';
-    topo.appendChild(fala);
-    box.appendChild(topo); box.appendChild(fr); chat.appendChild(box);
+    box.appendChild(topo); box.appendChild(fr); log.appendChild(box);
+    setTimeout(function () { try { log.scrollTop = Math.max(0, falaEl.offsetTop - log.offsetTop - 12); } catch (e) {} }, 60);
     // anima via JS (o mesmo vaivém do explicador da ferramenta): direita = Manter, esquerda = Trocar
     (function () {
       var c = topo.querySelector('.mesa-lp__card'), sm = topo.querySelector('.mesa-lp__selo--m'), sT = topo.querySelector('.mesa-lp__selo--t'), fase = 0;
