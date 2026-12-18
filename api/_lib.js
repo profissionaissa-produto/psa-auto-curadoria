@@ -1,4 +1,5 @@
 import Redis from 'ioredis';
+import { waitUntil } from '@vercel/functions';
 import { MACRO } from './_enums.js';
 
 // canoniza o macro tema pela lista oficial, casando pelo número ("19." -> "19. LIDERANÇA").
@@ -406,12 +407,12 @@ async function distSecret() {
   if (process.env.DIST_SECRET) return process.env.DIST_SECRET;
   try { return (await redis().get(CHAVE_DIST_SECRET)) || ''; } catch (e) { return ''; }
 }
-export async function distribuirPeloSAL(dealId) {
+export async function distribuirPeloSAL(dealId, extra = {}) {
   const segredo = await distSecret();
   if (!segredo) { console.error('COTACAO_DIST: DIST_SECRET ausente'); return null; }
   try {
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 25000);
-    const r = await fetch(DIST_URL, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${segredo}` }, body: JSON.stringify({ dealId: String(dealId) }), signal: ctl.signal });
+    const r = await fetch(DIST_URL, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${segredo}` }, body: JSON.stringify({ dealId: String(dealId), ...extra }), signal: ctl.signal });
     clearTimeout(tm);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { console.error('COTACAO_DIST', r.status, JSON.stringify(j).slice(0, 200)); return null; }
@@ -764,6 +765,15 @@ export async function criarNegocioCuradoria(contatoId, briefing, id, notaExtra =
   );
   // a observação dispara a automação. Na refação, `notaExtra` traz o bloco NAO_REPETIR.
   await nota(deal.id, notaDoBriefing(briefing, null, id) + (notaExtra ? '\n\n' + notaExtra : ''));
+  // (Renato, 18/12/2026) proprietário da curadoria: Essencial fica com a Katy (revezamento acima);
+  // Completa, o SAL escolhe o closer pela distribuição normal e grava no negócio (conta no teto do dia).
+  // Em segundo plano: se o SAL falhar, o negócio fica com a Katy. Só curadoria de assinante (`usuario`):
+  // a prévia da LP grátis já tem o negócio do chat no B2B, distribuído pelo SAL (não conta duas vezes).
+  if (usuario && briefing?.produto === 'completa') {
+    waitUntil(distribuirPeloSAL(deal.id, { curadoria: true })
+      .then((j) => console.log('CURADORIA_DONO_SAL', deal.id, j?.atribuido || '(sem troca)', j?.primary?.nome || '', j?.skip || ''))
+      .catch((e) => console.error('CURADORIA_DONO_SAL_FALHOU', deal.id, e.message)));
+  }
   return { negocioId: deal.id };
 }
 

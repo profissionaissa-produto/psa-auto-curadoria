@@ -3721,6 +3721,8 @@ try { empFiltro = { ...empFiltro, ...JSON.parse(localStorage.getItem('ac_emp_fil
 // Empresas sem proprietário (Renato, 11/12/2026): logo abaixo das empresas novas, já com o seletor
 function pintarSemDono(emps, resp) {
   const box = $('#empSemDono'); if (!box) return;
+  // (Renato, 18/12/2026) o proprietário vem do HubSpot (sem dono lá = Andrei): não há escolha no painel
+  box.innerHTML = ''; return;
   const sem = emps.filter((e) => !e.dono);
   if (!sem.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="emp-semdono"><h4>${sem.length} empresa${sem.length > 1 ? 's' : ''} sem proprietário</h4>${sem.map((e, i) => `<div class="emp-aviso" data-i="${i}">`
@@ -3822,7 +3824,7 @@ async function carregarEmpresas(forcar = false, silencioso = false) {
         ${e.pago ? `<div class="emp__tags"><span class="emp__tag emp__tag--${e.produto === 'essencial' ? 'essencial' : 'completa'}">${e.produto === 'essencial' ? 'Essencial' : 'Completa'}</span><span class="emp__tag emp__tag--${e.teste ? 'gratuito' : 'pago'}">${e.teste ? 'Gratuito' : 'Pago'}</span></div>` : ''}
         ${datas ? `<div class="emp__info emp__datas">${escHTML(datas)}</div>` : ''}
         ${admins ? `<div class="emp__info" title="${escHTML(admins)}">${escHTML(admins)}</div>` : '<span class="emp__off">ninguém entrou ainda</span>'}
-        <div><select class="emp__dono${e.dono ? '' : ' emp__dono--vazio'}" aria-label="Proprietário de ${escHTML(e.nome)}"><option value="">Sem proprietário</option>${resp.map((x) => `<option value="${escHTML(x.email)}" ${x.email === e.dono ? 'selected' : ''}>Proprietário: ${escHTML(x.nome)}</option>`).join('')}${e.dono && !resp.some((x) => x.email === e.dono) ? `<option value="${escHTML(e.dono)}" selected>Proprietário: ${escHTML(nomeResp(e.dono))}</option>` : ''}</select></div>
+        <div class="emp__info emp__dono-fixo" title="Vem do proprietário da empresa no HubSpot">Proprietário: ${escHTML(e.dono ? nomeResp(e.dono) : '—')}</div>
         ${e.pago && e.dealId ? `<div class="emp__acoes"><button type="button" class="emp__prod">Mudar para ${e.produto === 'essencial' ? 'Completa' : 'Essencial'}</button><button type="button" class="emp__fechar">Encerrar acesso</button></div>` : ''}
         ${!e.pago && !e.ativa ? `<div class="emp__acoes"><button type="button" class="emp__fechar emp__apagar" title="Apaga os usuários desta empresa no painel. Não mexe no HubSpot.">Apagar</button></div>` : ''}
       </div>
@@ -3907,20 +3909,7 @@ async function carregarEmpresas(forcar = false, silencioso = false) {
       finally { bFechar.disabled = false; }
     });
 
-    // proprietário (só no painel)
-    const selDono = row.querySelector('.emp__dono');
-    selDono.addEventListener('change', async () => {
-      const antes = e.dono || '';
-      selDono.disabled = true;
-      try {
-        const r = await postJSON('/api/conta', { acao: 'empresa-dono', sessao: sessaoAtual, dealId: e.dealId, doc: e.doc, dono: selDono.value });
-        if (!r.ok) { alert(r.erro || 'Não foi possível.'); selDono.value = antes; return; }
-        e.dono = r.dono || ''; row.dataset.dono = e.dono;
-        selDono.classList.toggle('emp__dono--vazio', !e.dono);
-        aplicarFiltro();
-      } catch (x) { alert('Não foi possível salvar.'); selDono.value = antes; }
-      finally { selDono.disabled = false; }
-    });
+    // (Renato, 18/12/2026) proprietário vem do HubSpot: só leitura
 
     // super admin: apagar empresa sem assinatura e sem curadoria (contas de teste)
     if (bApagar) bApagar.addEventListener('click', async () => {

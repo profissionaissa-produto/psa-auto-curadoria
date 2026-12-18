@@ -613,16 +613,32 @@ export const RESPONSAVEIS = [
 const K_DONOS = 'ac:painel:donos';
 const chaveDono = (e) => String(e.dealId || e.doc || '');
 const nomeDoEmail = (em) => { const p = String(em || '').split('@')[0].split(/[._-]/)[0] || em; return p.charAt(0).toUpperCase() + p.slice(1); };
-// (11/12/2026) proprietário = dono da empresa no HubSpot: anexa à lista e copia para o hash do painel
+// (11/12/2026) proprietário = dono da empresa no HubSpot: anexa à lista e copia para o hash do painel.
+// (Renato, 18/12/2026) é SEMPRE o do HubSpot, sem edição na ferramenta. Empresa do HubSpot sem dono
+// recebe o Andrei lá também; conta sem empresa no HubSpot (ex.: LP) aparece com o Andrei no painel.
+export const DONO_PADRAO_EMPRESA = 'andrei.mello@profissionaissa.com';
 async function espelharDonosHubSpot(lista) {
   try {
     const mapa = await donosHubSpot(lista.map((e) => e.dealId).filter(Boolean));
+    let andreiId = null;
     for (const e of lista) {
       const d = mapa[e.dealId];
-      if (!d) continue;
-      e.empresaId = d.empresaId; e.donoHsId = d.ownerId;
-      if (d.email) { await redis().hset(K_DONOS, e.dealId, d.email); if (e.doc) await redis().hset(K_DONOS, e.doc, d.email); }
-      else await redis().hdel(K_DONOS, ...[e.dealId, e.doc].filter(Boolean));
+      if (d) { e.empresaId = d.empresaId; e.donoHsId = d.ownerId; }
+      let email = d?.email || '';
+      if (d && !email) {
+        // empresa sem dono no HubSpot: grava o Andrei na empresa
+        if (andreiId === null) andreiId = await ownerIdPorEmail(DONO_PADRAO_EMPRESA).catch(() => '');
+        if (andreiId) {
+          try {
+            await hs(`/crm/v3/objects/companies/${d.empresaId}`, 'PATCH', { properties: { hubspot_owner_id: andreiId } });
+            e.donoHsId = andreiId; email = DONO_PADRAO_EMPRESA;
+            console.log('EMPRESA_DONO_PADRAO', d.empresaId, e.dealId);
+          } catch (x) { console.error('EMPRESA_DONO_PADRAO_FALHOU', d.empresaId, String(x.message || x).slice(0, 150)); }
+        }
+      }
+      if (!d) email = DONO_PADRAO_EMPRESA;   // sem empresa no HubSpot
+      const chaves = [e.dealId, e.doc].filter(Boolean);
+      for (const k of chaves) await redis().hset(K_DONOS, k, email || DONO_PADRAO_EMPRESA);
     }
   } catch (x) { console.error('DONOS_HUBSPOT_FALHOU', String(x.message || x).slice(0, 200)); }
 }
@@ -630,7 +646,7 @@ async function comDonos(r, sess) {
   if (sess?.doc) r = { ...r, empresas: (r.empresas || []).filter((e) => e.doc !== sess.doc) };   // a empresa da equipe PSA não é cliente
   let h = {};
   try { h = (await redis().hgetall(K_DONOS)) || {}; } catch (e) {}
-  for (const e of r.empresas || []) e.dono = h[e.dealId] || h[e.doc] || '';
+  for (const e of r.empresas || []) e.dono = h[e.dealId] || h[e.doc] || DONO_PADRAO_EMPRESA;
   // (11/12/2026) quem cadastra a empresa vira o proprietário, mesmo fora da lista fixa: entra no seletor
   return { ...r, responsaveis: await responsaveisNomeados(h) };
 }
@@ -652,6 +668,8 @@ export async function sincronizarDonos(sess, b = {}) {
   if (!sess || !ehSuper(sess.realEmail || sess.email) || sess.suporte) return { ok: false, erro: 'Acesso restrito.' };
   const r = await _empresas();
   const linhas = [];
+  // (Renato, 18/12/2026) sem dono (ou com a Maria Eduarda, que saiu) vai para o Andrei; quem tem dono mantém
+  const ANDREI_ID = await ownerIdPorEmail(DONO_PADRAO_EMPRESA).catch(() => '') || KATY_OWNER_ID;
   for (const e of r.empresas || []) {
     const nome = String(e.nome || '').split(' | ')[0];
     if (!e.dealId) { linhas.push({ nome, doc: e.doc || '', acao: 'sem negócio no HubSpot' }); continue; }
@@ -667,8 +685,8 @@ export async function sincronizarDonos(sess, b = {}) {
       // não cria: várias empresas existem no HubSpot sem o CNPJ preenchido e viraríamos duplicata
       if (!achada) { linhas.push({ nome, doc: e.doc, dealId: e.dealId, acao: 'não achei a empresa pelo CNPJ: associar à mão' }); continue; }
       const atual = String(achada?.properties?.hubspot_owner_id || '');
-      const semFarmer = !atual || atual === KATY_OWNER_ID || atual === MARIA_OWNER_ID;
-      const l = { nome, doc: e.doc, dealId: e.dealId, empresaId: achada?.id || '', atual, alvo: semFarmer ? KATY_OWNER_ID : atual, acao: 'associa a empresa' };
+      const semFarmer = !atual || atual === MARIA_OWNER_ID;
+      const l = { nome, doc: e.doc, dealId: e.dealId, empresaId: achada?.id || '', atual, alvo: semFarmer ? ANDREI_ID : atual, acao: 'associa a empresa' };
       if (b.aplicar) {
         try {
           await hs(`/crm/v4/objects/deals/${e.dealId}/associations/default/companies/${l.empresaId}`, 'PUT');
@@ -680,8 +698,8 @@ export async function sincronizarDonos(sess, b = {}) {
       continue;
     }
     const atual = e.donoHsId || '';
-    const semFarmer = !atual || atual === KATY_OWNER_ID || atual === MARIA_OWNER_ID;
-    const alvo = semFarmer ? KATY_OWNER_ID : atual;
+    const semFarmer = !atual || atual === MARIA_OWNER_ID;
+    const alvo = semFarmer ? ANDREI_ID : atual;
     linhas.push({ nome, doc: e.doc, dealId: e.dealId, empresaId: e.empresaId, atual, alvo, acao: alvo === atual ? 'mantém' : 'muda' });
   }
   if (b.aplicar) {
@@ -698,22 +716,8 @@ export async function sincronizarDonos(sess, b = {}) {
 }
 export async function definirDonoEmpresa(sess, b) {
   if (!sess || !ehSuper(sess.realEmail || sess.email) || sess.suporte) return { ok: false, erro: 'Acesso restrito.' };
-  const chave = chaveDono({ dealId: String(b.dealId || '').replace(/\D/g, ''), doc: normalizaDocumento(b.doc)?.valor || '' });
-  if (!chave) return { ok: false, erro: 'Empresa sem identificação.' };
-  const dono = normEmail(b.dono);
-  if (dono && !RESPONSAVEIS.some((x) => x.email === dono) && !ehSuper(dono) && !(await ownerIdPorEmail(dono))) return { ok: false, erro: 'Proprietário inválido.' };
-  // grava também na empresa do HubSpot (a ferramenta e o HubSpot andam juntos)
-  const dealHs = String(b.dealId || '').replace(/\D/g, '');
-  if (dealHs) {
-    const g = await gravarDonoHubSpot(dealHs, dono);
-    if (!g.ok) return g;
-  }
-  // limpa as duas chaves possíveis (negócio e documento) pra não sobrar dono antigo
-  const outras = [String(b.dealId || '').replace(/\D/g, ''), normalizaDocumento(b.doc)?.valor || ''].filter((k) => k && k !== chave);
-  if (outras.length) await redis().hdel(K_DONOS, ...outras);
-  if (dono) await redis().hset(K_DONOS, chave, dono); else await redis().hdel(K_DONOS, chave);
-  console.log('EMPRESA_DONO', chave, dono || '(nenhum)', sess.realEmail || sess.email);
-  return { ok: true, dono };
+  // (Renato, 18/12/2026) o proprietário da empresa vem sempre do HubSpot: não se altera pela ferramenta
+  return { ok: false, erro: 'O proprietário da empresa vem do HubSpot. Para trocar, mude o proprietário da empresa no HubSpot.' };
 }
 // Avisos de EMPRESA NOVA para a equipe PSA (Renato, 01/12/2026: Katyeli e Maria Eduarda
 // pediram notificação). Lista no Redis (últimos 200) + "visto até" por pessoa da equipe.
