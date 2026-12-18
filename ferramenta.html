@@ -1015,7 +1015,9 @@ html.mesa-clara main{padding:8px 0 12px}
 html.mesa-clara .mesa__palco{gap:10px}
 html.mesa-clara .mesa__cont{font-size:10px}
 html.mesa-clara .mesa__pilha{max-width:420px}
-html.mesa-clara .mesa__card .ind__foto{height:150px}
+html.mesa-clara .mesa__card .ind__foto{height:170px}
+/* (Renato, 18/12/2026) a foto aparece inteira no card da Mesa: sem zoom (antes "cover" cortava o rosto) */
+.mesa__card .ind__img{object-fit:contain;object-position:center bottom}
 html.mesa-clara .mesa__corpo{padding:12px 16px 14px;gap:4px}
 html.mesa-clara .mesa__nome{font-size:19px}
 html.mesa-clara .mesa__pq{font-size:12.5px;margin-top:2px}
