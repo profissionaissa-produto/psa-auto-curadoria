@@ -1006,6 +1006,27 @@ html.tema-lp input,html.tema-lp select,html.tema-lp textarea{color:var(--fg-1)}
 html.tema-lp footer{border-top-color:#0e111614}
 html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shadow:0 40px 90px -30px #0e111680 !important}
 @media print{html.tema-lp body::before{display:none}}
+/* (Renato, 18/12/2026) Mesa clara dentro do chat da LP (?vista=mesa&pele=clara): fundo do chat, cards brancos */
+html.mesa-clara body{background:transparent}
+html.mesa-clara body::before{display:none}
+html.mesa-clara .mesa-pronta{background:transparent;border:0;box-shadow:none}
+html.mesa-clara .mesa-pronta h2,html.mesa-clara .mesa__nome{font-family:"Source Serif 4",Georgia,serif;text-transform:none;letter-spacing:0}
+html.mesa-clara .mesa-pronta h2{font-weight:500;font-size:clamp(28px,4.4vw,38px);line-height:1.1}
+html.mesa-clara .mesa__nome{font-weight:700;font-size:22px}
+html.mesa-clara .mesa-espera{background:#0e111612}
+html.mesa-clara .mesa__pilha::before{background:#f4f1ec;border-color:#0e111614}
+html.mesa-clara .mesa__card{background:#fff;border-color:#0e111614;box-shadow:0 1px 0 #0e11160a,0 24px 60px -30px #0e111659}
+html.mesa-clara .mesa__lado{background:#fff;border-color:#0e111614;box-shadow:0 1px 0 #0e11160a,0 24px 60px -40px #0e111640}
+html.mesa-clara .mesa__rot span:first-child,html.mesa-clara .mesa__pq,html.mesa-clara .mesa__faixa{color:var(--laranja-txt)}
+html.mesa-clara .mesa__slot{background:#faf8f4;border-color:#0e111621;color:var(--fg-3)}
+html.mesa-clara .mesa__slot.ok{color:var(--ok);background:#14864a12;border-color:#14864a80}
+html.mesa-clara .mesa__slot.ok i{background:var(--ok);color:#fff;box-shadow:0 0 0 2px #fff}
+html.mesa-clara .mesa__mini{border-color:var(--ok);color:var(--ok);background:#14864a12}
+html.mesa-clara .mesa__selo--m{color:var(--ok);border-color:var(--ok);background:#ffffffd9}
+html.mesa-clara .mesa__selo--t{color:#c0262d;border-color:#c0262d;background:#ffffffd9}
+html.mesa-clara .mesa__b--t{border-color:#c0262d;color:#c0262d;background:#fff}
+html.mesa-clara .mesa__b--m{background:var(--ok);border-color:var(--ok)}
+html.mesa-clara .mesa__aviso{background:#fff7f2;color:var(--fg-1)}
 /* chat no layout da LP grátis, versão clara (igual à LP) */
 html.tema-lp .acx{background:#fff;border-color:#0e111614;box-shadow:0 1px 0 #0e11160a,0 40px 90px -40px #0e111659,0 30px 80px -50px #f8500066}
 html.tema-lp .acx-top{border-bottom-color:#0e111612}
@@ -1618,6 +1639,8 @@ const $ = s => document.querySelector(s);
 // (Renato, 08/12/2026) só a Mesa, dentro da LP grátis. Sai para a ferramenta (página inteira) só para pedir a agenda.
 const SO_MESA = new URL(location.href).searchParams.get('vista') === 'mesa';
 if (SO_MESA) document.documentElement.classList.add('so-mesa');
+// (Renato, 18/12/2026) a Mesa dentro do chat da LP com o mesmo visual claro da conversa com o Márcio
+if (SO_MESA && new URL(location.href).searchParams.get('pele') === 'clara') document.documentElement.classList.add('tema-lp', 'mesa-clara');
 // pele clara da LP grátis na curadoria de quem veio de lá (a Mesa no iframe segue escura)
 if (!SO_MESA && new URL(location.href).searchParams.get('lp') === 'gratis') document.documentElement.classList.add('tema-lp');
 // (Renato, 11/12/2026) escolha de ambiente: escuro ou claro (o claro é a pele da LP grátis). Fica no navegador.
