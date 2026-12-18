@@ -930,6 +930,30 @@ export async function definirSenha(t, senha, celularBruto) {
   return { ok: true, sessao: await abrirSessao(l.doc, u.email), usuario: publico(u) };
 }
 
+// (Renato, 18/12/2026) conta da LP grátis nasce sem senha e já com sessão (o cadastro abre a sessão).
+// Quem chega à ferramenta com essa sessão cria a senha ali mesmo, num pop-up, sem ir ao e-mail.
+// Só para quem AINDA não tem senha: trocar uma senha existente continua pelo link do e-mail.
+export async function senhaPelaSessao(t, senha) {
+  const s = await lerSessao(t);
+  if (!s || s.suporte) return { ok: false, erro: 'Entre de novo para criar a sua senha.' };
+  const u = await lerUsuario(s.doc, s.email);
+  if (!u) return { ok: false, erro: 'Entre de novo para criar a sua senha.' };
+  if (u.senha) return { ok: false, motivo: 'ja_tem', erro: 'Você já tem uma senha. Para trocar, use "Esqueci a senha".' };
+  const fraca = senhaFraca(senha);
+  if (fraca) return { ok: false, erro: fraca };
+  u.senha = hashSenha(senha);
+  u.status = 'ativo';
+  u.ativadoEm = u.ativadoEm || new Date().toISOString();
+  await gravarUsuario(s.doc, u);
+  return { ok: true };
+}
+export async function semSenhaPelaSessao(t) {
+  const s = await lerSessao(t);
+  if (!s || s.suporte) return false;
+  const u = await lerUsuario(s.doc, s.email);
+  return !!(u && !u.senha);
+}
+
 // "Esqueci a senha": sempre responde igual (não revela se o e-mail existe)
 export async function esqueciSenha(emailBruto) {
   const email = normEmail(emailBruto);

@@ -25,7 +25,7 @@ async function emailDoAceite(cid) {
 }
 import { atividadeEmpresas, resolverPonto } from './_atividade.js';
 import { requisicoes } from './_requisicoes.js';
-import { responsaveisNomeados, verificarAcessos, sincronizarDonos, login, lerLink, definirSenha, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, cadastroLP, checarEmailLP, virarEssencial, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, cadastrarEmpresaPainel, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas, ehSuper, RESPONSAVEIS } from './_auth.js';
+import { responsaveisNomeados, verificarAcessos, sincronizarDonos, login, lerLink, definirSenha, senhaPelaSessao, semSenhaPelaSessao, esqueciSenha, primeiroAcesso, lerSessao, encerrarSessao, gerenciar, publico, salvarMeuCelular, empresas, entrarComoSuporte, liberarOraculo, definirQtdUsuarios, definirLimiteDisp, demandaGratuita, palestrasGratuitas, liberarGratuitas, candidatosDaGratuita, responderCandidato, cancelarGratuita, porquesDoCandidato, finalizarGratuita, pedirTeste, dadosDoTeste, criarTeste, cadastroDireto, cadastroLP, checarEmailLP, virarEssencial, trocarProdutoEmpresa, encerrarAcessoEmpresa, apagarEmpresa, cadastrarEmpresaPainel, limparCacheEmpresas, definirDonoEmpresa, avisosEmpresas, ehSuper, RESPONSAVEIS } from './_auth.js';
 import { listarEventos } from './_eventos.js';
 
 // Conta e usuários (uma função só, por `acao`):
@@ -73,8 +73,9 @@ export default async function handler(req, res) {
       case 'primeiro-acesso': return res.status(200).json(await primeiroAcesso(b.documento));
       case 'eu': {
         const s = await lerSessao(b.sessao);
-        return res.status(200).json(s ? { ok: true, usuario: publico({ ...s, status: 'ativo' }) } : { ok: false, motivo: 'sessao' });
+        return res.status(200).json(s ? { ok: true, usuario: publico({ ...s, status: 'ativo' }), semSenha: await semSenhaPelaSessao(b.sessao).catch(() => false) } : { ok: false, motivo: 'sessao' });
       }
+      case 'senha-pela-sessao': return res.status(200).json(await senhaPelaSessao(b.sessao, b.senha));
       case 'meu-celular': {
         const s = await lerSessao(b.sessao);
         if (!s) return res.status(200).json({ ok: false, motivo: 'sessao', erro: 'Sua sessão expirou. Entre de novo.' });

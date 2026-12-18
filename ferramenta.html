@@ -1682,7 +1682,13 @@ function aplicarTema(claro) {
   if (b) b.setAttribute('aria-label', claro ? 'Mudar para o ambiente escuro' : 'Mudar para o ambiente claro');
 }
 document.addEventListener('click', (ev) => { if (ev.target.closest && ev.target.closest('#btnTema')) aplicarTema(!document.documentElement.classList.contains('tema-lp')); });
-const irNoTopo = url => { try { window.top.location.href = url; } catch (e) { location.href = url; } };
+// (Renato, 18/12/2026) a Mesa da LP vive num armazenamento separado (iframe em outro domínio): a página inteira
+// não via a sessão do cadastro e pedia login. A sessão vai no fragmento (#s=, não chega ao servidor e a página
+// apaga na hora); agenda=1 = veio de "Pedir agenda", abre os pedidos de disponibilidade.
+const irNoTopo = (url, agenda) => {
+  if (SO_MESA && sessaoAtual && url.startsWith('/ferramenta')) url += '#s=' + encodeURIComponent(sessaoAtual) + (agenda ? '&agenda=1' : '');
+  try { window.top.location.href = url; } catch (e) { location.href = url; }
+};
 // a LP ajusta a altura do iframe pelo tamanho da página
 // (altura do conteúdo, não scrollHeight: esse nunca fica menor que o próprio iframe e a Mesa não encolhia)
 const postaAltura = () => { if (!SO_MESA || window.parent === window) return; try { window.parent.postMessage({ mesaAltura: Math.ceil(document.body.getBoundingClientRect().height), mesaPronta: !!document.querySelector('.mesa__card, .mesa-pronta .mesa__mantidos') }, location.origin); } catch (e) {} };
@@ -1889,6 +1895,17 @@ const fetchResultado = (id) => fetch(`/api/resultado?id=${id}`, sessaoAtual ? { 
 const ORC_ESSENCIAL = 'De R$5.001,00 até R$10.000,00';
 const ehEssencial = () => !!(usuarioAtual && usuarioAtual.produto === 'essencial');
 try { sessaoAtual = localStorage.getItem('ac_sessao') || ''; } catch (e) {}
+// sessão que veio da Mesa da LP (#s=...): guarda e tira do endereço na hora
+let VEIO_AGENDA = false;
+try {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const s = h.get('s');
+  if (s && /^[\w-]{10,100}$/.test(s)) {
+    sessaoAtual = s; localStorage.setItem('ac_sessao', s);
+    VEIO_AGENDA = h.get('agenda') === '1';
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+} catch (e) {}
 // modo do formulário p1/p2/p3: 'novo' (cria curadoria) ou 'briefing' (completa o briefing de
 // uma curadoria de LISTA FECHADA e dispara a disponibilidade pendente). formAlvo = {id, dispNome}.
 let formModo = 'novo', formAlvo = null;
@@ -1951,6 +1968,7 @@ $('#btnEntrar').addEventListener('click', async () => {
     guardarSessao(j.sessao);
     $('#loginSenha').value = '';
     try { localStorage.setItem(ULT_EMAIL, email.toLowerCase()); } catch (e) {}
+    if (voltarSePendente()) return;   // entrou pela faixa da curadoria: volta para ela
     await abrirPainel();
   } catch (e) { $('#eGate').textContent = 'Não conseguimos entrar agora. Tente de novo em instantes.'; }
   finally { $('#btnEntrar').disabled = false; $('#btnEntrar').textContent = 'Entrar →'; }
@@ -3978,7 +3996,66 @@ aplicarModoSuporte();
   document.body.classList.toggle('sem-login', semLogin);
   $('#faixaLogin').style.display = semLogin ? '' : 'none';
 }
-$('#btnEntrarLink').addEventListener('click', () => { location.href = location.pathname; });
+// quem entra pela faixa volta para esta curadoria depois do login (antes caía no painel e perdia a curadoria)
+$('#btnEntrarLink').addEventListener('click', () => {
+  try { localStorage.setItem('ac_volta', JSON.stringify({ url: location.pathname + location.search, em: Date.now() })); } catch (e) {}
+  location.href = location.pathname;
+});
+function voltarSePendente() {
+  try {
+    const v = JSON.parse(localStorage.getItem('ac_volta') || 'null');
+    localStorage.removeItem('ac_volta');
+    if (v && v.url && /^\/ferramenta\?/.test(v.url) && Date.now() - v.em < 2 * 3600e3) { location.href = v.url; return true; }
+  } catch (e) {}
+  return false;
+}
+// (Renato, 18/12/2026) "Pedir agenda": leva até os botões de disponibilidade dos cards
+function irParaDisponibilidade() {
+  const ini = Date.now();
+  (function procura() {
+    const b = document.querySelector('.btn-disp');
+    if (!b) { if (Date.now() - ini < 20000) setTimeout(procura, 500); return; }
+    b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.querySelectorAll('.btn-disp').forEach((x) => { x.style.transition = 'box-shadow .4s'; x.style.boxShadow = '0 0 0 4px #f8500055'; setTimeout(() => { x.style.boxShadow = ''; }, 4000); });
+  })();
+}
+// (Renato, 18/12/2026) conta da LP sem senha chegando pela curadoria: pop-up para salvar a senha ali mesmo
+async function popupSenha() {
+  if (SO_MESA || !sessaoAtual || !new URL(location.href).searchParams.get('id')) return;
+  let r = null; try { r = await postJSON('/api/conta', { acao: 'eu', sessao: sessaoAtual }); } catch (e) {}
+  const segue = () => { if (VEIO_AGENDA) irParaDisponibilidade(); };
+  if (!r || !r.ok || !r.semSenha) return segue();
+  const email = (r.usuario && r.usuario.email) || '';
+  const fundo = document.createElement('div');
+  fundo.setAttribute('role', 'dialog'); fundo.setAttribute('aria-modal', 'true'); fundo.setAttribute('aria-label', 'Salve a sua senha');
+  fundo.style.cssText = 'position:fixed;inset:0;z-index:200;background:#0e111680;display:grid;place-items:center;padding:16px';
+  fundo.innerHTML = `<div style="background:#fff;color:#0e1116;border-radius:20px;max-width:420px;width:100%;padding:26px 24px 20px;box-shadow:0 40px 90px -30px #0e111680;font-family:inherit">
+    <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c2410c;font-weight:700">Seu acesso</div>
+    <h2 style="font-family:'Source Serif 4',Georgia,serif;font-weight:500;font-size:26px;line-height:1.15;margin:6px 0 8px">Salve a sua senha</h2>
+    <p style="margin:0 0 14px;font-size:14px;line-height:1.5;color:#3a3e46">Com ela você volta para a sua curadoria quando quiser, de qualquer aparelho${email ? `, entrando com <b>${escHTML(email)}</b>` : ''}.</p>
+    <input id="psSenha" type="password" autocomplete="new-password" placeholder="Crie uma senha (8+ caracteres, letras e números)" style="width:100%;box-sizing:border-box;border:1px solid #0e111633;border-radius:10px;padding:12px;font:inherit;font-size:15px;color:#0e1116;background:#fff">
+    <p id="psErro" style="min-height:18px;margin:6px 0 8px;font-size:13px;color:#b91c1c"></p>
+    <button id="psSalvar" type="button" class="btn btn--primary" style="width:100%;justify-content:center">${VEIO_AGENDA ? 'Salvar e pedir a agenda' : 'Salvar senha'}</button>
+    <button id="psDepois" type="button" style="display:block;margin:12px auto 0;background:none;border:0;color:#6b6e76;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer">Agora não</button>
+  </div>`;
+  document.body.appendChild(fundo);
+  const fecha = () => { fundo.remove(); segue(); };
+  setTimeout(() => { try { $('#psSenha').focus(); } catch (e) {} }, 50);
+  $('#psDepois').addEventListener('click', () => { rastro('senha_popup_depois', {}); fecha(); });
+  const salvar = async () => {
+    const senha = $('#psSenha').value;
+    $('#psErro').textContent = '';
+    if (senha.length < 8 || !/[a-zA-Z]/.test(senha) || !/\d/.test(senha)) { $('#psErro').textContent = 'Use pelo menos 8 caracteres, com letras e números.'; return; }
+    $('#psSalvar').disabled = true;
+    let j = null; try { j = await postJSON('/api/conta', { acao: 'senha-pela-sessao', sessao: sessaoAtual, senha }); } catch (e) {}
+    if (j && (j.ok || j.motivo === 'ja_tem')) { rastro('senha_popup_salvou', {}); return fecha(); }
+    $('#psSalvar').disabled = false;
+    $('#psErro').textContent = (j && j.erro) || 'Não conseguimos salvar agora. Tente de novo.';
+  };
+  $('#psSalvar').addEventListener('click', salvar);
+  $('#psSenha').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); salvar(); } });
+}
+popupSenha();
 $('#btnConvidar').addEventListener('click', async () => {
   const nome = $('#usuNome').value.trim(), email = $('#usuEmail').value.trim(), papel = $('#usuPapel').value;
   const celular = digCelular($('#usuCelular').value) ? $('#usuCelular').value.trim() : '';
@@ -5696,7 +5773,7 @@ function wireMesa(d) {
   $('#mesaManter').addEventListener('click', manter);
   $('#mesaTrocar').addEventListener('click', trocar);
   $('#mesaTodos').addEventListener('click', () => { rastro('mesa_ver_todos', { p: d.id }); if (SO_MESA) { const e = mesaEstado(d); e.ok = true; mesaSalvar(d, e); return irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id)); } paraLista(); });
-  $('#mesaAgenda')?.addEventListener('click', () => { rastro('mesa_pedir_agenda', { p: d.id }); const e = mesaEstado(d); e.ok = true; mesaSalvar(d, e); irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id)); });
+  $('#mesaAgenda')?.addEventListener('click', () => { rastro('mesa_pedir_agenda', { p: d.id }); const e = mesaEstado(d); e.ok = true; mesaSalvar(d, e); irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id), true); });
   $('#mesa').querySelectorAll('.mesa__slot').forEach(b => b.addEventListener('click', () => { mesaIdx = +b.dataset.i; redesenha(); }));
   // arrastar: direita mantém, esquerda troca
   let x0 = null, dx = 0;
@@ -6436,7 +6513,7 @@ function renderCompleto(d) {
         ${ficou.length ? `<ul class="mesa__mantidos${ficou.length < 2 ? ' um' : ''}">${ficou.map(x => `<li>${slotMantido(x, true)}<span>${esc(x.nome)}</span></li>`).join('')}</ul>` : ''}
         <div class="acoes"><button type="button" class="btn btn--primary" id="prontaAgenda">Pedir agenda e investimento</button><button type="button" class="btn btn--ghost" id="prontaRever">Rever a seleção</button></div><button type="button" class="mesa-pronta__nova" id="prontaNova">ou faça uma nova curadoria</button>
       </div>`;
-      $('#prontaAgenda').addEventListener('click', () => { rastro('mesa_pedir_agenda', { p: d.id }); irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id)); });
+      $('#prontaAgenda').addEventListener('click', () => { rastro('mesa_pedir_agenda', { p: d.id }); irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id), true); });
       $('#prontaRever').addEventListener('click', () => { e.ok = false; mesaSalvar(d, e); mesaIdx = -1; renderCompleto(d); });
       $('#prontaNova').addEventListener('click', () => { rastro('mesa_nova_curadoria', { p: d.id }); irNoTopo('/ferramenta?lp=gratis&nova=1'); });   // (QA Manu 12) abre a conversa nova, não o painel
     }
