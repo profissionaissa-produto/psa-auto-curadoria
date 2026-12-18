@@ -2679,7 +2679,15 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     topo.innerHTML = '<div class="mesa-lp__demo" aria-hidden="true"><div class="mesa-lp__card"><span class="mesa-lp__selo mesa-lp__selo--m">Manter</span><span class="mesa-lp__selo mesa-lp__selo--t">Trocar</span></div></div>';
     box.appendChild(topo); box.appendChild(fr); log.appendChild(box);
     // a conversa para na fala do Márcio (o topo da Mesa), não no fim do iframe
-    var naFala = function () { try { log.scrollTo({ top: Math.max(0, falaEl.offsetTop - log.offsetTop - 12), behavior: 'auto' }); } catch (e) {} };
+    // (Renato, 18/12/2026) a fala e a Mesa sobem para o topo: vale para a conversa com rolagem própria (LP do HubSpot)
+    // e para a página que rola inteira (endereço da Vercel)
+    var naFala = function () {
+      try {
+        if (log.scrollHeight > log.clientHeight + 4) log.scrollTo({ top: Math.max(0, falaEl.offsetTop - log.offsetTop - 12), behavior: 'auto' });
+        var topoPag = falaEl.getBoundingClientRect().top + window.pageYOffset - ((document.querySelector('header') || {}).offsetHeight || 0) - 16;
+        if (document.documentElement.scrollHeight > window.innerHeight + 4) window.scrollTo({ top: Math.max(0, topoPag), behavior: 'smooth' });
+      } catch (e) {}
+    };
     setTimeout(naFala, 60);
     var primeiraCarga = true;
     fr.addEventListener('load', function () { if (primeiraCarga) { primeiraCarga = false; setTimeout(naFala, 300); } });
@@ -2702,7 +2710,6 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       topo.style.display = e.data.mesaPronta ? '' : 'none';
       fr.style.height = Math.max(420, Math.min(4000, +e.data.mesaAltura || 0)) + 'px';
     });
-    chat.scrollIntoView({ behavior: 'smooth', block: 'start' });
     ev('lp_mesa', id);
   }
   // voltou à LP depois de liberar os nomes: a Mesa continua aqui (por 14 dias)
