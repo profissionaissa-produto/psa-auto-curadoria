@@ -2678,7 +2678,11 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     var topo = document.createElement('div'); topo.className = 'mesa-lp__topo';
     topo.innerHTML = '<div class="mesa-lp__demo" aria-hidden="true"><div class="mesa-lp__card"><span class="mesa-lp__selo mesa-lp__selo--m">Manter</span><span class="mesa-lp__selo mesa-lp__selo--t">Trocar</span></div></div>';
     box.appendChild(topo); box.appendChild(fr); log.appendChild(box);
-    setTimeout(function () { try { log.scrollTop = Math.max(0, falaEl.offsetTop - log.offsetTop - 12); } catch (e) {} }, 60);
+    // a conversa para na fala do Márcio (o topo da Mesa), não no fim do iframe
+    var naFala = function () { try { log.scrollTo({ top: Math.max(0, falaEl.offsetTop - log.offsetTop - 12), behavior: 'auto' }); } catch (e) {} };
+    setTimeout(naFala, 60);
+    var primeiraCarga = true;
+    fr.addEventListener('load', function () { if (primeiraCarga) { primeiraCarga = false; setTimeout(naFala, 300); } });
     // anima via JS (o mesmo vaivém do explicador da ferramenta): direita = Manter, esquerda = Trocar
     (function () {
       var c = topo.querySelector('.mesa-lp__card'), sm = topo.querySelector('.mesa-lp__selo--m'), sT = topo.querySelector('.mesa-lp__selo--t'), fase = 0;
