@@ -189,6 +189,35 @@ const NOMES_DIAS = 3;
 const K_PREV = (t) => `ac:b2bchat:prev:${t}`;
 const K_HASH = (t) => `ac:b2bchat:nomeshash:${t}`;
 
+const K_NOTA = (t) => `ac:b2bchat:nota:${t}`;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// (Renato, 18/12/2026) observação no negócio com o link da Auto Curadoria e os nomes que estão na mesa
+// do cliente. Uma por negócio: criada na primeira vez e atualizada quando o cliente troca um nome.
+async function observacaoDosNomes(token, dealId, previaId, inds, trocas) {
+  const link = `https://psa-auto-curadoria.vercel.app/ferramenta?id=${previaId}`;
+  const corpo = [
+    '<p><strong>🎯 Auto Curadoria: nomes que o cliente selecionou</strong></p>',
+    `<p>Ver a curadoria: <a href="${esc(link)}" target="_blank">${esc(link)}</a></p>`,
+    '<p><strong>Nomes na mesa do cliente</strong><br>',
+    inds.map((i, n) => `${n + 1}. ${esc(txt(i.nome, 120))}${i.valorVenda ? ` (${esc(txt(i.valorVenda, 60))})` : ''}`).join('<br>'),
+    '</p>',
+    trocas.length ? `<p><strong>Trocados pelo cliente</strong><br>${trocas.map((t) => `${esc(t.saiu)} → ${esc(t.entrou)}`).join('<br>')}</p>` : '',
+    '<p>Negócio da Auto Curadoria: sem proposta; o atendimento segue com estes nomes.</p>',
+  ].join('');
+  const props = { hs_note_body: corpo, hs_timestamp: Date.now() };
+  const notaId = await redis().get(K_NOTA(token));
+  if (notaId) {
+    const ok = await hs(`/crm/v3/objects/notes/${notaId}`, 'PATCH', { properties: { hs_note_body: corpo } }).then(() => true).catch(() => false);
+    if (ok) return;
+  }
+  const n = await hs('/crm/v3/objects/notes', 'POST', {
+    properties: props,
+    associations: [{ to: { id: String(dealId) }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 214 }] }],
+  });
+  await redis().set(K_NOTA(token), String(n.id), 'EX', DIAS_30);
+}
+
 async function gravarNomes(token, reg) {
   const previaId = await redis().get(K_PREV(token));
   if (!previaId || !reg?.dealId) return false;
@@ -199,7 +228,7 @@ async function gravarNomes(token, reg) {
   const valor = [
     ...linhas,
     '',
-    'A proposta deste negócio sai com estes nomes: foram os que o cliente viu na Auto Curadoria.',
+    'Nomes que o cliente viu na Auto Curadoria (negócio sem proposta).',
     `Curadoria: https://psa-auto-curadoria.vercel.app/ferramenta?id=${previaId}`,
   ].join('\n');
   // o que o SAL lê para a IA Curadoria e a prévia saírem com estes nomes (psa-ia-board lib/auto-curadoria)
@@ -207,9 +236,12 @@ async function gravarNomes(token, reg) {
     negocio: String(cur?.hubspot?.negocioId || ''), previa: previaId,
     nomes: inds.map((i) => ({ nome: txt(i.nome, 120), id: String(i.id_contato || '') })),
   });
-  const hash = crypto.createHash('sha1').update(valor + ref).digest('hex');
+  const trocas = (cur?.trocasMesa || []).filter((t) => t && t.saiu && t.entrou);
+  const hash = crypto.createHash('sha1').update(valor + ref + JSON.stringify(trocas)).digest('hex');
   if (hash === (await redis().get(K_HASH(token)))) return false;
   await gravar(reg.dealId, { palestrantes_apresentados: valor, auto_curadoria_ref: ref });
+  await observacaoDosNomes(token, reg.dealId, previaId, inds, trocas)
+    .catch((e) => console.error('B2BCHAT_NOTA_FALHOU', reg.dealId, e.message));
   await redis().set(K_HASH(token), hash, 'EX', DIAS_30);
   console.log('B2BCHAT_NOMES', reg.dealId, inds.length);
   return true;
