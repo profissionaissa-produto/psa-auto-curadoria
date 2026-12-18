@@ -1673,7 +1673,7 @@ document.addEventListener('click', (ev) => { if (ev.target.closest && ev.target.
 const irNoTopo = url => { try { window.top.location.href = url; } catch (e) { location.href = url; } };
 // a LP ajusta a altura do iframe pelo tamanho da página
 // (altura do conteúdo, não scrollHeight: esse nunca fica menor que o próprio iframe e a Mesa não encolhia)
-const postaAltura = () => { if (!SO_MESA || window.parent === window) return; try { window.parent.postMessage({ mesaAltura: Math.ceil(document.body.getBoundingClientRect().height) }, location.origin); } catch (e) {} };
+const postaAltura = () => { if (!SO_MESA || window.parent === window) return; try { window.parent.postMessage({ mesaAltura: Math.ceil(document.body.getBoundingClientRect().height), mesaPronta: !!document.querySelector('.mesa__card, .mesa-pronta .mesa__mantidos') }, location.origin); } catch (e) {} };
 if (SO_MESA && window.parent !== window) {
   if (window.ResizeObserver) new ResizeObserver(postaAltura).observe(document.body);
   window.addEventListener('load', postaAltura);

@@ -2675,7 +2675,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     var box = document.createElement('div'); box.className = 'mesa-lp';
     var fr = document.createElement('iframe'); fr.className = 'mesa-lp__frame'; fr.title = 'Sua mesa de curadoria';
     fr.src = '/ferramenta?vista=mesa&pele=clara&id=' + encodeURIComponent(id);
-    var topo = document.createElement('div'); topo.className = 'mesa-lp__topo';
+    var topo = document.createElement('div'); topo.className = 'mesa-lp__topo'; topo.style.display = 'none';
     topo.innerHTML = '<div class="mesa-lp__demo" aria-hidden="true"><div class="mesa-lp__card"><span class="mesa-lp__selo mesa-lp__selo--m">Manter</span><span class="mesa-lp__selo mesa-lp__selo--t">Trocar</span></div></div>';
     box.appendChild(topo); box.appendChild(fr); log.appendChild(box);
     // a conversa para na fala do Márcio (o topo da Mesa), não no fim do iframe
@@ -2698,6 +2698,8 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     })();
     window.addEventListener('message', function (e) {
       if (e.origin !== location.origin || !e.data || !e.data.mesaAltura) return;
+      // (Renato, 18/12/2026) o Márcio do Manter/Trocar só aparece quando os cards chegam (no "Quase lá" não)
+      topo.style.display = e.data.mesaPronta ? '' : 'none';
       fr.style.height = Math.max(420, Math.min(4000, +e.data.mesaAltura || 0)) + 'px';
     });
     chat.scrollIntoView({ behavior: 'smooth', block: 'start' });
