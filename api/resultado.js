@@ -433,6 +433,7 @@ export default async function handler(req, res) {
       ...(interno ? { interno } : {}),
       refacoesRestantes: MAX_REFACOES - (reg.refacoes || 0),
       mesa: ehMesa(reg),
+      mesaDecisao: reg.mesaDecisao || null,
       // Contratação Protegida (LP grátis): a pessoa aceitou que a contratação é feita pela PSA (QA 08/12/2026)
       protegida: reg.origem === 'lp-gratis',
       disponibilidade: reg.disponibilidade ? { palestrantes: reg.disponibilidade.palestrantes, em: reg.disponibilidade.em } : null,
@@ -504,6 +505,17 @@ export default async function handler(req, res) {
     // empresa; admin vê todas, usuário só as dele). O link ?id= sozinho só permite LER.
     if (!sess) return res.status(401).json({ precisaLogin: true, erro: 'Para fazer isso, entre com seu e-mail e senha.' });
     if (!pelaPSA && !podeVerCuradoria(sess, reg)) return res.status(403).json({ erro: 'Esta curadoria não é da sua conta.' });
+
+    // (Renato, 18/12/2026) o que o cliente decidiu na Mesa fica no servidor: abrindo a curadoria em outra aba,
+    // outro aparelho ou pela ferramenta, a Mesa não pede de novo para decidir (antes ficava só no navegador)
+    if (acao === 'mesa-estado') {
+      if (!reg.resultado) return res.status(409).json({ erro: 'ainda não há curadoria' });
+      const nomes = new Set((reg.resultado.indicacoes || []).map(i => i.nome));
+      const lista = (Array.isArray(manter) ? manter : []).map(n => String(n || '').slice(0, 120)).filter(n => nomes.has(n));
+      reg.mesaDecisao = { manter: [...new Set(lista)].slice(0, N_INDICACOES), ok: !!corpo.ok, em: new Date().toISOString() };
+      await redis().set(chave(id), JSON.stringify(reg), 'EX', 60 * 60 * 24 * 90);
+      return res.status(200).json({ ok: true, mesaDecisao: reg.mesaDecisao });
+    }
 
     // Mesa de Curadoria (LP grátis): troca UM nome pelo próximo da reserva, na hora.
     // Sem reserva -> { semReserva } e a tela oferece a refação (nova rodada da IA).

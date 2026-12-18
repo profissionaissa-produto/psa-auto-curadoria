@@ -194,13 +194,15 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 // (Renato, 18/12/2026) observação no negócio com o link da Auto Curadoria e os nomes que estão na mesa
 // do cliente. Uma por negócio: criada na primeira vez e atualizada quando o cliente troca um nome.
-async function observacaoDosNomes(token, dealId, previaId, inds, trocas) {
+async function observacaoDosNomes(token, dealId, previaId, inds, trocas, mantidos = []) {
+  const ficou = new Set(mantidos);
   const link = `https://psa-auto-curadoria.vercel.app/ferramenta?id=${previaId}`;
   const corpo = [
     '<p><strong>🎯 Auto Curadoria: nomes que o cliente selecionou</strong></p>',
     `<p>Ver a curadoria: <a href="${esc(link)}" target="_blank">${esc(link)}</a></p>`,
     '<p><strong>Nomes na mesa do cliente</strong><br>',
-    inds.map((i, n) => `${n + 1}. ${esc(txt(i.nome, 120))}${i.valorVenda ? ` (${esc(txt(i.valorVenda, 60))})` : ''}`).join('<br>'),
+    inds.map((i, n) => `${n + 1}. ${esc(txt(i.nome, 120))}${i.valorVenda ? ` (${esc(txt(i.valorVenda, 60))})` : ''}${ficou.has(i.nome) ? ' ✓ mantido pelo cliente' : ''}`).join('<br>'),
+    mantidos.length ? `<br><em>${ficou.size} de ${inds.length} marcados como "manter" na mesa.</em>` : '',
     '</p>',
     trocas.length ? `<p><strong>Trocados pelo cliente</strong><br>${trocas.map((t) => `${esc(t.saiu)} → ${esc(t.entrou)}`).join('<br>')}</p>` : '',
     '<p>Negócio da Auto Curadoria: sem proposta; o atendimento segue com estes nomes.</p>',
@@ -237,10 +239,11 @@ async function gravarNomes(token, reg) {
     nomes: inds.map((i) => ({ nome: txt(i.nome, 120), id: String(i.id_contato || '') })),
   });
   const trocas = (cur?.trocasMesa || []).filter((t) => t && t.saiu && t.entrou);
-  const hash = crypto.createHash('sha1').update(valor + ref + JSON.stringify(trocas)).digest('hex');
+  const mantidos = Array.isArray(cur?.mesaDecisao?.manter) ? cur.mesaDecisao.manter : [];
+  const hash = crypto.createHash('sha1').update(valor + ref + JSON.stringify(trocas) + JSON.stringify(mantidos)).digest('hex');
   if (hash === (await redis().get(K_HASH(token)))) return false;
   await gravar(reg.dealId, { palestrantes_apresentados: valor, auto_curadoria_ref: ref });
-  await observacaoDosNomes(token, reg.dealId, previaId, inds, trocas)
+  await observacaoDosNomes(token, reg.dealId, previaId, inds, trocas, mantidos)
     .catch((e) => console.error('B2BCHAT_NOTA_FALHOU', reg.dealId, e.message));
   await redis().set(K_HASH(token), hash, 'EX', DIAS_30);
   console.log('B2BCHAT_NOMES', reg.dealId, inds.length);

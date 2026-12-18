@@ -1010,23 +1010,23 @@ html.tema-lp [role=dialog][style*="#0e1420"]{background:#fff !important;box-shad
 html.mesa-clara body{background:transparent}
 html.mesa-clara body::before{display:none}
 html.mesa-clara .mesa-pronta{background:transparent;border:0;box-shadow:none}
-html.mesa-clara .mesa-pronta h2,html.mesa-clara .mesa__nome{font-family:"Source Serif 4",Georgia,serif;text-transform:none;letter-spacing:0}
-html.mesa-clara .mesa-pronta h2{font-weight:500;font-size:clamp(28px,4.4vw,38px);line-height:1.1}
-html.mesa-clara .mesa__nome{font-weight:700;font-size:22px}
-html.mesa-clara .mesa-espera{background:#0e111612}
-html.mesa-clara .mesa__pilha::before{background:#f4f1ec;border-color:#0e111614}
-html.mesa-clara .mesa__card{background:#fff;border-color:#0e111614;box-shadow:0 1px 0 #0e11160a,0 24px 60px -30px #0e111659}
-html.mesa-clara .mesa__lado{background:#fff;border-color:#0e111614;box-shadow:0 1px 0 #0e11160a,0 24px 60px -40px #0e111640}
-html.mesa-clara .mesa__rot span:first-child,html.mesa-clara .mesa__pq,html.mesa-clara .mesa__faixa{color:var(--laranja-txt)}
-html.mesa-clara .mesa__slot{background:#faf8f4;border-color:#0e111621;color:var(--fg-3)}
-html.mesa-clara .mesa__slot.ok{color:var(--ok);background:#14864a12;border-color:#14864a80}
-html.mesa-clara .mesa__slot.ok i{background:var(--ok);color:#fff;box-shadow:0 0 0 2px #fff}
-html.mesa-clara .mesa__mini{border-color:var(--ok);color:var(--ok);background:#14864a12}
-html.mesa-clara .mesa__selo--m{color:var(--ok);border-color:var(--ok);background:#ffffffd9}
-html.mesa-clara .mesa__selo--t{color:#c0262d;border-color:#c0262d;background:#ffffffd9}
-html.mesa-clara .mesa__b--t{border-color:#c0262d;color:#c0262d;background:#fff}
-html.mesa-clara .mesa__b--m{background:var(--ok);border-color:var(--ok)}
-html.mesa-clara .mesa__aviso{background:#fff7f2;color:var(--fg-1)}
+html.tema-lp .mesa-pronta h2,html.tema-lp .mesa__nome{font-family:"Source Serif 4",Georgia,serif;text-transform:none;letter-spacing:0}
+html.tema-lp .mesa-pronta h2{font-weight:500;font-size:clamp(28px,4.4vw,38px);line-height:1.1}
+html.tema-lp .mesa__nome{font-weight:700;font-size:22px}
+html.tema-lp .mesa-espera{background:#0e111612}
+html.tema-lp .mesa__pilha::before{background:#f4f1ec;border-color:#0e111614}
+html.tema-lp .mesa__card{background:#fff;border-color:#0e111614;box-shadow:0 1px 0 #0e11160a,0 24px 60px -30px #0e111659}
+html.tema-lp .mesa__lado{background:#fff;border-color:#0e111614;box-shadow:0 1px 0 #0e11160a,0 24px 60px -40px #0e111640}
+html.tema-lp .mesa__rot span:first-child,html.tema-lp .mesa__pq,html.tema-lp .mesa__faixa{color:var(--laranja-txt)}
+html.tema-lp .mesa__slot{background:#faf8f4;border-color:#0e111621;color:var(--fg-3)}
+html.tema-lp .mesa__slot.ok{color:var(--ok);background:#14864a12;border-color:#14864a80}
+html.tema-lp .mesa__slot.ok i{background:var(--ok);color:#fff;box-shadow:0 0 0 2px #fff}
+html.tema-lp .mesa__mini{border-color:var(--ok);color:var(--ok);background:#14864a12}
+html.tema-lp .mesa__selo--m{color:var(--ok);border-color:var(--ok);background:#ffffffd9}
+html.tema-lp .mesa__selo--t{color:#c0262d;border-color:#c0262d;background:#ffffffd9}
+html.tema-lp .mesa__b--t{border-color:#c0262d;color:#c0262d;background:#fff}
+html.tema-lp .mesa__b--m{background:var(--ok);border-color:var(--ok)}
+html.tema-lp .mesa__aviso{background:#fff7f2;color:var(--fg-1)}
 /* chat no layout da LP grátis, versão clara (igual à LP) */
 html.tema-lp .acx{background:#fff;border-color:#0e111614;box-shadow:0 1px 0 #0e11160a,0 40px 90px -40px #0e111659,0 30px 80px -50px #f8500066}
 html.tema-lp .acx-top{border-bottom-color:#0e111612}
@@ -5469,9 +5469,22 @@ function resumoDoBriefing(d) {
 const mesaChave = id => 'ac_mesa:' + id;
 function mesaEstado(d) {
   try { const e = JSON.parse(localStorage.getItem(mesaChave(d.id)) || 'null'); if (e && Array.isArray(e.manter)) return e; } catch (x) {}
+  // (18/12/2026) outro navegador/aba (a Mesa da LP fica num armazenamento separado): vale o que o servidor guardou
+  const s = d.mesaDecisao;
+  if (s && Array.isArray(s.manter)) return { manter: [...s.manter], ok: !!s.ok };
   return { manter: [], ok: false };
 }
-function mesaSalvar(d, e) { try { localStorage.setItem(mesaChave(d.id), JSON.stringify(e)); } catch (x) {} }
+const mesaEnvio = {};
+function mesaSalvar(d, e) {
+  try { localStorage.setItem(mesaChave(d.id), JSON.stringify(e)); } catch (x) {}
+  d.mesaDecisao = { manter: [...e.manter], ok: !!e.ok };
+  if (!sessaoAtual) return;
+  clearTimeout(mesaEnvio[d.id]);
+  const envia = () => fetch(`/api/resultado?id=${d.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
+    body: JSON.stringify({ sessao: sessaoAtual, acao: 'mesa-estado', manter: e.manter, ok: !!e.ok }) }).catch(() => {});
+  if (e.ok) envia();   // "Ver todos" / "Pedir agenda" saem da página logo em seguida
+  else mesaEnvio[d.id] = setTimeout(envia, 600);
+}
 function usarMesa(d) {
   const r = d.resultado || {};
   if (!d.mesa || (r.indicacoes || []).length < 2) return false;
