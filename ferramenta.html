@@ -4015,7 +4015,9 @@ function irParaDisponibilidade() {
   (function procura() {
     const b = document.querySelector('.btn-disp');
     if (!b) { if (Date.now() - ini < 20000) setTimeout(procura, 500); return; }
-    b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // a tela sobe ao topo quando renderiza (mostra()): rola depois que assenta e confere de novo
+    const vai = () => { const x = document.querySelector('.btn-disp'); if (!x) return; const r = x.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 40) x.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    setTimeout(vai, 400); setTimeout(vai, 1400); setTimeout(vai, 2600);
     document.querySelectorAll('.btn-disp').forEach((x) => { x.style.transition = 'box-shadow .4s'; x.style.boxShadow = '0 0 0 4px #f8500055'; setTimeout(() => { x.style.boxShadow = ''; }, 4000); });
   })();
 }
