@@ -5567,13 +5567,16 @@ const mesaEnvio = {};
 function mesaSalvar(d, e) {
   try { localStorage.setItem(mesaChave(d.id), JSON.stringify(e)); } catch (x) {}
   d.mesaDecisao = { manter: [...e.manter], ok: !!e.ok };
-  if (!sessaoAtual) return;
+  if (!sessaoAtual) return Promise.resolve();
   clearTimeout(mesaEnvio[d.id]);
   const envia = () => fetch(`/api/resultado?id=${d.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
     body: JSON.stringify({ sessao: sessaoAtual, acao: 'mesa-estado', manter: e.manter, ok: !!e.ok }) }).catch(() => {});
-  if (e.ok) envia();   // "Ver todos" / "Pedir agenda" saem da página logo em seguida
-  else mesaEnvio[d.id] = setTimeout(envia, 600);
+  if (e.ok) return envia();   // "Ver todos" / "Pedir agenda" saem da página logo em seguida
+  mesaEnvio[d.id] = setTimeout(envia, 600);
+  return Promise.resolve();
 }
+// (18/12/2026) a página inteira lê a decisão do servidor: sai da Mesa só depois de gravar (no máx. 2,5 s)
+const mesaSalvarESair = (d, e, url, agenda) => Promise.race([mesaSalvar(d, e), new Promise((r) => setTimeout(r, 2500))]).then(() => irNoTopo(url, agenda));
 function usarMesa(d) {
   const r = d.resultado || {};
   if (!d.mesa || (r.indicacoes || []).length < 2) return false;
@@ -5772,8 +5775,8 @@ function wireMesa(d) {
   };
   $('#mesaManter').addEventListener('click', manter);
   $('#mesaTrocar').addEventListener('click', trocar);
-  $('#mesaTodos').addEventListener('click', () => { rastro('mesa_ver_todos', { p: d.id }); if (SO_MESA) { const e = mesaEstado(d); e.ok = true; mesaSalvar(d, e); return irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id)); } paraLista(); });
-  $('#mesaAgenda')?.addEventListener('click', () => { rastro('mesa_pedir_agenda', { p: d.id }); const e = mesaEstado(d); e.ok = true; mesaSalvar(d, e); irNoTopo('/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id), true); });
+  $('#mesaTodos').addEventListener('click', () => { rastro('mesa_ver_todos', { p: d.id }); if (SO_MESA) { const e = mesaEstado(d); e.ok = true; return mesaSalvarESair(d, e, '/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id)); } paraLista(); });
+  $('#mesaAgenda')?.addEventListener('click', () => { rastro('mesa_pedir_agenda', { p: d.id }); const e = mesaEstado(d); e.ok = true; mesaSalvarESair(d, e, '/ferramenta?lp=gratis&id=' + encodeURIComponent(d.id), true); });
   $('#mesa').querySelectorAll('.mesa__slot').forEach(b => b.addEventListener('click', () => { mesaIdx = +b.dataset.i; redesenha(); }));
   // arrastar: direita mantém, esquerda troca
   let x0 = null, dx = 0;
