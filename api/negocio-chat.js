@@ -8,6 +8,7 @@
 //                "Reunião agendada" e o SAL distribui para um closer (psa-ia-board /api/dist-recomenda).
 // O negócio da curadoria (funil Auto Curadoria, o que gera os nomes) segue à parte, como antes.
 import crypto from 'node:crypto';
+import { reenviarAvisosAdiados } from './_aviso-indicacao.js';
 import { hs, redis, chave, criarNegocio, distribuirPeloSAL, analisarPeloSAL, telefoneE164, PIPE_B2B, reservarNegocioB2B, gravarNegocioB2B, liberarNegocioB2B, upsertContatoB2B } from './_lib.js';
 
 const STAGE_EM_QUALIFICACAO = process.env.STAGE_EM_QUALIFICACAO || '1517609126';
@@ -327,7 +328,9 @@ export default async function handler(req, res) {
     if (!ok) return res.status(401).json({ ok: false });
     try {
       const nomes = await atualizarNomes().catch((e) => { console.error('B2BCHAT_NOMES_ROTINA', e.message); return null; });
-      return res.status(200).json({ ...(await distribuirParados()), nomes });
+      // (18/12/2026) avisos aos palestrantes que esperavam uma consulta de disponibilidade terminar
+      const avisos = await reenviarAvisosAdiados().catch((e) => { console.error('AVISO_IND_FILA_ROTINA', e.message); return null; });
+      return res.status(200).json({ ...(await distribuirParados()), nomes, avisos });
     }
     catch (e) { console.error('B2BCHAT_PARADOS_FALHOU', e.message); return res.status(500).json({ ok: false }); }
   }

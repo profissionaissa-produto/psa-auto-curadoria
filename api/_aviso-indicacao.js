@@ -66,6 +66,60 @@ function eventoDoBriefing(b = {}) {
   return tema ? `sobre ${tema.toLowerCase()}` : 'que ela está organizando';
 }
 
+// ── Fila dos avisos adiados (Renato, 18/12/2026) ──
+// Gatilho ocupado por uma consulta de disponibilidade: o aviso espera aqui e sai quando o gatilho libera.
+// Hash campo `${curadoria}:${contatoId}` -> JSON. Sem prazo para desistir: tem que ir sempre (fica no log
+// AVISO_IND_FILA se passar de 3 dias, para alguém olhar).
+const FILA = 'ac:aviso-ind:fila';
+async function adiarAviso(item) {
+  const campo = `${item.curadoria}:${item.contatoId}`;
+  const atual = await redis().hget(FILA, campo).catch(() => null);
+  const desde = atual ? (JSON.parse(atual).desde || Date.now()) : Date.now();
+  await redis().hset(FILA, campo, JSON.stringify({ ...item, desde }));
+}
+async function dispararAviso(contatoId, { empresa, evento }, phone) {
+  await hs(`/crm/v3/objects/contacts/${contatoId}`, 'PATCH', { properties: {
+    aviso_indicacao_empresa: String(empresa).slice(0, 120),
+    aviso_indicacao_evento: String(evento).slice(0, 160),
+    pesq__tipo_de_solicitacao: TIPO,
+    ...(phone ? { phone } : {}),
+    pesq_disparar: 'true',
+  } });
+}
+// chamado pelo cron de 5 min (/api/negocio-chat?cron=parados). Um aviso por contato a cada rodada: o
+// disparo liga o gatilho, e o próximo aviso do mesmo palestrante espera ele desligar.
+export async function reenviarAvisosAdiados() {
+  const out = { enviados: [], esperando: 0, falhas: [] };
+  let fila = {};
+  try { fila = (await redis().hgetall(FILA)) || {}; } catch (e) { return { erro: true }; }
+  const usados = new Set();
+  for (const [campo, v] of Object.entries(fila)) {
+    let it; try { it = JSON.parse(v); } catch (e) { await redis().hdel(FILA, campo); continue; }
+    if (usados.has(it.contatoId)) { out.esperando++; continue; }
+    try {
+      const c = await hs(`/crm/v3/objects/contacts/${it.contatoId}?properties=phone,hs_whatsapp_phone_number,pesq_disparar`, 'GET');
+      const p = c.properties || {};
+      usados.add(it.contatoId);
+      if (String(p.pesq_disparar || '') === 'true') {
+        out.esperando++;
+        if (Date.now() - it.desde > 3 * 864e5) console.error('AVISO_IND_FILA parado há mais de 3 dias', campo, it.nome);
+        continue;
+      }
+      await dispararAviso(it.contatoId, it, telefoneE164(p.phone));
+      await redis().hdel(FILA, campo);
+      out.enviados.push(it.nome);
+    } catch (e) {
+      console.error('AVISO_IND_FILA_FALHOU', campo, String(e.message || e).slice(0, 200));
+      out.falhas.push(it.nome);
+    }
+  }
+  if (out.enviados.length || out.falhas.length) {
+    console.log('AVISO_IND_FILA', JSON.stringify(out));
+    try { await redis().lpush('ac:aviso-ind:log', JSON.stringify({ em: new Date().toISOString(), fila: true, ...out })); await redis().ltrim('ac:aviso-ind:log', 0, 999); } catch (e) {}
+  }
+  return out;
+}
+
 // `nomes`: indicações que acabaram de aparecer ao cliente ({ nome, id_contato }). Nunca lança.
 export async function avisarIndicados(reg, nomes) {
   try {
@@ -89,17 +143,15 @@ export async function avisarIndicados(reg, nomes) {
         await redis().expire(`ac:aviso-ind:${reg.id}`, 60 * 60 * 24 * 120);
         const c = await hs(`/crm/v3/objects/contacts/${contatoId}?properties=phone,hs_whatsapp_phone_number,pesq_disparar`, 'GET');
         const p = c.properties || {};
-        // uma consulta de disponibilidade em andamento usa o mesmo gatilho: não atropela
-        if (String(p.pesq_disparar || '') === 'true') { out.ocupados.push(ind.nome); await redis().srem(`ac:aviso-ind:${reg.id}`, idPalestrante); continue; }
+        // uma consulta de disponibilidade em andamento usa o mesmo gatilho: não atropela. (Renato, 18/12/2026:
+        // o aviso tem que ir sempre) vai para a fila e o cron de 5 min manda assim que o gatilho fica livre
+        if (String(p.pesq_disparar || '') === 'true') {
+          await adiarAviso({ curadoria: reg.id, nome: ind.nome, contatoId, empresa, evento, teste });
+          out.ocupados.push(`${ind.nome} (na fila)`); continue;
+        }
         const phone = telefoneE164(p.phone);
         if (!phone && !String(p.hs_whatsapp_phone_number || '').trim()) { out.semTelefone.push(ind.nome); continue; }
-        await hs(`/crm/v3/objects/contacts/${contatoId}`, 'PATCH', { properties: {
-          aviso_indicacao_empresa: empresa.slice(0, 120),
-          aviso_indicacao_evento: evento.slice(0, 160),
-          pesq__tipo_de_solicitacao: TIPO,
-          ...(phone ? { phone } : {}),
-          pesq_disparar: 'true',
-        } });
+        await dispararAviso(contatoId, { empresa, evento }, phone);
         out.enviados.push(teste ? `${ind.nome} (teste: foi para o contato do Renato)` : ind.nome);
       } catch (e) {
         console.error('AVISO_IND_FALHOU', ind.nome, contatoId, String(e.message || e).slice(0, 200));
