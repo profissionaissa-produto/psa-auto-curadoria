@@ -694,8 +694,9 @@ function faixaDeValor(r) {
 }
 export function valorDoCartao(s, ind) {
   if (s.produto === 'essencial') return `Faixa de valor: ${faixaDeValor(valorEmReais(ind.valorVenda)) || ind.faixa || 'sob consulta'}`;
-  if (ind.valorVenda) return `Valor da curadoria: ${ind.valorVenda}`;
-  return ind.faixa ? `Investimento: ${ind.faixa}` : '';
+  // (Renato, 21/12/2026) "Valor da curadoria" -> "Faixa de investimento"
+  if (ind.valorVenda) return `Faixa de investimento: ${ind.valorVenda}`;
+  return ind.faixa ? `Faixa de investimento: ${ind.faixa}` : '';
 }
 // (Renato, 16/12/2026) cartão: nome, os 3 porquês e o valor; a trajetória (wiki) vai num botão, sem mini bio
 function textoCartao(s, ind, i, tot) {
@@ -930,12 +931,12 @@ async function finalizarAssinante(s, deps) {
   await deps.enviar({ tipo: 'texto', texto: 'Perfeito, é tudo o que eu precisava. Estou montando a sua curadoria agora; leva uns minutos e eu te aviso aqui.' });
   const r = await deps.curar(corpo, s.pessoa).catch((e) => ({ ok: false, erro: e.message }));
   if (r && r.ok && r.id) {
-    // daqui em diante é a mesma espera e a mesma Mesa da LP (o assinante já aceitou os termos na conta)
+    // daqui em diante é a mesma espera e a mesma Mesa da LP. (Renato, 21/12/2026) o combinado da Contratação
+    // Protegida aparece também para o assinante, antes dos nomes: os nomes só saem depois do "Li e concordo"
     s.curadoria = { id: r.id, em: Date.now() };
     s.previa = { id: r.id, estado: 'gerando' }; s.conta = { sessao: r.sessao };
-    s.aceite = { em: new Date().toISOString() }; s.avisouEspera = true;
-    s.fase = 'aguardando';
-    return deps.pendente(true);
+    s.avisouEspera = true;
+    return pedirTermos(s, deps);
   }
   s.fase = 'conversa';
   return deps.enviar({ tipo: 'botoes', texto: `Não consegui registrar a curadoria agora${r && r.erro ? ': ' + r.erro : ''}. Se continuar, a nossa equipe te ajuda.`, botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });

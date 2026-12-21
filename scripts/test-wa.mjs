@@ -425,12 +425,14 @@ await t('Etapa 9 quero contratar: botão da resposta registra a escolha e manda 
 await t('Assinante: curadoria pronta chega pela Mesa, com "Agora não" no lugar de trocar', async () => {
   const d = dubles({ pessoa: { fonte: 'ferramenta', nome: 'Paulo', email: 'p@c.com.br', doc: '1', produto: 'completa' }, roteiro: [{ mensagem: 'ok', completo: true }] });
   d.deps.curar = async () => ({ ok: true, id: 'c9', sessao: 'SA' });
+  d.deps.aceite = async () => ({ ok: true, em: new Date().toISOString() });
   const pend = []; d.deps.pendente = async (on) => pend.push(on);
   d.deps.resultado = async (id, sessao) => (sessao === 'SA' ? { pronto: true, resultado: { indicacoes: [{ nome: 'X', porque: [] }, { nome: 'Y', porque: [] }] } } : null);
   const s = novaSessao('5511988887777');
   await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);
-  assert.equal(s.fase, 'aguardando'); assert.deepEqual(pend, [true]);
-  await processar(s, { tipo: 'interno', acao: 'pendente' }, d.deps);
+  // (21/12/2026) o assinante também vê o combinado da Contratação Protegida antes dos nomes
+  assert.equal(s.fase, 'termos'); assert.match(txt(ultima(d)), /Contratação Protegida PSA/);
+  await processar(s, { tipo: 'botao', id: 'aceite' }, d.deps);
   assert.equal(s.fase, 'mesa');
   assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'pular'], 'sem wiki: sem botão de trajetória');
   await processar(s, { tipo: 'botao', id: 'pular' }, d.deps);
@@ -599,7 +601,7 @@ await t('Cartão: os 3 porquês e o valor, sem mini bio; "Trajetória completa" 
   s.mesa.idx = 0;
   await processar(s, { tipo: 'botao', id: 'pular', titulo: 'Agora não, próximo' }, d.deps);
   const c = ultima(d);
-  assert.equal(txt(c), '*2 de 2 · Rafaela Gontijo*\n\n*Por que esse nome*\n• Fábrica eco-circular\n• Forbes 100\n\n💰 Valor da curadoria: R$ 18.000');
+  assert.equal(txt(c), '*2 de 2 · Rafaela Gontijo*\n\n*Por que esse nome*\n• Fábrica eco-circular\n• Forbes 100\n\n💰 Faixa de investimento: R$ 18.000');
   assert.doesNotMatch(txt(c), /Engenheira|psa-ia-board/, 'sem mini bio e sem link no cartão');
   s.produto = 'essencial'; assert.equal(valorDoCartao(s, s.mesa.lista[1]), 'Faixa de valor: entre R$ 10 e 20 mil'); s.produto = '';
   assert.deepEqual(c.botoes.map((b) => [b.id, b.titulo]), [['fica', c.botoes[0].titulo], ['pular', c.botoes[1].titulo], ['trajetoria', 'Trajetória completa']]);
@@ -744,7 +746,7 @@ await t('CEO: escolha do modo (botão, frase, ou já contando o evento)', async 
   const a = await chamarChat({ ...base, historico: [{ role: 'user', content: ESCOLHA_AUDIO }] });
   assert.equal(a.j.slots._modo, 'audio'); assert.equal(a.j.widget.campo, 'relato'); assert.equal(a.j.fala, undefined);
   assert.match(a.j.mensagem, /\n1\. O evento/); assert.match(a.j.mensagem, /\n5\. /);
-  assert.deepEqual(a.j.etapa, { n: 1, total: 5, titulo: 'O evento' });
+  assert.equal(a.j.etapa, undefined, '(21/12/2026) áudio com tudo: sem "1 de 5"');
   const u = await chamarChat({ ...base, historico: [{ role: 'user', content: ESCOLHA_UMA }] });
   assert.equal(u.j.slots._modo, 'texto'); assert.equal(u.j.fala, 'relato', 'uma por vez mantém a fala gravada do relato');
 });
@@ -796,11 +798,14 @@ await t('CEO: já contou o evento na primeira mensagem, não pergunta o modo', a
 
 await t('CEO no assinante: primeira mensagem é a escolha; blocos com a parte prática', async () => {
   const c = await chamarChat({ historico: [], slots: { nome: 'Paulo', email: 'p@x.com.br' }, persona: '', canal: 'whatsapp', continuacao: true, pular: [] });
-  assert.equal(c.j.widget.campo, 'modo'); assert.match(c.j.mensagem, /5\. Data, horário, local e quanto pode investir/);
+  assert.equal(c.j.widget.campo, 'modo'); assert.match(c.j.mensagem, /5\. Data, horário, cidade e quanto pode investir/);
   const e = await chamarChat({ historico: [], slots: { nome: 'Paulo' }, persona: '', canal: 'whatsapp', continuacao: true, pular: ['orcamento'] });
-  assert.match(e.j.mensagem, /5\. Data, horário e local\n/, 'Essencial não pergunta orçamento');
+  assert.match(e.j.mensagem, /5\. Data, horário e cidade\n/, 'Essencial não pergunta orçamento');
   const a = await chamarChat({ historico: [{ role: 'user', content: chatMod.ESCOLHA_AUDIO }], slots: { nome: 'Paulo' }, persona: '', canal: 'whatsapp', campoRespondido: 'modo', pular: [] });
   assert.equal(a.j.slots._modo, 'audio'); assert.equal(a.j.widget.campo, 'relato'); assert.match(a.j.mensagem, /4\. O tema, o público/);
+  assert.equal(a.j.etapa, undefined, 'áudio com tudo: sem "1 de 5"');
+  assert.match(chatMod.msgPratico(['data', 'cidade'], true), /^Do seu áudio, algumas informações não ficaram claras/);
+  assert.doesNotMatch(chatMod.msgPratico(['data', 'localEvento', 'cidade']), /O local/);
   const u = await chamarChat({ historico: [{ role: 'user', content: chatMod.ESCOLHA_UMA }], slots: { nome: 'Paulo' }, persona: '', canal: 'whatsapp', campoRespondido: 'modo', pular: [] });
   assert.equal(u.j.fala, undefined); assert.match(u.j.mensagem, /Me conta o evento/);
   assert.equal(chatMod.etapaDe('horario', true).n, 5); assert.equal(chatMod.etapaDe('palestranteDesejado', true).n, 4); assert.equal(chatMod.etapaDe('horario'), null);

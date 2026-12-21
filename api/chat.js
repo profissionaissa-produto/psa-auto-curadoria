@@ -49,7 +49,7 @@ export const BLOCOS_ASS = [
   ['Por que agora', ['motivacao']],
   ['Como o público deve sair', ['sentimento']],
   ['Tema, público e palestrante', ['macroTema', 'microTema', 'publicoAlvo', 'palestranteDesejado']],
-  ['Data, local e investimento', ['pratico', 'data', 'periodo', 'horario', 'duracao', 'formato', 'localEvento', 'estado', 'cidade', 'vendaIngresso', 'empresaPalestra', 'empresa', 'orcamento']],
+  ['Data, cidade e investimento', ['pratico', 'data', 'periodo', 'horario', 'duracao', 'formato', 'localEvento', 'estado', 'cidade', 'vendaIngresso', 'empresaPalestra', 'empresa', 'orcamento']],
 ];
 export function etapaDe(campo, assinante = false) {
   const B = assinante ? BLOCOS_ASS : BLOCOS;
@@ -62,11 +62,13 @@ const ORDEM_ASS = ['motivacao', 'sentimento', 'macroTema', 'publicoAlvo', 'pales
   'data', 'horario', 'duracao', 'localEvento', 'estado', 'cidade', 'vendaIngresso', 'empresaPalestra', 'empresa', 'orcamento'];
 // bloco 5 numa pergunta só; depois, uma por vez só o que faltou
 const PRATICO = [['data', 'a data (ou o mês previsto)'], ['horario', 'o horário'], ['duracao', 'quanto tempo de palestra'],
-  ['localEvento', 'o local'], ['cidade', 'a cidade'], ['estado', 'a cidade'], ['vendaIngresso', 'se vai ter venda de ingresso'],
+  ['cidade', 'a cidade'], ['estado', 'a cidade'], ['vendaIngresso', 'se vai ter venda de ingresso'],
   ['empresaPalestra', 'para qual empresa é a palestra'], ['empresa', 'o nome da sua empresa'], ['orcamento', 'quanto pode investir no cachê']];
-export function msgPratico(faltam) {
+export function msgPratico(faltam, depoisDoAudio = false) {
   const itens = [...new Set(PRATICO.filter(([k]) => faltam.includes(k)).map(([, r]) => r))];
-  return `Agora a parte prática. Pode mandar tudo numa mensagem só, por escrito ou em áudio:\n\n${itens.map((t) => '• ' + t.charAt(0).toUpperCase() + t.slice(1)).join('\n')}\n\nO que você ainda não souber, pode dizer que está a definir.`;
+  // (Renato, 21/12/2026) quem mandou o áudio com tudo: "algumas informações não ficaram claras", não "agora a parte prática"
+  const abre = depoisDoAudio ? 'Do seu áudio, algumas informações não ficaram claras. Pode me mandar numa mensagem só, por escrito ou em áudio:' : 'Agora a parte prática. Pode mandar tudo numa mensagem só, por escrito ou em áudio:';
+  return `${abre}\n\n${itens.map((t) => '• ' + t.charAt(0).toUpperCase() + t.slice(1)).join('\n')}\n\nO que você ainda não souber, pode dizer que está a definir.`;
 }
 function listaAss(essencial) {
   return [
@@ -74,7 +76,7 @@ function listaAss(essencial) {
     '2. Por que fazer esse evento agora',
     '3. Como você quer que o público saia',
     '4. O tema, o público e se já tem algum palestrante em mente',
-    essencial ? '5. Data, horário e local' : '5. Data, horário, local e quanto pode investir',
+    essencial ? '5. Data, horário e cidade' : '5. Data, horário, cidade e quanto pode investir',
   ].join('\n');
 }
 export const msgModoAss = (ess) => `Para montar a sua curadoria, preciso entender 5 coisas do evento:\n\n${listaAss(ess)}\n\nComo você prefere responder?`;
@@ -627,7 +629,8 @@ export default async function handler(req, res) {
     const tU = String(([...historico].reverse().find(m => m.role === 'user') || {}).content || '');
     const modo = escolhaDoModo(tU);
     const et = etapaDe('relato', whatsAss);
-    if (modo === 'audio') return res.status(200).json({ mensagem: whatsAss ? msgAudioAss(ess) : MSG_AUDIO, slots: { ...slots, _modo: 'audio' }, widget: WIDGET_RELATO, completo: false, etapa: et });
+    // (Renato, 21/12/2026) no áudio com tudo não tem "1 de 5": a pessoa fala tudo de uma vez
+    if (modo === 'audio') return res.status(200).json({ mensagem: whatsAss ? msgAudioAss(ess) : MSG_AUDIO, slots: { ...slots, _modo: 'audio' }, widget: WIDGET_RELATO, completo: false });
     if (modo === 'texto') return res.status(200).json({ mensagem: whatsAss ? MSG_RELATO_ASS : MSG_RELATO, slots: { ...slots, _modo: 'texto' }, widget: WIDGET_RELATO, completo: false, ...(whatsAss ? {} : { fala: 'relato' }), etapa: et });
     // não escolheu: já começou a contar o evento (ou perguntou algo). Vale como o relato.
     slots = { ...slots, _modo: 'texto' };
@@ -639,6 +642,8 @@ export default async function handler(req, res) {
   // Márcio: e-mail, WhatsApp e CNPJ criam a conta no fim; nunca são pulados (a LP antiga mandava pular)
   if (marcio) ['email', 'telefone'].forEach(c => pularSet.delete(c));
   if (marcio) FORA_MARCIO.forEach(c => pularSet.add(c));
+  // (Renato, 21/12/2026) assinante no WhatsApp: o nome do espaço não precisa, a cidade basta
+  if (whatsAss) pularSet.add('localEvento');
   const OBRIG_BASE = (marcio ? ORDEM_MARCIO : OBRIGATORIOS).filter(c => !pularSet.has(c));
   // evento online: não pergunta estado, cidade nem local do evento (preenche "Online")
   const ehOnline = (s) => /online/i.test(String(s.formato || '')) || s.estado === 'Online';
@@ -824,7 +829,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
     let msgForcadaComLista = false;
     const limpaMsg = (m) => (msgForcadaComLista && /\n/.test(m)) ? m.split('\n').map(l => semTravessao(l)).join('\n') : semTravessao(semPerguntaRepetida(m));
     const fim = (j) => res.status(200).json({ ...j, mensagem: limpaMsg(j.mensagem || ''), equipe: j.equipe || equipe || undefined,
-      etapa: canalWA && j.widget && !j.completo ? (etapaDe(j.widget.campo, whatsAss) || undefined) : undefined });
+      etapa: canalWA && j.widget && !j.completo && slots2._modo !== 'audio' ? (etapaDe(j.widget.campo, whatsAss) || undefined) : undefined });
     if (marcio && slots2.nome) slots2.nome = limparNome(slots2.nome) || slots2.nome;
     if (marcio && slots2.horario) slots2.horario = horaEmQuartos(slots2.horario);
     if (ehOnline(slots2)) { slots2.estado = 'Online'; if (!slots2.localEvento) slots2.localEvento = 'Online'; delete slots2.cidade; }
@@ -1001,7 +1006,7 @@ Hoje é ${hojeISO()}. Mês ou dia sem ano = a PRÓXIMA ocorrência a partir de h
           if (primeiro && bl(alvo) > bl(primeiro)) { alvo = primeiro; if (alvo === 'data') msgForcada = 'E você já tem a data do evento? Se ainda está planejando, toque em "Ainda estou planejando".'; }
           if (bl(alvo) === 5 && !slots2._pratico) {
             faltamPratico = PRATICO.map(([k]) => k).filter(falta);
-            if (faltamPratico.length >= 2) { alvo = 'pratico'; msgForcada = msgPratico(faltamPratico); msgForcadaComLista = true; }
+            if (faltamPratico.length >= 2) { alvo = 'pratico'; msgForcada = msgPratico(faltamPratico, slots2._modo === 'audio'); msgForcadaComLista = true; }
           }
         }
         // GERAL: se o servidor escolheu um campo diferente do que o Santiago perguntou na
