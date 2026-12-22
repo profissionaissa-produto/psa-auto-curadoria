@@ -87,6 +87,13 @@ export default async function handler(req, res) {
       case 'requisicoes': return res.status(200).json(await requisicoes(await lerSessao(b.sessao), b));
       // (Renato, 22/12/2026) aba Avisos: a Gabriela escolhe para quem vai o aviso de indicação
       case 'avisos-indicacao': {
+        // (Renato, 22/12/2026) a central de Formalização B2B (guia "Aprovação de Indicação") lê e decide por
+        // aqui, servidor a servidor, com a chave AC_B2B_CHAVE; `por` é o e-mail de quem decidiu lá.
+        const chave = String(process.env.AC_B2B_CHAVE || '');
+        if (chave && String(req.headers['x-ac-b2b-chave'] || '') === chave) {
+          const por = String(b.por || '').trim().slice(0, 120);
+          return res.status(200).json(await avisosIndicacao({ nome: por, email: por }, b, true));
+        }
         const s = await lerSessao(b.sessao);
         return res.status(200).json(await avisosIndicacao(s, b, !!s && !s.suporte && ehSuper(s.realEmail || s.email)));
       }
