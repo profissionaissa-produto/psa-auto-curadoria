@@ -1271,6 +1271,7 @@ html.tema-lp .ev-card h4,html.tema-lp .ev-funil-et span,html.tema-lp .ev-funil-c
         <button type="button" data-aba="atividade" id="btnAtividade" style="display:none">Atividade <span id="abaAtvQtd"></span></button>
         <button type="button" data-aba="eventos" id="btnEventos" style="display:none">Eventos</button>
         <button type="button" data-aba="requisicoes" id="btnRequisicoes" style="display:none">Requisições <span id="abaReqQtd"></span></button>
+        <button type="button" data-aba="avisos" id="btnAvisos" style="display:none">Avisos <span id="abaAviQtd"></span></button>
         <button type="button" data-aba="fluxo" id="btnFluxo" style="display:none">Fluxo</button>
         <button type="button" data-aba="melhorias" id="btnMelhorias" style="display:none">Melhorias <span id="abaMelQtd"></span></button>
       </div>
@@ -1387,6 +1388,17 @@ html.tema-lp .ev-card h4,html.tema-lp .ev-funil-et span,html.tema-lp .ev-funil-c
           <button type="button" class="btn btn--ghost" id="reqAtualizar" style="padding:7px 14px;font-size:12px">Atualizar</button>
         </div>
         <div id="reqLista"><p class="sub">Carregando…</p></div>
+      </div>
+
+      <!-- Avisos de indicação (só equipe PSA, Renato 22/12/2026): a Gabriela escolhe para quem vai o WhatsApp -->
+      <div id="painelAvisos" style="display:none;margin-top:var(--s-5)">
+        <p class="sub" style="margin:0 0 14px;font-size:13px">Palestrantes que apareceram para uma empresa na curadoria grátis. Nada sai sozinho: o aviso só vai, pelo WhatsApp da Gabriela Miranda, para quem você escolher.</p>
+        <div class="rel-filtros">
+          <select id="aviFiltro" aria-label="Lista"><option value="pend" selected>Para decidir</option><option value="feitos">Já decididos</option></select>
+          <span class="sub" id="aviContagem" style="font-size:12px"></span>
+          <button type="button" class="btn btn--ghost" id="aviAtualizar" style="padding:7px 14px;font-size:12px">Atualizar</button>
+        </div>
+        <div id="aviLista"><p class="sub">Carregando…</p></div>
       </div>
 
       <!-- Melhorias (só equipe PSA): a IA lê o que aconteceu e propõe; só aprovador aprova e aplica -->
@@ -2339,6 +2351,8 @@ function pintarUsuario(u, doCache) {
   $('#btnEventos').style.display = u.superAdmin && !u.suporte ? '' : 'none';
   $('#btnRequisicoes').style.display = u.superAdmin && !u.suporte ? '' : 'none';
   $('#btnFluxo').style.display = u.superAdmin && !u.suporte ? '' : 'none';
+  $('#btnAvisos').style.display = u.superAdmin && !u.suporte ? '' : 'none';
+  if (u.superAdmin && !u.suporte) setTimeout(() => carregarAvisos(true), 0);   // contador para decidir
   $('#btnMelhorias').style.display = u.melhorias && !u.suporte ? '' : 'none';   // só Renato e Manu
   if (u.melhorias && !u.suporte) setTimeout(() => carregarMelhorias(true), 0);   // contador de pendentes
   if (u.superAdmin && !u.suporte) setTimeout(() => carregarRequisicoes(true), 0);   // contador de abertas
@@ -2712,6 +2726,7 @@ function abaConta(aba) {
   $('#painelRequisicoes').style.display = aba === 'requisicoes' ? '' : 'none';
   $('#painelFluxo').style.display = aba === 'fluxo' ? '' : 'none';
   $('#painelMelhorias').style.display = aba === 'melhorias' ? '' : 'none';
+  $('#painelAvisos').style.display = aba === 'avisos' ? '' : 'none';
   document.body.classList.toggle('painel-largo', aba === 'atividade' || aba === 'eventos' || aba === 'empresas' || aba === 'fluxo');
   document.querySelector('main.wrap')?.classList.toggle('wrap-largo', document.body.classList.contains('painel-largo'));
   $('#painelGratuitas').style.display = aba === 'gratuitas' ? '' : 'none';
@@ -2912,6 +2927,45 @@ $('#melLista').addEventListener('click', async (e) => {
   if (!j.ok) { alert(j.erro || 'Não foi possível.'); b.disabled = false; return; }
   await carregarMelhorias();
 });
+// ── Avisos de indicação (Renato, 22/12/2026): a Gabriela decide para quem vai o WhatsApp ──
+let aviDados = null;
+async function aviPost(dados) { return postJSON('/api/conta', { acao: 'avisos-indicacao', sessao: sessaoAtual, ...dados }); }
+async function carregarAvisos(soContador) {
+  let j;
+  try { j = await aviPost({ op: 'listar' }); } catch (e) { if (!soContador) $('#aviLista').innerHTML = '<p class="erro">Não conseguimos carregar os avisos.</p>'; return; }
+  if (!j.ok) { if (!soContador) $('#aviLista').innerHTML = `<p class="erro">${escHTML(j.erro || 'Não foi possível.')}</p>`; return; }
+  aviDados = j;
+  $('#abaAviQtd').textContent = j.pendentes.length ? `(${j.pendentes.length})` : '';
+  if (!soContador) pintarAvisos();
+}
+function pintarAvisos() {
+  const j = aviDados; if (!j) return;
+  const pend = $('#aviFiltro').value === 'pend';
+  const lista = pend ? j.pendentes : j.feitos;
+  $('#aviContagem').textContent = `${lista.length} ${lista.length === 1 ? 'palestrante' : 'palestrantes'}`;
+  const nomeStatus = { enviado: 'Aviso enviado', fila: 'Enviado (espera a consulta em andamento)', descartado: 'Não enviado' };
+  $('#aviLista').innerHTML = !lista.length ? `<p class="sub">${pend ? 'Nenhum aviso para decidir.' : 'Nada decidido ainda.'}</p>` : lista.map((a) => `
+    <div class="req-item${pend ? '' : ' fin'}" data-id="${escHTML(a.id)}">
+      <h4>${escHTML(a.nome)}${a.teste ? ' <span class="req-tag">teste: vai para o Renato</span>' : ''}</h4>
+      <p class="req-quem">Apresentado à <b>${escHTML(a.empresa)}</b>${a.cliente ? ` (${escHTML(a.cliente)})` : ''} · evento ${escHTML(a.evento)} · ${reqData(a.em)}</p>
+      ${pend ? `<div class="req-acoes"><button type="button" class="fin" data-op="enviar">Enviar aviso</button><button type="button" data-op="descartar">Não enviar</button></div>`
+        : `<p class="req-resp"><b>${escHTML(nomeStatus[a.status] || a.status)}</b> · ${escHTML(a.por || '')} · ${reqData(a.decididoEm)}</p>`}
+    </div>`).join('');
+}
+$('#aviFiltro').addEventListener('change', pintarAvisos);
+$('#aviAtualizar').addEventListener('click', () => carregarAvisos());
+$('#aviLista').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button[data-op]'); if (!b) return;
+  const id = b.closest('[data-id]').dataset.id;
+  b.closest('.req-acoes').querySelectorAll('button').forEach((x) => { x.disabled = true; });
+  let j;
+  try { j = await aviPost({ op: b.dataset.op, ids: [id] }); } catch (e) { j = { ok: false }; }
+  const r = j.res && j.res[0];
+  if (!j.ok || !r || r.status === 'falhou') alert((j && j.erro) || 'Não conseguimos enviar. Tente de novo.');
+  else if (r.status === 'sem-telefone') alert('Esse palestrante não tem celular no HubSpot. Cadastre o telefone no contato e tente de novo.');
+  await carregarAvisos();
+});
+
 // ── Requisições (equipe PSA → Renato). Ao finalizar: WhatsApp Web com o texto pronto para o grupo ──
 let reqDados = null;
 const reqData = (iso) => { try { return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
@@ -3110,6 +3164,7 @@ document.querySelectorAll('#abasConta button[data-aba]').forEach((b) => b.addEve
   if (b.dataset.aba === 'eventos') carregarEventos();
   if (b.dataset.aba === 'requisicoes') carregarRequisicoes();
   if (b.dataset.aba === 'fluxo') carregarFluxo();
+  if (b.dataset.aba === 'avisos') carregarAvisos();
   if (b.dataset.aba === 'melhorias') carregarMelhorias();
   if (b.dataset.aba === 'gratuitas') carregarGratuitas();
 }));

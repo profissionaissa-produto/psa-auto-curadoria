@@ -641,7 +641,7 @@ async function pedirTermos(s, deps) {
   s.fase = 'termos';
   const texto = '*Contratação Protegida PSA*\nEsta curadoria é um serviço da PSA: 15 anos de experiência e o olhar do Márcio Spagnolo para conectar a sua empresa aos palestrantes certos.\n\n' +
     'Por isso, qualquer palestrante desta curadoria que venha a ser contratado por você ou por sua empresa deve seguir o rito de contratação por intermédio da PSA. Para a sua segurança, cuidamos do contrato, da agenda e da logística, com um investimento total claro para o palestrante escolhido.\n\n' +
-    'Ao confirmar, a PSA avisa cada palestrante desta curadoria de que o nome dele foi apresentado à sua empresa.\n\n' +
+    'Ao confirmar, a PSA pode avisar os palestrantes desta curadoria de que o nome deles foi apresentado à sua empresa.\n\n' +
     `Termos de Uso e Aceite: ${TERMOS_URL}`;
   s.hist.push({ role: 'santiago', content: texto });
   return deps.enviar({ tipo: 'botoes', texto, botoes: [{ id: 'aceite', titulo: 'Li e concordo' }] });

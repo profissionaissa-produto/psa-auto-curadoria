@@ -11,9 +11,7 @@ import { hs, redis } from './_lib.js';
 // Utilidade: {{1}} firstname, {{2}} aviso_indicacao_empresa, {{3}} aviso_indicacao_evento), sem criar
 // tíquete, e apaga o gatilho.
 //
-// Ligado desde 10/12/2026 (Renato, após teste no contato dele). Chave no Redis `ac:aviso-ind:ligado` = '0'
-// desliga sem deploy: aí só registra no log (simulado).
-const LIGADO = 'ac:aviso-ind:ligado';
+// Desde 22/12/2026 o envio é manual: ver avisosIndicacao (aba Avisos do painel).
 const TIPO = 'Aviso de indicação';
 export const GRATIS_DOMINIOS = /^(gmail|hotmail|outlook|live|yahoo|icloud|uol|bol|terra|ig|msn|me)\./i;
 
@@ -120,42 +118,41 @@ export async function reenviarAvisosAdiados() {
   return out;
 }
 
+// ── (Renato, 22/12/2026) Quem decide é a Gabriela Miranda ──
+// O aviso não sai mais sozinho: cada indicação que aparece ao cliente entra na lista `ac:aviso-ind:pend`
+// (campo `${curadoria}:${idPalestrante}`), e a aba Avisos do painel da equipe mostra a lista. A Gabriela
+// escolhe "Enviar aviso" (sai pelo número dela, pelo mesmo ramo do fluxo 1838778628) ou "Não enviar".
+// Decididos vão para `ac:aviso-ind:feitos` (últimos 500), para o histórico da aba.
+const PEND = 'ac:aviso-ind:pend';
+const FEITOS = 'ac:aviso-ind:feitos';
+
 // `nomes`: indicações que acabaram de aparecer ao cliente ({ nome, id_contato }). Nunca lança.
 export async function avisarIndicados(reg, nomes) {
   try {
     if (!reg || reg.origem !== 'lp-gratis' || !reg.id) return { pulado: 'origem' };
     const lista = (nomes || []).filter((n) => n && !n._teste && /^\d+$/.test(String(n.id_contato || '').trim()));
     if (!lista.length) return { pulado: 'sem-contato' };
-    const ligado = (await redis().get(LIGADO).catch(() => null)) !== '0';
     const empresa = await empresaDoCliente(reg);
     const evento = eventoDoBriefing(reg.briefing);
-    const teste = EMAIL_TESTE.test(String(reg.usuario?.email || reg.briefing?.email || '').trim());
-    const out = { enviados: [], jaAvisados: [], ocupados: [], semTelefone: [], falhas: [], ligado, teste };
-    let testeFeito = false;
+    const b = reg.briefing || {};
+    const teste = EMAIL_TESTE.test(String(reg.usuario?.email || b.email || '').trim());
+    const out = { naLista: [], jaListados: [], teste };
     for (const ind of lista) {
       const idPalestrante = String(ind.id_contato).trim();
-      const contatoId = teste ? CONTATO_TESTE : idPalestrante;
       try {
-        if (!ligado || (teste && testeFeito)) { out.enviados.push(`${ind.nome} (simulado)`); continue; }
-        if (teste) testeFeito = true;
         // uma vez por palestrante em cada curadoria (aceite repetido, reload, troca de volta)
-        if (!(await redis().sadd(`ac:aviso-ind:${reg.id}`, idPalestrante))) { out.jaAvisados.push(ind.nome); continue; }
+        if (!(await redis().sadd(`ac:aviso-ind:${reg.id}`, idPalestrante))) { out.jaListados.push(ind.nome); continue; }
         await redis().expire(`ac:aviso-ind:${reg.id}`, 60 * 60 * 24 * 120);
-        const c = await hs(`/crm/v3/objects/contacts/${contatoId}?properties=phone,hs_whatsapp_phone_number,pesq_disparar`, 'GET');
-        const p = c.properties || {};
-        // uma consulta de disponibilidade em andamento usa o mesmo gatilho: não atropela. (Renato, 18/12/2026:
-        // o aviso tem que ir sempre) vai para a fila e o cron de 5 min manda assim que o gatilho fica livre
-        if (String(p.pesq_disparar || '') === 'true') {
-          await adiarAviso({ curadoria: reg.id, nome: ind.nome, contatoId, empresa, evento, teste });
-          out.ocupados.push(`${ind.nome} (na fila)`); continue;
-        }
-        const phone = telefoneE164(p.phone);
-        if (!phone && !String(p.hs_whatsapp_phone_number || '').trim()) { out.semTelefone.push(ind.nome); continue; }
-        await dispararAviso(contatoId, { empresa, evento }, phone);
-        out.enviados.push(teste ? `${ind.nome} (teste: foi para o contato do Renato)` : ind.nome);
+        await redis().hset(PEND, `${reg.id}:${idPalestrante}`, JSON.stringify({
+          curadoria: reg.id, nome: ind.nome, idPalestrante,
+          // conta de teste (e-mail da PSA): o envio vai para o contato do Renato
+          contatoId: teste ? CONTATO_TESTE : idPalestrante, teste,
+          empresa, evento, tema: semNumero(b.macroTema),
+          cliente: String(reg.usuario?.nome || b.nome || '').trim(), em: new Date().toISOString(),
+        }));
+        out.naLista.push(ind.nome);
       } catch (e) {
-        console.error('AVISO_IND_FALHOU', ind.nome, contatoId, String(e.message || e).slice(0, 200));
-        out.falhas.push(ind.nome);
+        console.error('AVISO_IND_LISTA_FALHOU', ind.nome, String(e.message || e).slice(0, 200));
       }
     }
     const linha = { em: new Date().toISOString(), curadoria: reg.id, empresa, evento, ...out };
@@ -166,4 +163,55 @@ export async function avisarIndicados(reg, nomes) {
     console.error('AVISO_IND_ERRO', String(e.message || e).slice(0, 200));
     return { erro: true };
   }
+}
+
+// envia o aviso de um item da lista (botão da Gabriela). Gatilho ocupado por uma consulta: vai para a fila
+// do cron de 5 min, como antes.
+async function enviarUm(it) {
+  const c = await hs(`/crm/v3/objects/contacts/${it.contatoId}?properties=phone,hs_whatsapp_phone_number,pesq_disparar`, 'GET');
+  const p = c.properties || {};
+  if (String(p.pesq_disparar || '') === 'true') {
+    await adiarAviso({ curadoria: it.curadoria, nome: it.nome, contatoId: it.contatoId, empresa: it.empresa, evento: it.evento, teste: it.teste });
+    return 'fila';
+  }
+  const phone = telefoneE164(p.phone);
+  if (!phone && !String(p.hs_whatsapp_phone_number || '').trim()) return 'sem-telefone';
+  await dispararAviso(it.contatoId, it, phone);
+  return 'enviado';
+}
+
+// aba Avisos do painel (só equipe PSA). op: listar | enviar | descartar (campos: `ids`)
+export async function avisosIndicacao(sess, b = {}, equipe) {
+  if (!equipe) return { ok: false, erro: 'Acesso restrito.' };
+  const quem = String(sess?.realNome || sess?.nome || sess?.realEmail || sess?.email || '').trim();
+  const op = b.op || 'listar';
+  const pend = (await redis().hgetall(PEND).catch(() => null)) || {};
+  if (op === 'enviar' || op === 'descartar') {
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 50);
+    const res = [];
+    for (const id of ids) {
+      const v = pend[id];
+      if (!v) { res.push({ id, status: 'nao-achado' }); continue; }
+      let it; try { it = JSON.parse(v); } catch (e) { await redis().hdel(PEND, id); continue; }
+      let status = 'descartado';
+      if (op === 'enviar') {
+        try { status = await enviarUm(it); } catch (e) {
+          console.error('AVISO_IND_ENVIO_FALHOU', id, String(e.message || e).slice(0, 200));
+          res.push({ id, status: 'falhou' }); continue;
+        }
+        if (status === 'sem-telefone') { res.push({ id, status }); continue; }
+      }
+      await redis().hdel(PEND, id);
+      await redis().lpush(FEITOS, JSON.stringify({ ...it, id, status, por: quem, decididoEm: new Date().toISOString() }));
+      await redis().ltrim(FEITOS, 0, 499);
+      res.push({ id, status });
+    }
+    console.log('AVISO_IND_DECISAO', op, quem, JSON.stringify(res));
+    return { ok: true, res, ...(await avisosIndicacao(sess, { op: 'listar' }, equipe)) };
+  }
+  const pendentes = Object.entries(pend).map(([id, v]) => { try { return { id, ...JSON.parse(v) }; } catch (e) { return null; } })
+    .filter(Boolean).sort((a, c) => String(c.em).localeCompare(String(a.em)));
+  const feitos = ((await redis().lrange(FEITOS, 0, 99).catch(() => [])) || [])
+    .map((v) => { try { return JSON.parse(v); } catch (e) { return null; } }).filter(Boolean);
+  return { ok: true, pendentes, feitos };
 }

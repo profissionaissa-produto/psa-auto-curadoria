@@ -1,6 +1,6 @@
 import { lerCorpo, cors, redis, hs } from './_lib.js';
 import { waitUntil } from '@vercel/functions';
-import { avisarIndicados } from './_aviso-indicacao.js';
+import { avisarIndicados, avisosIndicacao } from './_aviso-indicacao.js';
 // pop-up "Antes de ver seus palestrantes" (gratis.html): o que a pessoa aceita. Mudou o texto do pop-up? Mude aqui e a versão.
 // (14/12/2026) Termos de Uso e Aceite próprios da Auto Curadoria (termos.html); a caixinha repete o texto dos termos.
 const TEXTO_ACEITE = 'Li e concordo com os Termos de Uso e Aceite – Auto Curadoria PSA.';
@@ -85,6 +85,11 @@ export default async function handler(req, res) {
       case 'empresas': return res.status(200).json(await empresas(await lerSessao(b.sessao), !!b.forcar));
       case 'atividade': return res.status(200).json(await atividadeEmpresas(await lerSessao(b.sessao), b));
       case 'requisicoes': return res.status(200).json(await requisicoes(await lerSessao(b.sessao), b));
+      // (Renato, 22/12/2026) aba Avisos: a Gabriela escolhe para quem vai o aviso de indicação
+      case 'avisos-indicacao': {
+        const s = await lerSessao(b.sessao);
+        return res.status(200).json(await avisosIndicacao(s, b, !!s && !s.suporte && ehSuper(s.realEmail || s.email)));
+      }
       case 'termos-status': {   // (14/12/2026) ferramenta (caminho pago): já aceitou a versão atual dos termos?
         const s = await lerSessao(b.sessao);
         if (!s) return res.status(200).json({ ok: false, motivo: 'sessao' });
