@@ -731,15 +731,27 @@ async function avisoDoPedido(s, j, inds, deps) {
 async function iniciarMesa(s, j, deps) {
   const inds = j.resultado.indicacoes;
   const ev = eventoAtivo(s), k = ev ? ev.atual : 0;
+  // voltou da refação: os que a pessoa manteve continuam na seleção e a Mesa mostra só os nomes novos
+  const ref = s.refacao && s.refacao.id === s.previa.id ? s.refacao : null;
+  if (ref) {
+    s.refacao = null;
+    const novos = inds.filter((i) => !ref.manter.includes(i.nome)).map(pequeno);
+    s.fase = 'mesa';
+    s.mesa = { id: s.previa.id, idx: 0, manter: ref.manter.slice(), nao: [], refeita: true, lista: novos };
+    if (!novos.length) {
+      await deps.enviar({ tipo: 'texto', texto: 'Não encontrei nomes novos que combinassem com esse ajuste. Os que você manteve continuam na sua seleção, e a nossa equipe pode buscar outras opções com você.' });
+      return fimMesa(s, deps, true);
+    }
+    await falar(s, deps, `Seus novos nomes chegaram! 🎯 São ${novos.length}, já com o ajuste que você pediu.${ref.manter.length ? ' Os que você manteve continuam na seleção.' : ''}\n\nTodos juntos: ${linkCuradoria(s.previa.id)}`);
+    return mostrarCartao(s, deps);
+  }
   // evento: o aviso do nome pedido sai só no 1º tema (o pedido é o mesmo em todos)
   const aviso = k === 0 ? await avisoDoPedido(s, j, inds, deps).catch(() => '') : '';
   s.fase = 'mesa';
-  s.mesa = { id: s.previa.id, idx: 0, manter: [], lista: inds.map(pequeno) };
+  s.mesa = { id: s.previa.id, idx: 0, manter: [], nao: [], lista: inds.map(pequeno) };
   if (deps.vincular) await deps.vincular(s.previa.id).catch(() => {});   // a resposta do palestrante volta para este WhatsApp
   // (Renato, 16/12/2026) antes do 1º nome, explica a dinâmica: escolher é opcional e não compromete
-  const pular = s.modo === 'ferramenta'
-    ? '*Agora não, próximo* para seguir'
-    : '*✕ Trocar por outro* que eu trago outro nome na hora';
+  const pular = '*✕ Não é esse*. Escolha quantos quiser, ou nenhum.\n3️⃣ No fim, se algum não combinou, você me conta o motivo e eu trago novos nomes no lugar';
   const cab = ev ? `*Tema ${k + 1} de ${ev.curadorias.length} · ${rotulo(ev.curadorias[k].tema)}*\n` : '';
   if (ev && ev.introFeita) {
     await falar(s, deps, `${cab}${aviso}São ${inds.length} nomes para este tema. Mesma dinâmica: *✓ Fica na curadoria* nos que te interessam.\n\nTodos juntos: ${linkCuradoria(s.previa.id)}`);
@@ -751,8 +763,8 @@ async function iniciarMesa(s, j, deps) {
     : `Sua curadoria está pronta! 🎯 São ${inds.length} nomes.`;
   await falar(s, deps, `${abre}\n\n${aviso}Funciona assim:\n\n`
     + `1️⃣ Mostro um nome por vez, com o porquê da indicação.\n`
-    + `2️⃣ Toque em *✓ Fica na curadoria* nos que te interessam, ou em ${pular}. Escolha quantos quiser, ou nenhum.\n`
-    + `3️⃣ No fim, peço agenda e valor dos que ficaram, sem compromisso. Você só fecha se quiser.`
+    + `2️⃣ Toque em *✓ Fica na curadoria* nos que te interessam, ou em ${pular}.\n`
+    + `4️⃣ Depois, peço agenda e valor dos que ficaram, sem compromisso. Você só fecha se quiser.`
     + `\n\nSe preferir ver todos juntos: ${linkCuradoria(s.previa.id)}`);
   return mostrarCartao(s, deps);
 }
@@ -847,7 +859,9 @@ async function trajetoriaDoCartao(s, deps) {
 // ── pergunta livre sobre a curadoria (IA em _wa-pergunta.js, só com os dados da curadoria) ──
 const SAUDACAO = /^\W*(oi+|ol[aá]|opa|bom dia|boa tarde|boa noite|e a[ií]|tudo (bem|bom)|ok|okay|blz|beleza|obrigad[oa]|valeu|show|legal|top)\W*$/i;
 export const LIMITE_PERGUNTAS = 15;   // por conversa por dia; passou disso, a equipe assume
-const botoesDoCartao = (s) => [{ id: 'fica', titulo: '✓ Fica na curadoria' }, s.modo === 'ferramenta' ? { id: 'pular', titulo: 'Agora não, próximo' } : { id: 'trocar', titulo: '✕ Trocar por outro' }];
+// (Márcio, 22/12/2026) sem troca na hora pelo nome reserva: o cliente vê os 5, diz quais não são e, no fim,
+// conta o motivo, como faria com o curador. O motivo vai para a refação (novos nomes já com o ajuste).
+const botoesDoCartao = () => [{ id: 'fica', titulo: '✓ Fica na curadoria' }, { id: 'nao', titulo: '✕ Não é esse' }];
 const BOTOES_FIM = [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'rever', titulo: 'Rever a seleção' }, { id: 'equipe', titulo: 'Falar com a equipe' }];
 async function perguntaLivre(s, valor, deps, naMesa) {
   const p = String(valor || '').trim();
@@ -900,7 +914,8 @@ async function responderMesa(s, valor, id, deps) {
   if (!id && PEDE_SOBRE.test(t) && !PEDE_PRECO.test(t)) return sobrePalestrante(s, nomeCitado(s.mesa.lista, valor) || s.mesa.lista[s.mesa.idx], deps, true);
   // pergunta ("não entendi por que o Cafu?") não pode virar Trocar só por ter um "não" no meio
   if (!id && (/\?\s*$/.test(String(valor || '')) || String(valor || '').length > 60) && (await perguntaLivre(s, valor, deps, true))) return;
-  const acao = id === 'pular' ? 'pular' : id === 'fica' || id === 'trocar' ? id : s.modo === 'ferramenta' && /\b(nao|pula\w*|proximo)\b/.test(t) ? 'pular' : /\b(troc\w*|outro|nao|tira\w*)\b/.test(t) ? 'trocar' : (/\b(fica|mant\w*|gostei|quero)\b/.test(t) || ehConfirmacao(valor)) ? 'fica' : '';
+  // 'trocar' e 'pular' são os botões de cartões antigos (antes de 22/12/2026): valem como "Não é esse"
+  const acao = id === 'fica' ? 'fica' : ['nao', 'trocar', 'pular'].includes(id) ? 'nao' : /\b(nao|troc\w*|outro|tira\w*|pula\w*|proximo)\b/.test(t) ? 'nao' : (/\b(fica|mant\w*|gostei|quero)\b/.test(t) || ehConfirmacao(valor)) ? 'fica' : '';
   if (!acao) {
     if (!id && (await perguntaLivre(s, valor, deps, true))) return;
     const outro = nomeCitado(s.mesa.lista, valor);
@@ -912,16 +927,9 @@ async function responderMesa(s, valor, id, deps) {
     return mostrarCartao(s, deps);
   }
   const m = s.mesa, ind = m.lista[m.idx];
-  if (acao === 'trocar' && s.modo !== 'ferramenta') {
-    const r = await deps.trocar(m.id, s.conta && s.conta.sessao, ind.nome).catch(() => null);
-    if (r && r.ok && r.indicacao) {
-      m.lista[m.idx] = pequeno(r.indicacao);
-      await deps.enviar({ tipo: 'texto', texto: `Troquei ${nomeBonito(ind.nome)}. No lugar dele:` });
-      return mostrarCartao(s, deps);
-    }
-    if (r && r.semReserva) await deps.enviar({ tipo: 'texto', texto: `Não tenho mais nomes na reserva para trocar ${nomeBonito(ind.nome)}, então ele fica de fora da sua seleção. Se quiser outro nome, a nossa equipe busca para você.` });
-    else return deps.enviar({ tipo: 'botoes', texto: (r && r.erro) || 'Não consegui trocar agora. Tenta de novo?', botoes: [{ id: 'trocar', titulo: '✕ Trocar' }, { id: 'fica', titulo: '✓ Fica' }] });
-  } else if (acao === 'fica' && !m.manter.includes(ind.nome)) m.manter.push(ind.nome);
+  m.nao = (m.nao || []).filter((n) => n !== ind.nome);
+  if (acao === 'nao') { m.manter = m.manter.filter((n) => n !== ind.nome); m.nao.push(ind.nome); }
+  else if (acao === 'fica' && !m.manter.includes(ind.nome)) m.manter.push(ind.nome);
   m.idx++;
   if (m.idx < m.lista.length) return mostrarCartao(s, deps);
   return fimMesa(s, deps);
@@ -943,13 +951,43 @@ async function proximoTema(s, deps) {
 // "Rever a seleção": no evento, volta ao 1º tema e zera todos
 async function reverSelecao(s, deps) {
   const ev = eventoAtivo(s);
-  if (!ev) { s.mesa.idx = 0; s.mesa.manter = []; s.fase = 'mesa'; return mostrarCartao(s, deps); }
+  if (!ev) { s.mesa.idx = 0; s.mesa.manter = []; s.mesa.nao = []; s.mesa.pedeMotivo = false; s.fase = 'mesa'; return mostrarCartao(s, deps); }
   ev.atual = -1; ev.sel = {};
   return proximoTema(s, deps);
 }
-async function fimMesa(s, deps) {
+// (Márcio, 22/12/2026) "algum motivo para não gostar desse nome? aí eu já ajusto os próximos": depois dos 5,
+// pergunta o motivo dos que não ficaram. A resposta (texto ou áudio) vai para a refação e fica guardada.
+async function pedirMotivo(s, deps) {
+  const m = s.mesa;
+  m.pedeMotivo = true;
+  const nomes = m.nao.map((n) => `*${nomeBonito(n)}*`);
+  const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0];
+  return deps.enviar({ tipo: 'botoes', texto: `Antes de seguir: algum motivo para ${nomes.length > 1 ? 'esses nomes não terem combinado' : 'esse nome não ter combinado'} (${lista})? Me conta por texto ou áudio que eu ajusto a busca e trago novos nomes no lugar.${m.manter.length ? ' Os que ficaram continuam na sua seleção.' : ''}`,
+    botoes: [{ id: 'sem-motivo', titulo: 'Não, pode seguir' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
+}
+async function refazerComMotivo(s, motivo, deps) {
+  const m = s.mesa;
+  m.pedeMotivo = false;
+  const r = deps.refazer ? await deps.refazer(m.id, s.conta && s.conta.sessao, m.manter, motivo).catch(() => null) : null;
+  if (deps.registrar) deps.registrar('feedback', { ok: !!(r && r.ok), n: m.nao.length }).catch(() => {});
+  if (!r || !r.ok) {
+    m.refeita = true;   // não pergunta de novo nesta curadoria
+    await deps.enviar({ tipo: 'texto', texto: r && r.limite
+      ? 'Anotei o seu retorno. Esta curadoria já teve a sua nova rodada de nomes; para outras opções, a nossa equipe segue com você.'
+      : 'Anotei o seu retorno, mas não consegui buscar novos nomes agora. A nossa equipe pode seguir com você.' });
+    return fimMesa(s, deps, true);
+  }
+  s.refacao = { id: m.id, manter: m.manter.slice() };
+  s.previa = { id: m.id, estado: 'gerando', em: Date.now() };
+  s.fase = 'aguardando'; s.avisouEspera = true; s.esperaDesde = Date.now(); s.demorouAvisado = false;
+  await deps.pendente(true);
+  return deps.enviar({ tipo: 'texto', texto: 'Obrigado, isso me ajuda muito! Vou buscar novos nomes com esse ajuste. Leva uns minutos; assim que ficarem prontos, eu te mando aqui, um por vez.' });
+}
+async function fimMesa(s, deps, semMotivo = false) {
   s.fase = 'mesa-fim';
   const m = s.mesa;
+  if (!semMotivo && (m.nao || []).length && !m.refeita) return pedirMotivo(s, deps);
+  m.pedeMotivo = false;
   const n = m.manter.length;
   const ev = eventoAtivo(s);
   if (ev) {
@@ -988,6 +1026,13 @@ async function lembrarCuradoria(s, deps) {
     botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'nova', titulo: 'Nova curadoria' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
 }
 async function responderFim(s, valor, id, deps) {
+  // pediu o motivo dos que não ficaram: a resposta é o retorno para a refação
+  if (s.mesa && s.mesa.pedeMotivo) {
+    const v = String(valor || '').trim();
+    if (id === 'sem-motivo' || (!id && /^\W*(n[aã]o|nada|nenhum|tanto faz|pode seguir|segue|seguir|ok|tudo bem)\W*$/i.test(v))) return fimMesa(s, deps, true);
+    if (id || v.length < 4 || SAUDACAO.test(v)) return pedirMotivo(s, deps);
+    return refazerComMotivo(s, v, deps);
+  }
   const ev = eventoAtivo(s);
   if (ev && ev.esperandoProx && (id === 'prox-tema' || (!id && /\b(pr[oó]xim\w*|sim|bora|vamos|pode|seguir|segue)\b/i.test(String(valor || ''))))) return proximoTema(s, deps);
   if (id === 'rever') return reverSelecao(s, deps);

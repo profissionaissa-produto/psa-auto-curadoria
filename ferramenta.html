@@ -5572,11 +5572,11 @@ function resumoDoBriefing(d) {
 // (o servidor guarda os nomes extras que a automação gravou). Acabou a reserva -> nova rodada da IA.
 const mesaChave = id => 'ac_mesa:' + id;
 function mesaEstado(d) {
-  try { const e = JSON.parse(localStorage.getItem(mesaChave(d.id)) || 'null'); if (e && Array.isArray(e.manter)) return e; } catch (x) {}
+  try { const e = JSON.parse(localStorage.getItem(mesaChave(d.id)) || 'null'); if (e && Array.isArray(e.manter)) { if (!Array.isArray(e.nao)) e.nao = []; return e; } } catch (x) {}
   // (18/12/2026) outro navegador/aba (a Mesa da LP fica num armazenamento separado): vale o que o servidor guardou
   const s = d.mesaDecisao;
-  if (s && Array.isArray(s.manter)) return { manter: [...s.manter], ok: !!s.ok };
-  return { manter: [], ok: false };
+  if (s && Array.isArray(s.manter)) return { manter: [...s.manter], nao: [], ok: !!s.ok };
+  return { manter: [], nao: [], ok: false };
 }
 const mesaEnvio = {};
 function mesaSalvar(d, e) {
@@ -5631,8 +5631,8 @@ function ligarCotacao(d, raiz) {
 }
 function htmlMesa(d) {
   const r = d.resultado, e = mesaEstado(d), nomes = r.indicacoes.map(i => i.nome), tot = nomes.length;
-  e.manter = e.manter.filter(n => nomes.includes(n));
-  if (mesaIdx < 0 || mesaIdx >= tot) { mesaIdx = nomes.findIndex(n => !e.manter.includes(n)); if (mesaIdx < 0) mesaIdx = 0; }
+  e.manter = e.manter.filter(n => nomes.includes(n)); e.nao = (e.nao || []).filter(n => nomes.includes(n) && !e.manter.includes(n));
+  if (mesaIdx < 0 || mesaIdx >= tot) { mesaIdx = nomes.findIndex(n => !e.manter.includes(n) && !e.nao.includes(n)); if (mesaIdx < 0) mesaIdx = 0; }
   const ind = r.indicacoes[mesaIdx], b = d.briefing || {};
   const mes = /^\d{4}-\d{2}-\d{2}$/.test(b.data || '') ? b.data.split('-').reverse().slice(1).join('/') : '';
   const chips = [(b.macroTema || '').replace(/^\d+\.\s*/, ''), b.publicoAlvo, [b.cidade, mes].filter(x => x && !/a definir/i.test(x)).join(' · ')]
@@ -5645,16 +5645,16 @@ function htmlMesa(d) {
     <div class="mesa__topo">
       <span class="eyebrow">Curadoria liberada</span>
       <h1>Um nome<br>por vez.</h1>
-      <p class="leitura">Mantenha quem combina com o seu evento. Se algum não combinar, troque: eu já tenho outro nome separado para entrar no lugar, na hora.</p>
+      <p class="leitura">Mantenha quem combina com o seu evento. Se algum não combinar, toque em ✕: no fim você me conta o motivo e eu trago novos nomes no lugar, já com esse ajuste.</p>
       ${chips.length ? `<div class="mesa__chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
     </div>
     ${htmlAcimaTeto(d)}
     ${tutMesaFechado ? '' : `
     <div class="tut" id="tut">
-      <div class="tut__demo"><div class="tut__card"><span class="tut__stamp tut__stamp--m">Manter</span><span class="tut__stamp tut__stamp--t">Trocar</span></div></div>
+      <div class="tut__demo"><div class="tut__card"><span class="tut__stamp tut__stamp--m">Manter</span><span class="tut__stamp tut__stamp--t">Não é esse</span></div></div>
       <div class="tut__txt">
         <strong>Como decidir: pegue e arraste o card.</strong>
-        <p><b class="tut__ok">→ Pra direita mantém</b> o nome na sua mesa. <b class="tut__no">← Pra esquerda troca</b> por outro nome que eu já separei. Se preferir, toque em ✓ ou ✕ embaixo do card.</p>
+        <p><b class="tut__ok">→ Pra direita mantém</b> o nome na sua mesa. <b class="tut__no">← Pra esquerda: não é esse.</b> No fim você me conta o motivo e eu ajusto os próximos nomes. Se preferir, toque em ✓ ou ✕ embaixo do card.</p>
       </div>
       <button class="tut__x" id="tutX" aria-label="Fechar">×</button>
     </div>`}
@@ -5663,7 +5663,7 @@ function htmlMesa(d) {
         <div class="mesa__cont">Indicação ${mesaIdx + 1} de ${tot} · arraste ou toque para decidir</div>
         <div class="mesa__pilha">
           <article class="mesa__card${e.manter.includes(ind.nome) ? ' mesa__card--ok' : ''}" id="mesaCard" data-nome="${esc(ind.nome)}">
-            <span class="mesa__selo mesa__selo--m">Manter</span><span class="mesa__selo mesa__selo--t">Trocar</span>
+            <span class="mesa__selo mesa__selo--m">Manter</span><span class="mesa__selo mesa__selo--t">Não é esse</span>
             ${fotoCard(ind)}
             <div class="mesa__corpo">
               <div class="mesa__nome">${esc(ind.nome)} ${redesIcones(ind.redes, ind.wiki)}</div>
@@ -5674,14 +5674,14 @@ function htmlMesa(d) {
           </article>
         </div>
         <div class="mesa__botoes">
-          <button type="button" class="mesa__b mesa__b--t" id="mesaTrocar" aria-label="Trocar este nome" title="Trocar">✕</button>
+          <button type="button" class="mesa__b mesa__b--t" id="mesaTrocar" aria-label="Não é esse nome" title="Não é esse">✕</button>
           <button type="button" class="mesa__b mesa__b--m" id="mesaManter" aria-label="Manter este nome" title="Manter">✓</button>
         </div>
         <p class="mesa__msg" id="mesaMsg" role="status"></p>
       </div>
       <aside class="mesa__lado">
-        <div class="mesa__rot"><span>Sua mesa</span><span>${nm} mantido${nm === 1 ? '' : 's'} · ${tot - nm} por ver</span></div>
-        <div class="mesa__slots">${r.indicacoes.map((x, i) => `<button type="button" class="mesa__slot${e.manter.includes(x.nome) ? ' ok' : ''}${i === mesaIdx ? ' agora' : ''}" data-i="${i}" title="${esc(x.nome)}">${e.manter.includes(x.nome) ? slotMantido(x) : (i === mesaIdx ? 'Agora' : i + 1)}</button>`).join('')}</div>
+        <div class="mesa__rot"><span>Sua mesa</span><span>${nm} mantido${nm === 1 ? '' : 's'} · ${tot - nm - e.nao.length} por ver</span></div>
+        <div class="mesa__slots">${r.indicacoes.map((x, i) => `<button type="button" class="mesa__slot${e.manter.includes(x.nome) ? ' ok' : ''}${i === mesaIdx ? ' agora' : ''}" data-i="${i}" title="${esc(x.nome)}">${e.manter.includes(x.nome) ? slotMantido(x) : (i === mesaIdx ? 'Agora' : e.nao.includes(x.nome) ? '✕' : i + 1)}</button>`).join('')}</div>
         ${nm ? `<ul class="mesa__mantidos">${r.indicacoes.filter(x => e.manter.includes(x.nome)).map(x => `<li>${slotMantido(x, true)}<span>${esc(x.nome)}</span></li>`).join('')}</ul>` : ''}
         <p class="mesa__dica">Quando os ${tot} estiverem na mesa, você pede a agenda e o investimento de quem quiser.</p>
         <button type="button" class="btn btn--ghost mesa__todos" id="mesaTodos">Ver todos de uma vez</button>
@@ -5735,58 +5735,63 @@ function wireMesa(d) {
   const manter = () => {
     const e = mesaEstado(d), nome = card.dataset.nome;
     if (!e.manter.includes(nome)) e.manter.push(nome);
+    e.nao = e.nao.filter(n => n !== nome);
     mesaSalvar(d, e); rastro('mesa_manter', { p: d.id });
-    sai(1, () => {
-      const falta = r.indicacoes.findIndex(x => !e.manter.includes(x.nome));
-      if (falta < 0) { rastro('mesa_concluiu', { p: d.id }); return paraLista(); }
-      const prox = r.indicacoes.findIndex((x, i) => i > mesaIdx && !e.manter.includes(x.nome));
-      mesaIdx = prox >= 0 ? prox : falta; redesenha();
-    });
+    sai(1, () => proximoOuFim(e));
   };
-  let ocupado = false;
-  const trocar = async () => {
-    // o cartão volta ao centro na hora: a troca espera o servidor (e, sem reserva, a nova rodada
-    // leva minutos), e ele não pode ficar torto com o selo "Trocar" durante a espera.
-    volta();
-    if (ocupado) return; ocupado = true;
-    const nome = card.dataset.nome;
-    $('#mesaTrocar').disabled = $('#mesaManter').disabled = true;
-    msg.textContent = 'Separando outro nome…';
-    try {
+  // próximo nome ainda sem decisão; decidiu todos -> pede o motivo dos que não ficaram (ou vai para a lista)
+  const proximoOuFim = (e) => {
+    const aberto = (x) => !e.manter.includes(x.nome) && !e.nao.includes(x.nome);
+    const falta = r.indicacoes.findIndex(aberto);
+    if (falta < 0) { rastro('mesa_concluiu', { p: d.id }); return e.nao.length && d.refacoesRestantes > 0 ? pedirMotivo(e) : paraLista(); }
+    const prox = r.indicacoes.findIndex((x, i) => i > mesaIdx && aberto(x));
+    mesaIdx = prox >= 0 ? prox : falta; redesenha();
+  };
+  // (Márcio, 22/12/2026) sem troca na hora pelo nome reserva: o cliente vê todos, marca os que não são e,
+  // no fim, conta o motivo (o mesmo retorno que o curador recebe). O motivo vai para a refação.
+  const trocar = () => {
+    const e = mesaEstado(d), nome = card.dataset.nome;
+    e.manter = e.manter.filter(n => n !== nome);
+    if (!e.nao.includes(nome)) e.nao.push(nome);
+    mesaSalvar(d, e); rastro('mesa_nao', { p: d.id });
+    sai(-1, () => proximoOuFim(e));
+  };
+  const pedirMotivo = (e) => {
+    const palco = $('.mesa__palco'); if (!palco) return paraLista();
+    const nomes = e.nao.map(esc);
+    const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}` : nomes[0];
+    palco.innerHTML = `
+      <div class="mesa__motivo">
+        <div class="mesa__cont">Antes de seguir</div>
+        <h2 style="margin:6px 0 8px;font-size:22px;line-height:1.25">Algum motivo para ${nomes.length > 1 ? 'esses nomes não terem combinado' : 'esse nome não ter combinado'}?</h2>
+        <p class="leitura" style="margin:0 0 12px">${lista}. Me conta o que não encaixou que eu ajusto a busca e trago novos nomes no lugar.${e.manter.length ? ' Os que você manteve continuam na sua mesa.' : ''}</p>
+        <textarea id="mesaMotivo" rows="4" maxlength="1000" placeholder="Ex.: queria alguém com mais prática de chão de fábrica, ou com uma fala mais leve" style="width:100%;box-sizing:border-box;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--border-strong,#ccc)"></textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+          <button type="button" class="btn btn--primary" id="mesaMotivoOk">Trazer novos nomes</button>
+          <button type="button" class="btn btn--ghost" id="mesaMotivoNao">Seguir com os que ficaram</button>
+        </div>
+        <p class="mesa__msg" id="mesaMotivoMsg" role="status"></p>
+      </div>`;
+    $('#mesaMotivoNao').addEventListener('click', () => { rastro('mesa_sem_motivo', { p: d.id }); paraLista(); });
+    $('#mesaMotivoOk').addEventListener('click', async () => {
+      const motivo = $('#mesaMotivo').value.trim(), m = $('#mesaMotivoMsg');
+      if (motivo.length < 4) { m.textContent = 'Me conta em poucas palavras o que não encaixou.'; $('#mesaMotivo').focus(); return; }
+      $('#mesaMotivoOk').disabled = true; m.textContent = 'Enviando…';
       const resp = await fetch(`/api/resultado?id=${d.id}`, {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'trocar-um', palestrante: nome }),
-      });
-      const j = await resp.json().catch(() => ({}));
-      if (j.ok && j.indicacao) {
-        rastro('mesa_trocar', { p: d.id });
-        const e = mesaEstado(d); e.manter = e.manter.filter(n => n !== nome); mesaSalvar(d, e);
-        return sai(-1, () => { r.indicacoes[mesaIdx] = j.indicacao; redesenha(); });
-      }
-      if (j.semReserva) return await novaRodada(nome, j.refacoesRestantes);
-      msg.textContent = j.erro || 'Não consegui trocar agora. Tente de novo.';
-    } catch (x) { msg.textContent = 'Não consegui trocar agora. Tente de novo.'; }
-    finally { ocupado = false; if ($('#mesaTrocar')) { $('#mesaTrocar').disabled = $('#mesaManter').disabled = false; } volta(); }
-  };
-  // acabou a reserva: busca mais nomes na base (nova rodada da IA) na hora, sem perguntar,
-  // mantendo todos os outros nomes da mesa. A reserva vazia NÃO quer dizer que a base acabou:
-  // briefing estreito às vezes volta só com 5 nomes (caso 09/12/2026, tema agro no RS).
-  const novaRodada = async (nome, restantes) => {
-    if (!(restantes > 0)) { msg.textContent = 'Já busquei uma nova rodada de nomes para esta curadoria. Para ver mais opções, um curador da PSA segue com você: é só tocar em "Falar com um curador" na lista.'; return; }
-    msg.textContent = 'Vou buscar mais opções na base para esse lugar. Leva uns 2 minutos, e os nomes que você manteve ficam.';
-    const manterN = r.indicacoes.map(x => x.nome).filter(n => n !== nome);
-    const resp = await fetch(`/api/resultado?id=${d.id}`, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'refazer', manter: manterN }),
+        body: JSON.stringify({ sessao: sessaoAtual || undefined, acao: 'refazer', manter: e.manter, ajuste: motivo, canal: SO_MESA ? 'lp' : 'pagina' }),
+      }).catch(() => null);
+      if (!resp || !resp.ok) { const jj = resp ? await resp.json().catch(() => ({})) : {}; $('#mesaMotivoOk').disabled = false; m.textContent = jj.erro || 'Não consegui buscar novos nomes agora. Tente de novo.'; return; }
+      rastro('mesa_refazer', { p: d.id });
+      e.nao = []; mesaSalvar(d, e);
+      mesaIdx = -1;
+      mostra('carregando', 0);
+      const espera = iniciarEspera();
+      const pronto = await aguardarCuradoria(d.id, espera);
+      espera.parar();
+      pronto ? renderCompleto(pronto) : renderEmProducao(d.id);
     });
-    if (!resp.ok) { const jj = await resp.json().catch(() => ({})); msg.textContent = jj.erro || 'Não consegui pedir uma nova rodada agora.'; return; }
-    rastro('mesa_refazer', { p: d.id });
-    mesaIdx = -1;
-    mostra('carregando', 0);
-    const espera = iniciarEspera();
-    const pronto = await aguardarCuradoria(d.id, espera);
-    espera.parar();
-    pronto ? renderCompleto(pronto) : renderEmProducao(d.id);
+    $('#mesaMotivo').focus();
   };
   $('#mesaManter').addEventListener('click', manter);
   $('#mesaTrocar').addEventListener('click', trocar);

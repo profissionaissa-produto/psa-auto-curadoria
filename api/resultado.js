@@ -620,6 +620,16 @@ export default async function handler(req, res) {
       }
       const ajuste = String((corpo && corpo.ajuste) || '').trim().slice(0, 1000);
       if (ajuste || editados.length) reg.ajustesRefacao = [...(reg.ajustesRefacao || []), { em: new Date().toISOString(), campos: editados, ajuste }];
+      // (Márcio e Renato, 22/12/2026) o retorno do cliente sobre os nomes que não ficaram é o mesmo que o curador
+      // recebe: fica guardado para sempre (ac:feedbacks), com o tema e o público, para treinar a nossa IA
+      if (ajuste) {
+        try {
+          await redis().lpush('ac:feedbacks', JSON.stringify({ em: new Date().toISOString(), curadoria: id, canal: String(corpo.canal || 'pagina').slice(0, 20),
+            produto: reg.briefing?.produto || '', macroTema: reg.briefing?.macroTema || '', publicoAlvo: reg.briefing?.publicoAlvo || '',
+            motivacao: reg.briefing?.motivacao || '', recusados, mantidos: nomesMantidos, motivo: ajuste }));
+          await redis().ltrim('ac:feedbacks', 0, 19999);
+        } catch (e) { console.error('FEEDBACK_NAO_GRAVADO', id, e.message); }
+      }
       reg.descartados = [...new Set([...(reg.descartados || []), ...recusados])];
       reg.mantidos = mantidos;   // preservados com foto/justificativa/id_contato p/ a lista final
       reg.refacoes = feitas + 1;
@@ -644,7 +654,7 @@ export default async function handler(req, res) {
             `— REFAÇÃO ${reg.refacoes} de ${MAX_REFACOES} —`,
             nomesMantidos.length ? `O cliente MANTEVE: ${nomesMantidos.join(', ')} (não repita esses).` : '',
             editados.length ? `O cliente EDITOU o briefing antes de refazer (${editados.join(', ')}): use o briefing acima, que já está atualizado.` : '',
-            ajuste ? `PEDIDO DO CLIENTE PARA OS NOVOS NOMES: ${ajuste}` : '',
+            ajuste ? `RETORNO DO CLIENTE (por que não gostou de ${recusados.join(', ')} / o que quer nos novos nomes): ${ajuste}` : '',
             'Gere nomes DIFERENTES para o mesmo briefing. NÃO repita os palestrantes já apresentados:',
             ...excluir.map(n => `- ${n}`),
             // marcador legível por máquina: o node "Unifica 6" lê os nomes entre colchetes p/ excluir.

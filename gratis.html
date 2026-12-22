@@ -2670,13 +2670,13 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     chat.classList.remove('capa'); chat.classList.add('chat--mesa');
     entrada.innerHTML = '';
     // (Renato, 18/12/2026) a Mesa continua dentro da conversa: a fala é um balão do Márcio e a Mesa vem logo abaixo
-    bolha('m', 'Aqui você escolhe os seus nomes, um por vez. Arraste para a direita quem fica. Se algum não combinar, arraste para a esquerda que eu troco na hora. Se preferir, toque em ✓ ou ✕.', false);
+    bolha('m', 'Aqui você escolhe os seus nomes, um por vez. Arraste para a direita quem fica. Se algum não combinar, arraste para a esquerda: no fim você me conta o motivo e eu trago novos nomes no lugar. Se preferir, toque em ✓ ou ✕.', false);
     var falaEl = log.lastElementChild;
     var box = document.createElement('div'); box.className = 'mesa-lp';
     var fr = document.createElement('iframe'); fr.className = 'mesa-lp__frame'; fr.title = 'Sua mesa de curadoria';
     fr.src = '/ferramenta?vista=mesa&pele=clara&id=' + encodeURIComponent(id);
     var topo = document.createElement('div'); topo.className = 'mesa-lp__topo'; topo.style.display = 'none';
-    topo.innerHTML = '<div class="mesa-lp__demo" aria-hidden="true"><div class="mesa-lp__card"><span class="mesa-lp__selo mesa-lp__selo--m">Manter</span><span class="mesa-lp__selo mesa-lp__selo--t">Trocar</span></div></div>';
+    topo.innerHTML = '<div class="mesa-lp__demo" aria-hidden="true"><div class="mesa-lp__card"><span class="mesa-lp__selo mesa-lp__selo--m">Manter</span><span class="mesa-lp__selo mesa-lp__selo--t">Não</span></div></div>';
     box.appendChild(topo); box.appendChild(fr); log.appendChild(box);
     // a conversa para na fala do Márcio (o topo da Mesa), não no fim do iframe
     // (Renato, 18/12/2026) a fala e a Mesa sobem para o topo: vale para a conversa com rolagem própria (LP do HubSpot)
@@ -2698,7 +2698,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     setTimeout(sobe, 60); setTimeout(sobe, 600); setTimeout(sobe, 1500);
     var primeiraCarga = true;
     fr.addEventListener('load', function () { if (primeiraCarga) { primeiraCarga = false; setTimeout(sobe, 300); } });
-    // anima via JS (o mesmo vaivém do explicador da ferramenta): direita = Manter, esquerda = Trocar
+    // anima via JS (o mesmo vaivém do explicador da ferramenta): direita = Manter, esquerda = Não é esse
     (function () {
       var c = topo.querySelector('.mesa-lp__card'), sm = topo.querySelector('.mesa-lp__selo--m'), sT = topo.querySelector('.mesa-lp__selo--t'), fase = 0;
       function passo() {

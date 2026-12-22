@@ -199,14 +199,14 @@ await t('T7/T10/T11 cadastro, Termos e Mesa: nenhum nome antes do aceite; Fica, 
   assert.ok(!/Faixa/.test(c1.texto), 'Grátis não mostra faixa');
   await processar(s, { tipo: 'botao', id: 'fica' }, d.deps);
   assert.equal(ultima(d).imagem, '', 'foto que não é https não vai');
-  await processar(s, { tipo: 'botao', id: 'trocar' }, d.deps);
-  assert.match(ultima(d).texto, /2 de 3 · Dani D/);
+  await processar(s, { tipo: 'botao', id: 'nao' }, d.deps);   // (22/12/2026) sem troca na hora: segue para o próximo
+  assert.match(ultima(d).texto, /3 de 3 · Caio C/); assert.equal(log.trocas.length, 0);
   await processar(s, { tipo: 'texto', texto: 'fica' }, d.deps);
-  await processar(s, { tipo: 'botao', id: 'trocar' }, d.deps);   // sem reserva: sai e encerra
-  assert.equal(s.fase, 'mesa-fim');
+  assert.equal(s.fase, 'mesa-fim'); assert.match(ultima(d).texto, /algum motivo para esse nome não ter combinado \(\*Beto B\*\)/);
+  await processar(s, { tipo: 'botao', id: 'sem-motivo' }, d.deps);
   const res = d.enviadas.at(-2);   // seleção com botão de link, depois as opções
   assert.equal(res.tipo, 'link'); assert.match(res.cabecalho, /2 nomes/);
-  assert.match(res.texto, /✅ \*Ana A\*\n✅ \*Dani D\*/);
+  assert.match(res.texto, /✅ \*Ana A\*\n✅ \*Caio C\*/);
   assert.match(res.url, /ferramenta\?id=prev-1/); assert.doesNotMatch(res.texto, /https/);
   assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['agenda', 'rever', 'equipe']);
   await processar(s, { tipo: 'botao', id: 'rever' }, d.deps);
@@ -403,7 +403,7 @@ await t('Pergunta livre: IA responde sobre a curadoria; preço, equipe, fora do 
   const s2 = noFimDaMesa({ fase: 'mesa' }); s2.mesa.lista = lista; s2.mesa.idx = 0;
   await processar(s2, { tipo: 'texto', texto: 'não entendi por que o cafu?' }, d2.deps);
   assert.equal(trocou, 0); assert.equal(s2.mesa.idx, 0);
-  assert.deepEqual(ultima(d2).botoes.map((b) => b.id), ['fica', 'trocar']);
+  assert.deepEqual(ultima(d2).botoes.map((b) => b.id), ['fica', 'nao']);
 });
 
 await t('Pergunta livre: saída da IA passa pelas travas', () => {
@@ -424,7 +424,7 @@ await t('Etapa 9 quero contratar: botão da resposta registra a escolha e manda 
   assert.equal(ultima(d).tipo, 'contato');
 });
 
-await t('Assinante: curadoria pronta chega pela Mesa, com "Agora não" no lugar de trocar', async () => {
+await t('Assinante: curadoria pronta chega pela Mesa, com "Não é esse" (cartão antigo "Agora não" ainda vale)', async () => {
   const d = dubles({ pessoa: { fonte: 'ferramenta', nome: 'Paulo', email: 'p@c.com.br', doc: '1', produto: 'completa' }, roteiro: [{ mensagem: 'ok', completo: true }] });
   d.deps.curar = async () => ({ ok: true, id: 'c9', sessao: 'SA' });
   d.deps.aceite = async () => ({ ok: true, em: new Date().toISOString() });
@@ -436,7 +436,7 @@ await t('Assinante: curadoria pronta chega pela Mesa, com "Agora não" no lugar 
   assert.equal(s.fase, 'termos'); assert.match(txt(ultima(d)), /Contratação Protegida PSA/);
   await processar(s, { tipo: 'botao', id: 'aceite' }, d.deps);
   assert.equal(s.fase, 'mesa');
-  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'pular'], 'sem wiki: sem botão de trajetória');
+  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'nao'], 'sem wiki: sem botão de trajetória');
   await processar(s, { tipo: 'botao', id: 'pular' }, d.deps);
   await processar(s, { tipo: 'botao', id: 'fica' }, d.deps);
   assert.equal(s.fase, 'mesa-fim'); assert.deepEqual(s.mesa.manter, ['Y']);
@@ -606,13 +606,13 @@ await t('Cartão: os 3 porquês e o valor, sem mini bio; "Trajetória completa" 
   assert.equal(txt(c), '*2 de 2 · Rafaela Gontijo*\n\n*Por que esse nome*\n• Fábrica eco-circular\n• Forbes 100\n\n💰 Faixa de investimento: R$ 18.000');
   assert.doesNotMatch(txt(c), /Engenheira|psa-ia-board/, 'sem mini bio e sem link no cartão');
   s.produto = 'essencial'; assert.equal(valorDoCartao(s, s.mesa.lista[1]), 'Faixa de valor: entre R$ 10 e 20 mil'); s.produto = '';
-  assert.deepEqual(c.botoes.map((b) => [b.id, b.titulo]), [['fica', c.botoes[0].titulo], ['pular', c.botoes[1].titulo], ['trajetoria', 'Trajetória completa']]);
+  assert.deepEqual(c.botoes.map((b) => [b.id, b.titulo]), [['fica', c.botoes[0].titulo], ['nao', c.botoes[1].titulo], ['trajetoria', 'Trajetória completa']]);
   const antes = d.enviadas.length;
   await processar(s, { tipo: 'botao', id: 'trajetoria', titulo: 'Trajetória completa' }, d.deps);
   const [lk, pergunta] = d.enviadas.slice(antes);
   assert.equal(lk.tipo, 'link'); assert.equal(lk.url, 'https://psa-ia-board.vercel.app/p/rafa?apresentacao=1');
   assert.match(txt(pergunta), /Quer manter Rafaela Gontijo na seleção\?/);
-  assert.deepEqual(pergunta.botoes.map((b) => b.id), ['fica', 'pular']);
+  assert.deepEqual(pergunta.botoes.map((b) => b.id), ['fica', 'nao']);
   assert.equal(s.mesa.idx, 1);
   await processar(s, { tipo: 'botao', id: 'fica', titulo: 'Fica' }, d.deps);
   assert.deepEqual(s.mesa.manter, ['Rafaela Gontijo']);
@@ -680,7 +680,7 @@ await t('Cartão sem wiki: botão "Saber mais" mostra a mini bio', async () => {
   assert.deepEqual(ultima(d).botoes.map((b) => [b.id, b.titulo]).pop(), ['trajetoria', 'Saber mais']);
   await processar(s, { tipo: 'botao', id: 'trajetoria', titulo: 'Saber mais' }, d.deps);
   assert.equal(txt(ultima(d)), '*Rafaela Gontijo*\nEngenheira e fundadora de fábrica B Corp.\n\nQuer manter na seleção?');
-  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'pular']);
+  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['fica', 'nao']);
 });
 
 await t('Documento: briefing em PDF/Word/foto vira o relato do evento; fora da conversa, avisa', async () => {
@@ -864,14 +864,17 @@ await t('Evento na Grátis: botão do resumo, temas, uma prévia por tema, cadas
   ficarPronto();
   await processar(s, { tipo: 'interno', acao: 'pendente' }, d.deps);
   assert.ok(d.enviadas.some((m) => /Tema 1 de 2 · Vendas/.test(txt(m))));
-  for (let i = 0; i < 4; i++) await processar(s, { tipo: 'botao', id: i === 0 ? 'fica' : 'trocar' }, d.deps);
+  for (let i = 0; i < 3; i++) await processar(s, { tipo: 'botao', id: i === 0 ? 'fica' : 'nao' }, d.deps);
+  assert.equal(ultima(d).botoes[0].id, 'sem-motivo');
+  await processar(s, { tipo: 'botao', id: 'sem-motivo' }, d.deps);
   assert.equal(s.fase, 'mesa-fim'); assert.equal(ultima(d).botoes[0].id, 'prox-tema');
   assert.match(ultima(d).texto, /Fechamos o tema \*Vendas\*: 1 nome ficou.*\n\nPróximo tema: \*Saúde\*/s);
   await processar(s, { tipo: 'botao', id: 'prox-tema' }, d.deps);
   assert.equal(s.mesa.id, 'prev-2'); assert.ok(d.enviadas.some((m) => /Tema 2 de 2 · Saúde/.test(txt(m))));
   await processar(s, { tipo: 'botao', id: 'fica' }, d.deps);
-  await processar(s, { tipo: 'botao', id: 'trocar' }, d.deps);
-  await processar(s, { tipo: 'botao', id: 'trocar' }, d.deps);
+  await processar(s, { tipo: 'botao', id: 'nao' }, d.deps);
+  await processar(s, { tipo: 'botao', id: 'nao' }, d.deps);
+  await processar(s, { tipo: 'botao', id: 'sem-motivo' }, d.deps);
   const sel = d.enviadas.at(-2);
   assert.match(sel.texto, /Sua seleção do evento\* · 2 nomes/); assert.match(sel.texto, /\*Vendas\*\n✅ Ana A/); assert.match(sel.texto, /\*Saúde\*\n✅ Ana A/);
   assert.deepEqual(selecao(s), [{ nome: 'Ana A', id: 'prev-1' }, { nome: 'Ana A', id: 'prev-2' }]);
@@ -917,6 +920,44 @@ await t('Evento: "Só um palestrante" segue com uma curadoria só', async () => 
   await processar(s, { tipo: 'texto', texto: 'evento com vários palestrantes' }, d.deps);
   await processar(s, { tipo: 'botao', id: 'temas-um' }, d.deps);
   assert.equal(curas.length, 1); assert.equal(s.evento, null); assert.equal(curas[0].macroTema, '19. LIDERANÇA');
+});
+
+await t('Feedback (Márcio 22/12): depois dos nomes, o motivo dos que não ficaram vira a refação e volta só com nomes novos', async () => {
+  const { d, log, ficarPronto } = dublesMesa([]);
+  ficarPronto();
+  const refeitas = []; let refeito = false;
+  d.deps.refazer = async (id, sessao, manter, ajuste) => { refeitas.push({ id, sessao, manter, ajuste }); refeito = true; return { ok: true }; };
+  const base = d.deps.resultado;
+  d.deps.resultado = async (...a) => (refeito ? { pronto: true, resultado: { indicacoes: [{ nome: 'Ana A', porque: [] }, { nome: 'Eva E', porque: ['nova'] }, { nome: 'Gil G', porque: ['nova'] }] } } : base(...a));
+  const s = aposPrevia({ fase: 'aguardando', conta: { sessao: 'S1' }, aceite: { em: new Date().toISOString() } });
+  await processar(s, { tipo: 'interno', acao: 'pendente' }, d.deps);
+  assert.match(d.enviadas.find((m) => /Funciona assim/.test(txt(m))).texto, /✕ Não é esse.*motivo/s);
+  await processar(s, { tipo: 'botao', id: 'fica' }, d.deps);
+  await processar(s, { tipo: 'botao', id: 'nao' }, d.deps);
+  await processar(s, { tipo: 'texto', texto: 'não quero' }, d.deps);   // texto também vale como "Não é esse"
+  assert.match(ultima(d).texto, /\*Beto B\* e \*Caio C\*/);
+  await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);   // não é motivo: pergunta de novo
+  assert.equal(refeitas.length, 0);
+  await processar(s, { tipo: 'texto', texto: 'queria alguém mais jovem e com pegada de tecnologia' }, d.deps);
+  assert.deepEqual(refeitas[0], { id: 'prev-1', sessao: 'S1', manter: ['Ana A'], ajuste: 'queria alguém mais jovem e com pegada de tecnologia' });
+  assert.equal(s.fase, 'aguardando'); assert.match(txt(ultima(d)), /novos nomes com esse ajuste/);
+  await processar(s, { tipo: 'interno', acao: 'pendente' }, d.deps);
+  assert.match(d.enviadas.at(-2).texto, /Seus novos nomes chegaram! 🎯 São 2/);
+  assert.match(ultima(d).texto, /1 de 2 · Eva E/);
+  await processar(s, { tipo: 'botao', id: 'fica' }, d.deps);
+  await processar(s, { tipo: 'botao', id: 'nao' }, d.deps);   // segunda rodada: não pergunta de novo
+  assert.equal(refeitas.length, 1);
+  const res = d.enviadas.at(-2);
+  assert.equal(res.tipo, 'link'); assert.match(res.texto, /✅ \*Ana A\*\n✅ \*Eva E\*/);
+});
+
+await t('Feedback: refação esgotada anota e segue com a seleção', async () => {
+  const { d } = dublesMesa([]);
+  d.deps.refazer = async () => ({ ok: false, limite: true });
+  const s = noFimDaMesa({ mesa: { id: 'prev-1', idx: 3, manter: ['Ana A'], nao: ['Beto B'], lista: [], pedeMotivo: true } });
+  await processar(s, { tipo: 'texto', texto: 'muito caro para o nosso público' }, d.deps);
+  assert.ok(d.enviadas.some((m) => /já teve a sua nova rodada/.test(txt(m))));
+  assert.equal(d.enviadas.at(-2).tipo, 'link'); assert.equal(s.mesa.refeita, true);
 });
 
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);

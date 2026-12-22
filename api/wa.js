@@ -51,6 +51,7 @@ function depsSimuladas() {
     cadastro: async (d) => ({ ok: true, sessao: 'sim', previaId: d.previaId || 'simulada' }),
     aceite: async () => ({ ok: true, em: new Date().toISOString() }),
     resultado: async () => ({ pronto: true, resultado: { indicacoes: SIM_NOMES } }),
+    refazer: async () => ({ ok: true }),
     trocar: async () => (++trocas > 2 ? { ok: false, semReserva: true } : { ok: true, indicacao: { nome: `Reserva Teste ${trocas}`, perfil: 'Reserva', porque: ['Entrou na troca'] } }),
     briefing: async () => ({ ok: true }),
     disponibilidade: async () => ({ status: 200, j: { ok: true } }),
@@ -71,6 +72,8 @@ function depsReais(saida, fone, simulado = false) {
       aceite: async (sessao, curadoria, extras = []) => { const r = await chamar(contaHandler, { acao: 'aceite-protegida', sessao, origem: 'whatsapp', curadoria: curadoria || '', extras }, { headers: doWhats(fone) }); return r.j; },
       resultado: async (id, sessao) => { const r = await chamar(resultadoHandler, null, { method: 'GET', query: { id }, headers: sessao ? { 'x-sessao': sessao } : {} }); return r.j; },
       trocar: async (id, sessao, palestrante) => { const r = await chamar(resultadoHandler, { acao: 'trocar-um', sessao, palestrante }, { query: { id } }); return { ...(r.j || {}), ...(r.status !== 200 && r.j ? { ok: false } : {}) }; },
+      // (Márcio, 22/12/2026) o motivo dos que não ficaram vai para a refação: novos nomes com o ajuste
+      refazer: async (id, sessao, manter, ajuste) => { const r = await chamar(resultadoHandler, { acao: 'refazer', sessao, manter, ajuste, canal: 'whatsapp' }, { query: { id } }); return { ...(r.j || {}), ok: r.status === 200 && !!(r.j && r.j.ok), limite: r.status === 429 }; },
       // etapa 7: os mesmos POSTs da página (dados do evento, pedido de agenda; CNPJ volta como 428 precisaCnpj)
       briefing: async (id, sessao, campos) => { const r = await chamar(resultadoHandler, { acao: 'briefing', sessao, ...campos }, { query: { id } }); return { ...(r.j || {}), ok: r.status === 200 && !!(r.j && r.j.ok) }; },
       disponibilidade: (id, sessao, nome, datas, extra) => chamar(resultadoHandler, { acao: 'disponibilidade', sessao, palestrantes: [nome], datas, ...extra }, { query: { id } }),
