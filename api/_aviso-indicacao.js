@@ -148,6 +148,7 @@ export async function avisarIndicados(reg, nomes) {
           // conta de teste (e-mail da PSA): o envio vai para o contato do Renato
           contatoId: teste ? CONTATO_TESTE : idPalestrante, teste,
           empresa, evento, tema: semNumero(b.macroTema),
+          negocio: String(reg.hubspot?.negocioId || ''),   // (22/12/2026) a central B2B mostra o negócio
           cliente: String(reg.usuario?.nome || b.nome || '').trim(), em: new Date().toISOString(),
         }));
         out.naLista.push(ind.nome);
