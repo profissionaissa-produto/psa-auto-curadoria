@@ -1397,6 +1397,7 @@ html.tema-lp .ev-card h4,html.tema-lp .ev-funil-et span,html.tema-lp .ev-funil-c
           <select id="aviFiltro" aria-label="Lista"><option value="pend" selected>Para decidir</option><option value="feitos">Já decididos</option></select>
           <span class="sub" id="aviContagem" style="font-size:12px"></span>
           <button type="button" class="btn btn--ghost" id="aviAtualizar" style="padding:7px 14px;font-size:12px">Atualizar</button>
+          <button type="button" class="btn btn--ghost" id="aviTeste" style="padding:7px 14px;font-size:12px" title="Cria um aviso que, se enviado, vai para o WhatsApp do Renato">Criar aviso de teste</button>
         </div>
         <div id="aviLista"><p class="sub">Carregando…</p></div>
       </div>
@@ -2954,6 +2955,11 @@ function pintarAvisos() {
 }
 $('#aviFiltro').addEventListener('change', pintarAvisos);
 $('#aviAtualizar').addEventListener('click', () => carregarAvisos());
+$('#aviTeste').addEventListener('click', async () => {
+  let j; try { j = await aviPost({ op: 'teste' }); } catch (e) { j = { ok: false }; }
+  if (!j.ok) { alert(j.erro || 'Não foi possível.'); return; }
+  $('#aviFiltro').value = 'pend'; await carregarAvisos();
+});
 $('#aviLista').addEventListener('click', async (ev) => {
   const b = ev.target.closest('button[data-op]'); if (!b) return;
   const id = b.closest('[data-id]').dataset.id;

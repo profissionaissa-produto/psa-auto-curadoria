@@ -185,6 +185,15 @@ export async function avisosIndicacao(sess, b = {}, equipe) {
   if (!equipe) return { ok: false, erro: 'Acesso restrito.' };
   const quem = String(sess?.realNome || sess?.nome || sess?.realEmail || sess?.email || '').trim();
   const op = b.op || 'listar';
+  // (Renato, 22/12/2026) aviso de demonstração: um item na lista que, se enviado, vai para o contato do Renato
+  if (op === 'teste') {
+    const id = `teste-${Date.now().toString(36)}:${CONTATO_TESTE}`;
+    await redis().hset(PEND, id, JSON.stringify({
+      curadoria: id.split(':')[0], nome: 'Renato Denck (teste)', idPalestrante: CONTATO_TESTE, contatoId: CONTATO_TESTE, teste: true,
+      empresa: 'Empresa Teste', evento: 'sobre vendas', tema: 'Vendas', cliente: 'Cliente de teste', em: new Date().toISOString(),
+    }));
+    return avisosIndicacao(sess, { op: 'listar' }, equipe);
+  }
   const pend = (await redis().hgetall(PEND).catch(() => null)) || {};
   if (op === 'enviar' || op === 'descartar') {
     const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 50);
