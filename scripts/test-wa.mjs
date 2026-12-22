@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { processar, novaSessao, telaWhats, cabecalhoEtapa, valorDoCartao, ehConfirmacao, lerValor, rotulo, lerData, lerHora, nomeCitado, LIMITE_PERGUNTAS } from '../api/_wa-fluxo.js';
 import { lerSaida } from '../api/_wa-pergunta.js';
+import { lerTemas } from '../api/_wa-temas.js';
+import { pediuEvento, selecao } from '../api/_wa-fluxo.js';
 import { FORMATOS, DURACOES, ESTADOS, CIDADES } from '../api/_enums.js';
 import { canonFone, nacionais } from '../api/_wa-pessoa.js';
 import { paraMeta, caber, portaDeEntrada, tipoDaImagem } from '../api/_wa.js';
@@ -821,6 +823,100 @@ await t('CEO no assinante: o WhatsApp manda canal e mostra o contador', async ()
   assert.equal(d.chamadas[0].canal, 'whatsapp');
   await processar(s, { tipo: 'botao', id: 'op0' }, d.deps);
   assert.equal(txt(ultima(d)), '*5 de 5 · Data, local e investimento*\nQual o horário?');
+});
+
+// ── evento com vários palestrantes (22/12/2026) ──
+await t('Temas do evento: a saída da IA só vale com temas da lista', () => {
+  assert.deepEqual(lerTemas('{"temas":["19. LIDERANÇA","Vendas","16. VENDAS","XYZ"]}'), ['19. LIDERANÇA', '16. VENDAS']);
+  assert.deepEqual(lerTemas('lixo'), []);
+  assert.deepEqual(lerTemas('{"temas":["9. GESTÃO","16. VENDAS","19. LIDERANÇA"]}', 2), ['9. GESTÃO', '16. VENDAS']);
+  assert.ok(pediuEvento({ hist: [{ role: 'user', content: 'vai ter 3 palestrantes no dia' }] }));
+  assert.ok(!pediuEvento({ hist: [{ role: 'user', content: 'quero um palestrante de vendas' }] }));
+});
+
+await t('Evento na Grátis: botão do resumo, temas, uma prévia por tema, cadastro e aceite de todas', async () => {
+  const { d, log, ficarPronto } = dublesMesa([{ mensagem: 'Pronto!', add: { email: 'rafa@empresa.com.br' }, completo: true }]);
+  const previas = [];
+  d.deps.previa = async (c) => { previas.push(c); return { ok: true, id: `prev-${previas.length}` }; };
+  d.deps.temas = async ({ texto }) => ({ ok: true, temas: /sa[uú]de/i.test(texto) ? ['16. VENDAS', '13. SAÚDE'] : ['16. VENDAS', '19. LIDERANÇA'] });
+  d.deps.aceite = async (sessao, cur, extras) => { log.aceite.push([sessao, cur, extras]); return { ok: true, em: new Date().toISOString() }; };
+  const s = Object.assign(novaSessao('5541999887766'), { fase: 'conversa', modo: 'lp', produto: 'gratis', teto: 20000, hist: [],
+    slots: { nome: 'Rafa', macroTema: '16. VENDAS', microTema: 'Negociação', publicoAlvo: 'Vendedores', telefone: '5541999887766', orcamento: 'x' } });
+  s.campo = 'orcamentoLP';
+  await processar(s, { tipo: 'texto', texto: 'até 20 mil' }, d.deps);
+  assert.deepEqual(ultima(d).botoes.map((b) => b.id), ['ok', 'ajustar', 'evento'], 'o resumo oferece vários palestrantes');
+  await processar(s, { tipo: 'botao', id: 'evento' }, d.deps);
+  assert.equal(s.campo, 'temas'); assert.match(ultima(d).texto, /• Vendas\n• Liderança/);
+  await processar(s, { tipo: 'texto', texto: 'troca liderança por saúde' }, d.deps);   // ajusta escrevendo
+  assert.match(ultima(d).texto, /• Vendas\n• Saúde/);
+  await processar(s, { tipo: 'botao', id: 'temas-ok' }, d.deps);
+  assert.equal(s.campo, 'confirmar'); assert.match(ultima(d).texto, /Temas \(uma curadoria por palestrante\): Vendas, Saúde/);
+  assert.equal(ultima(d).botoes[2].id, 'temas-um');
+  await processar(s, { tipo: 'botao', id: 'ok' }, d.deps);
+  assert.equal(previas.length, 2);
+  assert.equal(previas[0].macroTema, '16. VENDAS'); assert.equal(previas[0].microTema, 'Negociação');
+  assert.equal(previas[1].macroTema, '13. SAÚDE'); assert.equal(previas[1].microTema, '');
+  assert.match(previas[1].briefing, /EVENTO COM 2 PALESTRANTES.*tema Saúde/);
+  await processar(s, { tipo: 'texto', texto: 'rafa@empresa.com.br' }, d.deps);
+  assert.equal(log.cadastro[0].previaId, 'prev-1'); assert.deepEqual(log.cadastro[0].previasExtras, ['prev-2']);
+  await processar(s, { tipo: 'botao', id: 'aceite' }, d.deps);
+  assert.deepEqual(log.aceite[0], ['S1', 'prev-1', ['prev-2']]);
+  ficarPronto();
+  await processar(s, { tipo: 'interno', acao: 'pendente' }, d.deps);
+  assert.ok(d.enviadas.some((m) => /Tema 1 de 2 · Vendas/.test(txt(m))));
+  for (let i = 0; i < 4; i++) await processar(s, { tipo: 'botao', id: i === 0 ? 'fica' : 'trocar' }, d.deps);
+  assert.equal(s.fase, 'mesa-fim'); assert.equal(ultima(d).botoes[0].id, 'prox-tema');
+  assert.match(ultima(d).texto, /Fechamos o tema \*Vendas\*: 1 nome ficou.*\n\nPróximo tema: \*Saúde\*/s);
+  await processar(s, { tipo: 'botao', id: 'prox-tema' }, d.deps);
+  assert.equal(s.mesa.id, 'prev-2'); assert.ok(d.enviadas.some((m) => /Tema 2 de 2 · Saúde/.test(txt(m))));
+  await processar(s, { tipo: 'botao', id: 'fica' }, d.deps);
+  await processar(s, { tipo: 'botao', id: 'trocar' }, d.deps);
+  await processar(s, { tipo: 'botao', id: 'trocar' }, d.deps);
+  const sel = d.enviadas.at(-2);
+  assert.match(sel.texto, /Sua seleção do evento\* · 2 nomes/); assert.match(sel.texto, /\*Vendas\*\n✅ Ana A/); assert.match(sel.texto, /\*Saúde\*\n✅ Ana A/);
+  assert.deepEqual(selecao(s), [{ nome: 'Ana A', id: 'prev-1' }, { nome: 'Ana A', id: 'prev-2' }]);
+});
+
+await t('Evento: agenda pede os nomes de todos os temas, cada um pela sua curadoria', async () => {
+  const { d, log } = dublesAgenda();
+  const disp = []; d.deps.disponibilidade = async (id, sessao, nome) => { disp.push([id, nome]); return { status: 200, j: { ok: true } }; };
+  const ids = []; d.deps.briefing = async (id) => { ids.push(id); return { ok: true }; };
+  const s = noFimDaMesa({ evento: { temas: ['16. VENDAS', '13. SAÚDE'], curadorias: [{ tema: '16. VENDAS', id: 'prev-1' }, { tema: '13. SAÚDE', id: 'prev-2' }], atual: 1, sel: { 'prev-1': ['Ana A'], 'prev-2': ['Bia B'] } },
+    mesa: { id: 'prev-2', idx: 2, manter: ['Bia B'], lista: [] } });
+  Object.assign(s.slots, { data: '2099-05-10', formato: 'Palestra presencial', horario: '09:00', duracao: '1h', estado: 'PR', cidade: 'Curitiba' });
+  await processar(s, { tipo: 'botao', id: 'agenda' }, d.deps);
+  assert.match(ultima(d).texto, /• Ana A\n• Bia B/);
+  await processar(s, { tipo: 'botao', id: 'agenda-ok' }, d.deps);
+  assert.deepEqual(disp, [['prev-1', 'Ana A'], ['prev-2', 'Bia B']]);
+  assert.equal(log.briefing.length + ids.length, 0, 'nada a salvar: os dados do evento já vieram da conversa');
+});
+
+await t('Evento no assinante: contou que são vários palestrantes, confirma os temas e cria uma curadoria por tema', async () => {
+  const d = dubles({ pessoa: { fonte: 'ferramenta', nome: 'Paulo Lima', email: 'paulo@cliente.com.br', doc: '123', produto: 'completa' },
+    roteiro: [{ mensagem: 'Me conta do evento.', widget: { campo: 'relato', tipo: 'texto' } }, { mensagem: 'Tudo certo!', add: { macroTema: '19. LIDERANÇA' }, completo: true }] });
+  const curas = []; d.deps.curar = async (c) => { curas.push(c); return { ok: true, id: `c${curas.length}`, sessao: 'SS' }; };
+  d.deps.temas = async () => ({ ok: true, temas: ['19. LIDERANÇA', '16. VENDAS', '13. SAÚDE'] });
+  const s = novaSessao('5511988887777');
+  await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);
+  assert.match(txt(d.enviadas[0]), /vários palestrantes/);
+  await processar(s, { tipo: 'texto', texto: 'convenção com 3 palestrantes para os gestores' }, d.deps);
+  assert.equal(s.campo, 'temas'); assert.equal(curas.length, 0, 'não monta antes de confirmar os temas');
+  await processar(s, { tipo: 'texto', texto: 'sim' }, d.deps);
+  assert.deepEqual(curas.map((c) => c.macroTema), ['19. LIDERANÇA', '16. VENDAS', '13. SAÚDE']);
+  assert.deepEqual(s.evento.curadorias.map((c) => c.id), ['c1', 'c2', 'c3']);
+  assert.equal(s.fase, 'termos');
+});
+
+await t('Evento: "Só um palestrante" segue com uma curadoria só', async () => {
+  const d = dubles({ pessoa: { fonte: 'ferramenta', nome: 'Paulo Lima', email: 'paulo@cliente.com.br', doc: '123', produto: 'completa' },
+    roteiro: [{ mensagem: 'Me conta do evento.', widget: { campo: 'relato', tipo: 'texto' } }, { mensagem: 'Tudo certo!', add: { macroTema: '19. LIDERANÇA' }, completo: true }] });
+  const curas = []; d.deps.curar = async (c) => { curas.push(c); return { ok: true, id: 'c1', sessao: 'SS' }; };
+  d.deps.temas = async () => ({ ok: true, temas: ['19. LIDERANÇA', '16. VENDAS'] });
+  const s = novaSessao('5511988887777');
+  await processar(s, { tipo: 'texto', texto: 'oi' }, d.deps);
+  await processar(s, { tipo: 'texto', texto: 'evento com vários palestrantes' }, d.deps);
+  await processar(s, { tipo: 'botao', id: 'temas-um' }, d.deps);
+  assert.equal(curas.length, 1); assert.equal(s.evento, null); assert.equal(curas[0].macroTema, '19. LIDERANÇA');
 });
 
 console.log(process.exitCode ? 'WhatsApp: houve falhas' : `WhatsApp: ${ok} checagens passaram`);

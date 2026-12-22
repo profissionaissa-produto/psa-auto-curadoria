@@ -107,6 +107,9 @@ export default async function handler(req, res) {
         await redis().hset(`ac:aceite:${s.doc}`, s.email, JSON.stringify(reg));
         await redis().lpush('ac:aceites', JSON.stringify(reg));
         if (curadoria) { try { await redis().hset(`ac:aceite:curadoria`, curadoria, JSON.stringify(reg)); } catch (e) {} }
+        // (22/12/2026) evento com vários palestrantes no WhatsApp: o mesmo aceite vale para a curadoria de cada tema
+        const extras = (Array.isArray(b.extras) ? b.extras : []).map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x) && x !== curadoria).slice(0, 5);
+        for (const x of extras) { try { await redis().hset(`ac:aceite:curadoria`, x, JSON.stringify({ ...reg, curadoria: x })); } catch (e) {} }
         // registro no HubSpot: nota no contato com data, usuário e CNPJ, e o e-mail de confirmação.
         // Roda depois da resposta (waitUntil): a pessoa não espera o HubSpot para ver a curadoria.
         waitUntil((async () => { try {
@@ -124,8 +127,8 @@ export default async function handler(req, res) {
           }
         } catch (e) { console.error('ACEITE_NOTA_FALHOU', e.message.slice(0, 200)); } })());
         // (Márcio, 10/12/2026) os nomes acabaram de aparecer para o cliente: avisa os palestrantes indicados
-        if (curadoria) waitUntil((async () => {
-          const r = JSON.parse((await redis().get(`autocuradoria:${curadoria}`)) || 'null');
+        for (const cid of (curadoria ? [curadoria, ...extras] : [])) waitUntil((async () => {
+          const r = JSON.parse((await redis().get(`autocuradoria:${cid}`)) || 'null');
           if (r && r.documento === s.doc) await avisarIndicados(r, r.resultado?.indicacoes || []);
         })().catch((e) => console.error('AVISO_IND_ACEITE', e.message)));
         return res.status(200).json({ ok: true, em });

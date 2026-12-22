@@ -12,6 +12,7 @@ import { redis, whatsDaDona, lerCorpo, decidirAcesso, dadosContato, hs, chave, n
 import { lerSessao, sessaoDoWhats, usuarioPorEmail, enviarCodigoWhats, testeDaEmpresa, MSG_TESTE_FIM } from './_auth.js';
 import crypto from 'node:crypto';
 import { criarPreviaCuradoria } from './_previa.js';
+import { temasDoEvento } from './_wa-temas.js';
 import chatHandler from './chat.js';
 import curarHandler from './curar.js';
 import contaHandler from './conta.js';
@@ -67,7 +68,7 @@ function depsReais(saida, fone, simulado = false) {
     pendente: async (on) => { const r = redis(); if (on) await r.zadd(`${prefixo}pendentes`, Date.now(), fone); else await r.zrem(`${prefixo}pendentes`, fone); },
     ...(simulado ? depsSimuladas() : {
       cadastro: async (dados) => { const r = await chamar(contaHandler, { acao: 'cadastro-lp', ...dados }, { headers: { 'x-forwarded-for': `wa:${fone}` } }); return r.j; },
-      aceite: async (sessao, curadoria) => { const r = await chamar(contaHandler, { acao: 'aceite-protegida', sessao, origem: 'whatsapp', curadoria: curadoria || '' }, { headers: doWhats(fone) }); return r.j; },
+      aceite: async (sessao, curadoria, extras = []) => { const r = await chamar(contaHandler, { acao: 'aceite-protegida', sessao, origem: 'whatsapp', curadoria: curadoria || '', extras }, { headers: doWhats(fone) }); return r.j; },
       resultado: async (id, sessao) => { const r = await chamar(resultadoHandler, null, { method: 'GET', query: { id }, headers: sessao ? { 'x-sessao': sessao } : {} }); return r.j; },
       trocar: async (id, sessao, palestrante) => { const r = await chamar(resultadoHandler, { acao: 'trocar-um', sessao, palestrante }, { query: { id } }); return { ...(r.j || {}), ...(r.status !== 200 && r.j ? { ok: false } : {}) }; },
       // etapa 7: os mesmos POSTs da página (dados do evento, pedido de agenda; CNPJ volta como 428 precisaCnpj)
@@ -91,6 +92,8 @@ function depsReais(saida, fone, simulado = false) {
       return r.status === 200 && r.j && r.j.id ? { ok: true, id: r.j.id, sessao } : { ok: false, erro: (r.j && r.j.erro) || 'falhou' };
     },
     localizar: (f) => localizarPessoa(f),
+    // evento com vários palestrantes: os temas de cada um, tirados do relato pela IA
+    temas: simulado ? async ({ max = 5 }) => ({ ok: true, temas: ['19. LIDERANÇA', '16. VENDAS'].slice(0, max) }) : (d) => temasDoEvento(d),
     // a mesma decisão do /api/acesso: pode montar curadoria nova? e a empresa do comprador
     acessoAssinante: simulado ? async () => ({ podeNova: true, empresa: 'Empresa Teste' }) : async (p) => {
       const dec = await decidirAcesso(p.doc);

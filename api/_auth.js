@@ -1299,6 +1299,10 @@ export async function cadastroLP(b = {}, ip = '') {
     if (p.ok) previaId = p.id; else console.error('LP_PREVIA_NO_CADASTRO_FALHOU', email, p.erro);
   }
   const previa = await assumirPrevia(previaId, doc, email, r.usuario?.nome || b.nome, celularDe(b.celular), crm).catch((e) => { console.error('PREVIA_ASSUMIR_FALHOU', previaId, e.message); return ''; });
+  // (22/12/2026) evento com vários palestrantes no WhatsApp: uma prévia por tema, todas desta conta
+  for (const extra of (Array.isArray(b.previasExtras) ? b.previasExtras : []).slice(0, 4)) {
+    await assumirPrevia(extra, doc, email, r.usuario?.nome || b.nome, celularDe(b.celular), crm).catch((e) => console.error('PREVIA_ASSUMIR_FALHOU', extra, e.message));
+  }
   return { ...r, emailEnviado: !!env.enviado, ...(previa ? { previaId: previa } : {}) };
 }
 const celularDe = (c) => String(c || '').trim();

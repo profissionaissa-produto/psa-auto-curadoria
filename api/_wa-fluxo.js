@@ -63,7 +63,9 @@ function linhasResumo(s) {
   if (sl.data) l.push('• Data: ' + sl.data.split('-').reverse().join('/'));
   if (sl.formato) l.push('• Formato: ' + sl.formato);
   const obj = [sl.motivacao, sl.sentimento].filter(Boolean).join(' · '); if (obj) l.push('• Objetivo: ' + obj);
-  const tema = [rotulo(sl.macroTema), sl.microTema].filter(Boolean).join(' · '); if (tema) l.push('• Tema: ' + tema);
+  const tema = [rotulo(sl.macroTema), sl.microTema].filter(Boolean).join(' · ');
+  if (s.evento && s.evento.temas) l.push(`• Temas (uma curadoria por palestrante): ${s.evento.temas.map(rotulo).join(', ')}`);
+  else if (tema) l.push('• Tema: ' + tema);
   if (sl.publicoAlvo) l.push('• Público: ' + sl.publicoAlvo);
   const pal = String(sl.palestranteDesejado || '').trim();
   l.push('• Palestrante: ' + (pal && !/^aceito sugest/i.test(pal) ? pal : 'sem nome definido, eu sugiro'));
@@ -182,6 +184,63 @@ const QUER_EQUIPE = /^(?=.{0,80}$).*\b((falar|conversar) com|me (passa|transfere
 // "recomeçar", "nova curadoria", "quero criar outra curadoria", "vamos fazer uma nova seleção" (achado no teste ao vivo 15/12)
 const RECOMECAR = /^(?=.{0,80}$)\W*((eu\s+)?(quero|queria|gostaria de|vamos|bora|posso|pode|preciso)\s+)?((fazer|criar|montar|come[cç]ar|abrir|iniciar|pedir)\s+)?((uma|um)\s+)?(recome[cç]ar|come[cç]ar de novo|reiniciar|zerar|(nova|outra)\s+(curadoria|sele[cç][aã]o|busca|lista)|outro evento)\b/i;
 
+// ── evento com vários palestrantes (Renato, 22/12/2026) ──
+// Igual ao "Um evento > quero ajuda" da ferramenta: uma curadoria por tema, com o mesmo briefing.
+// A pessoa pede (escrevendo, ou no botão "Vários palestrantes" do resumo da Grátis), a IA tira os
+// temas do relato, ela confirma ou ajusta, e os nomes vêm tema por tema na Mesa.
+const VARIOS = /\b(((v[aá]rios|alguns|diversos|[2-9]|dois|duas|tr[eê]s|quatro|cinco|seis)\s+(palestr\w*|temas))|mais de (um|1) palestr\w*|um palestrante (para|por) (cada|tema)|curadorias? (para|por) (cada )?tema|evento com (v[aá]rios|mais de um)|programa[cç][aã]o (com|de) palestr\w*)/i;
+export const pediuEvento = (s) => (s.hist || []).some((m) => m.role === 'user' && VARIOS.test(String(m.content || '')));
+const maxTemas = (s) => (s.modo === 'ferramenta' ? 5 : 4);   // a Grátis tem a trava de 4 prévias por dia por número
+const listaTemas = (temas) => temas.map((t) => `• ${rotulo(t)}`).join('\n');
+export const eventoAtivo = (s) => (s.evento && Array.isArray(s.evento.curadorias) && s.evento.curadorias.length > 1 ? s.evento : null);
+const notaEvento = (b, temas, t) => `${b || ''}\n\nEVENTO COM ${temas.length} PALESTRANTES (temas: ${temas.map(rotulo).join(', ')}). Esta curadoria é a do tema ${rotulo(t)}.`.trim();
+
+async function proporTemas(s, deps) {
+  s.eventoVisto = true;
+  const texto = [briefingTexto(s.slots || {}), ...s.hist.filter((m) => m.role === 'user').map((m) => m.content)].filter(Boolean).join('\n');
+  const r = deps.temas ? await deps.temas({ texto, max: maxTemas(s) }).catch(() => null) : null;
+  let temas = (r && r.temas) || [];
+  if (s.slots && s.slots.macroTema && !temas.includes(s.slots.macroTema)) temas = [s.slots.macroTema, ...temas].slice(0, maxTemas(s));
+  if (temas.length < 2) return pedirTemas(s, deps);
+  return mostrarTemas(s, deps, temas);
+}
+async function mostrarTemas(s, deps, temas) {
+  s.temasPropostos = temas; s.campo = 'temas';
+  return deps.enviar({ tipo: 'botoes', texto: `Entendi que o seu evento vai ter mais de um palestrante. Monto uma curadoria para cada tema, com 5 nomes em cada:\n\n${listaTemas(temas)}\n\nEstá certo? Se quiser outros temas, é só me escrever.`,
+    botoes: [{ id: 'temas-ok', titulo: 'Sim, um por tema' }, { id: 'temas-ajustar', titulo: 'Ajustar os temas' }, { id: 'temas-um', titulo: 'Só um palestrante' }] });
+}
+async function pedirTemas(s, deps, msg) {
+  s.eventoVisto = true; s.campo = 'temas-escrever';
+  return deps.enviar({ tipo: 'botoes', texto: msg || `Quais os temas dos palestrantes? Me escreve um tema para cada um, separados por vírgula (ex.: liderança, vendas, saúde mental). Até ${maxTemas(s)} temas.`,
+    botoes: [{ id: 'temas-um', titulo: 'Só um palestrante' }] });
+}
+async function responderTemas(s, valor, id, deps) {
+  const v = String(valor || '').trim();
+  if (id === 'temas-um' || (!id && /\b(s[oó]|apenas) (um|1)\b|\bum palestrante s[oó]\b/i.test(v))) {
+    s.evento = null; s.campo = '';
+    return depoisDosTemas(s, deps);
+  }
+  if (s.campo === 'temas' && (id === 'temas-ok' || (!id && ehConfirmacao(v)))) {
+    s.evento = { temas: s.temasPropostos, curadorias: [], atual: 0, sel: {} }; s.campo = '';
+    return depoisDosTemas(s, deps);
+  }
+  if (id === 'temas-ajustar' || !v) return pedirTemas(s, deps);
+  // escreveu os temas (ou o que mudar na proposta): a IA liga à lista de temas
+  const texto = s.campo === 'temas' ? `Temas propostos: ${(s.temasPropostos || []).map(rotulo).join(', ')}.\nO cliente pediu para mudar: ${v}\nDevolva a lista final de temas.` : v;
+  const r = deps.temas ? await deps.temas({ texto, max: maxTemas(s) }).catch(() => null) : null;
+  const temas = (r && r.temas) || [];
+  if (temas.length < 2) {
+    return pedirTemas(s, deps, temas.length === 1
+      ? `Entendi só um tema (${rotulo(temas[0])}). Para o evento, me escreve pelo menos dois, um para cada palestrante. Se for um palestrante só, toque no botão.`
+      : 'Não consegui ligar isso aos nossos temas. Me escreve um tema para cada palestrante, separados por vírgula (ex.: liderança, vendas).');
+  }
+  return mostrarTemas(s, deps, temas);
+}
+// temas decididos: a Grátis volta ao resumo (agora com os temas); o assinante segue para montar
+function depoisDosTemas(s, deps) {
+  return s.modo === 'ferramenta' ? finalizarAssinante(s, deps) : pedirConfirmacao(s, deps);
+}
+
 async function falar(s, deps, texto, w = null) {
   s.hist.push({ role: 'santiago', content: texto });
   for (const m of telaWhats(s, texto, w)) await deps.enviar(m);
@@ -272,7 +331,7 @@ async function inicio(s, e, deps, recomeco = false) {
     s.modo = 'ferramenta';
     s.produto = p.produto === 'essencial' ? 'essencial' : 'completa';
     const nomeProd = s.produto === 'essencial' ? 'Auto Curadoria Essencial' : 'Auto Curadoria';
-    await deps.enviar({ tipo: 'texto', texto: `${recomeco ? 'Vamos lá' : 'Oi'}, ${nome || 'tudo bem'}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Vi que você é assinante da ${nomeProd}: vamos montar uma curadoria nova?\n\n🎙️ *Pode responder tudo por áudio*, do jeito que você falaria comigo numa ligação. Se preferir, escreva. Se já tiver o briefing num arquivo, pode mandar o PDF, Word ou foto.` });
+    await deps.enviar({ tipo: 'texto', texto: `${recomeco ? 'Vamos lá' : 'Oi'}, ${nome || 'tudo bem'}! Eu sou o Márcio, a SuperInteligência de curadoria da PSA. Vi que você é assinante da ${nomeProd}: vamos montar uma curadoria nova? Se o seu evento tiver vários palestrantes, me conta: eu monto uma curadoria para cada tema.\n\n🎙️ *Pode responder tudo por áudio*, do jeito que você falaria comigo numa ligação. Se preferir, escreva. Se já tiver o briefing num arquivo, pode mandar o PDF, Word ou foto.` });
     return comecarConversa(s, deps);
   }
   if (p.fonte === 'lp') {
@@ -396,10 +455,13 @@ async function responderEscolhaNome(s, valor, id, deps) {
 }
 
 async function responder(s, valor, id, deps) {
+  if (s.campo === 'temas' || s.campo === 'temas-escrever') return responderTemas(s, valor, id, deps);
   if (s.escolhaNome) return responderEscolhaNome(s, valor, id, deps);
   if (s.modo === 'ferramenta') return responderAssinante(s, valor, deps);
   if (s.campo === 'orcamentoLP') return respOrcamento(s, valor, deps);
   if (s.campo === 'confirmar' && /(or[cç]amento|cach[eê]|invest|verba|valor|\bmil\b|r\$)/i.test(String(valor || '')) && lerValor(valor)) return respOrcamento(s, valor, deps);
+  if (s.campo === 'confirmar' && id === 'evento') return proporTemas(s, deps);
+  if (s.campo === 'confirmar' && id === 'temas-um') { s.evento = null; return pedirConfirmacao(s, deps); }
   if (s.campo === 'confirmar') {
     if (valor === OK_RESUMO || id === 'ok' || ehConfirmacao(valor)) {
       s.hist.push({ role: 'user', content: valor });
@@ -486,11 +548,14 @@ async function respOrcamento(s, valor, deps) {
 
 // ── etapa 3: confere o resumo ──
 async function pedirConfirmacao(s, deps) {
+  // contou que são vários palestrantes: antes do resumo, os temas de cada um
+  if (!s.eventoVisto && pediuEvento(s)) return proporTemas(s, deps);
   s.campo = 'confirmar';
   const texto = 'Antes de eu montar, confere se entendi direito:\n' + linhasResumo(s) + '\n\nEstá certo? Se algo estiver errado, me escreve o que mudar.';
   s.hist.push({ role: 'santiago', content: texto });
   s.opcoes = { ok: OK_RESUMO };
-  return deps.enviar({ tipo: 'botoes', texto, botoes: [{ id: 'ok', titulo: 'Está certo, pode montar' }, { id: 'ajustar', titulo: 'Quero ajustar' }] });
+  return deps.enviar({ tipo: 'botoes', texto, botoes: [{ id: 'ok', titulo: 'Está certo, pode montar' }, { id: 'ajustar', titulo: 'Quero ajustar' },
+    s.evento ? { id: 'temas-um', titulo: 'Só um palestrante' } : { id: 'evento', titulo: 'Vários palestrantes' }] });
 }
 
 // ── etapa 4 (começo): monta a prévia e, enquanto isso, pede o e-mail de quem é novo ──
@@ -506,8 +571,17 @@ async function comecarPrevia(s, deps) {
     localEvento: sl.localEvento || '', cidade: sl.cidade || '', local: sl.estado || '', vendaIngresso: sl.vendaIngresso || '',
     briefing: briefingTexto(sl), tetoCache: tetoEnvio(s), produto: s.produto === 'essencial' ? 'essencial' : '', origem: 'whatsapp',
   };
-  const r = await deps.previa(corpo).catch((e) => ({ ok: false, erro: e.message }));
-  s.previa = r && r.ok && r.id ? { estado: 'gerando', id: r.id, em: Date.now() } : { estado: 'falhou', em: Date.now() };
+  // evento: uma prévia por tema (mesmo briefing, só o tema muda); a 1ª é a que a conta assume primeiro
+  const temas = s.evento && s.evento.temas && s.evento.temas.length > 1 ? s.evento.temas : [null];
+  const criadas = [];
+  for (const t of temas) {
+    const c = t ? { ...corpo, macroTema: t, macroTemaSecundario: '', microTema: t === sl.macroTema ? corpo.microTema : '', briefing: notaEvento(corpo.briefing, temas, t) } : corpo;
+    const r = await deps.previa(c).catch((e) => ({ ok: false, erro: e.message }));
+    if (r && r.ok && r.id) criadas.push({ tema: t, id: r.id });
+    else if (t && deps.registrar) deps.registrar('evento-tema-falhou', { tema: t, erro: String((r && r.erro) || '').slice(0, 120) }).catch(() => {});
+  }
+  if (s.evento) s.evento.curadorias = criadas;
+  s.previa = criadas.length ? { estado: 'gerando', id: criadas[0].id, em: Date.now() } : { estado: 'falhou', em: Date.now() };
   // quem já foi localizado com e-mail pula o cadastro (etapa 4 do desenho)
   const p = s.previaPendente || {};
   s.previaPendente = null;
@@ -532,11 +606,13 @@ async function cadastrar(s, deps) {
   const sl = s.slots || {};
   const dados = { nome: sl.nome || '', empresa: sl.empresa || '', email: String(sl.email || '').toLowerCase(), celular: s.fone,
     documento: '', produto: s.produto === 'essencial' ? 'essencial' : 'gratis', origem: 'whatsapp',
-    ...(s.previa && s.previa.id ? { previaId: s.previa.id } : {}) };
+    ...(s.previa && s.previa.id ? { previaId: s.previa.id } : {}),
+    ...(eventoAtivo(s) ? { previasExtras: s.evento.curadorias.slice(1).map((c) => c.id) } : {}) };
   const j = await deps.cadastro(dados).catch(() => null);
   if (j && j.ok) {
     s.conta = { sessao: j.sessao, email: dados.email };
     if (j.previaId) s.previa = { ...(s.previa || {}), id: j.previaId, estado: s.previa?.estado === 'pronta' ? 'pronta' : 'gerando' };
+    if (j.previaId && s.evento && s.evento.curadorias && s.evento.curadorias[0]) s.evento.curadorias[0].id = j.previaId;
     await falar(s, deps, `Prontinho, seu acesso está criado! Mandei para o seu e-mail (${dados.email}) o link para você criar a sua senha e ver tudo também pelo computador. Agora só um combinado rápido antes dos nomes.`);
     return pedirTermos(s, deps);
   }
@@ -575,7 +651,9 @@ async function responderTermos(s, valor, id, deps) {
   if (!aceitou) {
     return deps.enviar({ tipo: 'botoes', texto: 'Os nomes liberam assim que você confirmar o combinado acima. Se tiver alguma dúvida, a nossa equipe te ajuda.', botoes: [{ id: 'aceite', titulo: 'Li e concordo' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
   }
-  const r = await deps.aceite(s.conta && s.conta.sessao, s.previa && s.previa.id).catch(() => null);
+  // evento: o mesmo aceite vale para as curadorias de todos os temas (cada uma avisa os seus palestrantes)
+  const extras = eventoAtivo(s) ? s.evento.curadorias.map((c) => c.id).filter((x) => x !== (s.previa && s.previa.id)) : [];
+  const r = await deps.aceite(s.conta && s.conta.sessao, s.previa && s.previa.id, extras).catch(() => null);
   if (!r || !r.ok) return deps.enviar({ tipo: 'botoes', texto: (r && r.erro) || 'Não consegui registrar agora. Tenta de novo?', botoes: [{ id: 'aceite', titulo: 'Li e concordo' }] });
   s.aceite = { em: r.em || new Date().toISOString() };
   s.fase = 'aguardando';
@@ -609,7 +687,8 @@ async function verNomes(s, deps, perguntou) {
 }
 export async function checarPendente(s, deps, perguntou = false) {
   if (s.fase !== 'aguardando') return deps.pendente(false);
-  const velho = Date.now() - ((s.aceite && Date.parse(s.aceite.em)) || s.em) > 20 * 60 * 1000;
+  // evento: a espera do próximo tema conta de quando a pessoa pediu ele, não do aceite
+  const velho = Date.now() - (Math.max((s.aceite && Date.parse(s.aceite.em)) || 0, s.esperaDesde || 0) || s.em) > 20 * 60 * 1000;
   await verNomes(s, deps, perguntou && !velho);
   // passou de 20 min sem nomes: chama a equipe uma vez e para de olhar
   if (s.fase === 'aguardando' && velho && (!s.demorouAvisado || perguntou)) {
@@ -651,7 +730,9 @@ async function avisoDoPedido(s, j, inds, deps) {
 }
 async function iniciarMesa(s, j, deps) {
   const inds = j.resultado.indicacoes;
-  const aviso = await avisoDoPedido(s, j, inds, deps).catch(() => '');
+  const ev = eventoAtivo(s), k = ev ? ev.atual : 0;
+  // evento: o aviso do nome pedido sai só no 1º tema (o pedido é o mesmo em todos)
+  const aviso = k === 0 ? await avisoDoPedido(s, j, inds, deps).catch(() => '') : '';
   s.fase = 'mesa';
   s.mesa = { id: s.previa.id, idx: 0, manter: [], lista: inds.map(pequeno) };
   if (deps.vincular) await deps.vincular(s.previa.id).catch(() => {});   // a resposta do palestrante volta para este WhatsApp
@@ -659,7 +740,16 @@ async function iniciarMesa(s, j, deps) {
   const pular = s.modo === 'ferramenta'
     ? '*Agora não, próximo* para seguir'
     : '*✕ Trocar por outro* que eu trago outro nome na hora';
-  await falar(s, deps, `Sua curadoria está pronta! 🎯 São ${inds.length} nomes.\n\n${aviso}Funciona assim:\n\n`
+  const cab = ev ? `*Tema ${k + 1} de ${ev.curadorias.length} · ${rotulo(ev.curadorias[k].tema)}*\n` : '';
+  if (ev && ev.introFeita) {
+    await falar(s, deps, `${cab}${aviso}São ${inds.length} nomes para este tema. Mesma dinâmica: *✓ Fica na curadoria* nos que te interessam.\n\nTodos juntos: ${linkCuradoria(s.previa.id)}`);
+    return mostrarCartao(s, deps);
+  }
+  if (ev) ev.introFeita = true;
+  const abre = ev
+    ? `Sua curadoria do evento está pronta! 🎯 Vou te mostrar tema por tema: ${ev.curadorias.map((c) => rotulo(c.tema)).join(', ')}.\n\n${cab}São ${inds.length} nomes.`
+    : `Sua curadoria está pronta! 🎯 São ${inds.length} nomes.`;
+  await falar(s, deps, `${abre}\n\n${aviso}Funciona assim:\n\n`
     + `1️⃣ Mostro um nome por vez, com o porquê da indicação.\n`
     + `2️⃣ Toque em *✓ Fica na curadoria* nos que te interessam, ou em ${pular}. Escolha quantos quiser, ou nenhum.\n`
     + `3️⃣ No fim, peço agenda e valor dos que ficaram, sem compromisso. Você só fecha se quiser.`
@@ -836,10 +926,48 @@ async function responderMesa(s, valor, id, deps) {
   if (m.idx < m.lista.length) return mostrarCartao(s, deps);
   return fimMesa(s, deps);
 }
+// seleção que vai para a agenda: no evento, os nomes de todos os temas, cada um com a sua curadoria
+export function selecao(s) {
+  const ev = eventoAtivo(s);
+  if (!ev) return ((s.mesa && s.mesa.manter) || []).map((nome) => ({ nome, id: s.mesa.id }));
+  return ev.curadorias.flatMap((c) => (ev.sel[c.id] || []).map((nome) => ({ nome, id: c.id })));
+}
+// evento: passa para o tema seguinte (os nomes dele podem ainda estar saindo: a mesma espera do cron)
+async function proximoTema(s, deps) {
+  const ev = eventoAtivo(s);
+  ev.atual++; ev.esperandoProx = false;
+  s.previa = { id: ev.curadorias[ev.atual].id, estado: 'gerando', em: Date.now() };
+  s.fase = 'aguardando'; s.avisouEspera = false; s.esperaDesde = Date.now(); s.demorouAvisado = false;
+  return verNomes(s, deps, false);
+}
+// "Rever a seleção": no evento, volta ao 1º tema e zera todos
+async function reverSelecao(s, deps) {
+  const ev = eventoAtivo(s);
+  if (!ev) { s.mesa.idx = 0; s.mesa.manter = []; s.fase = 'mesa'; return mostrarCartao(s, deps); }
+  ev.atual = -1; ev.sel = {};
+  return proximoTema(s, deps);
+}
 async function fimMesa(s, deps) {
   s.fase = 'mesa-fim';
   const m = s.mesa;
   const n = m.manter.length;
+  const ev = eventoAtivo(s);
+  if (ev) {
+    ev.sel[m.id] = m.manter.slice();
+    const tema = rotulo(ev.curadorias[ev.atual].tema);
+    if (ev.atual < ev.curadorias.length - 1) {
+      ev.esperandoProx = true;
+      return deps.enviar({ tipo: 'botoes', texto: `Fechamos o tema *${tema}*: ${n ? `${n} ${n === 1 ? 'nome ficou' : 'nomes ficaram'}` : 'nenhum nome ficou'}.\n\nPróximo tema: *${rotulo(ev.curadorias[ev.atual + 1].tema)}*.`,
+        botoes: [{ id: 'prox-tema', titulo: 'Ver o próximo tema' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
+    }
+    const tot = selecao(s).length;
+    const blocos = ev.curadorias.map((c) => {
+      const nomes = ev.sel[c.id] || [];
+      return `*${rotulo(c.tema)}*\n${nomes.length ? nomes.map((x) => `✅ ${nomeBonito(x)}`).join('\n') : 'Nenhum nome ficou.'}\n${linkCuradoria(c.id)}`;
+    });
+    await deps.enviar({ tipo: 'texto', texto: `🎯 *Sua seleção do evento* · ${tot} ${tot === 1 ? 'nome' : 'nomes'}\n\n${blocos.join('\n\n')}`.slice(0, 4000) });
+    return deps.enviar({ tipo: 'botoes', texto: tot ? 'E agora? Eu peço agenda e valor para cada um, sem compromisso.' : 'Quer rever os nomes ou falar com a nossa equipe?', botoes: BOTOES_FIM });
+  }
   // 1ª mensagem: a seleção com o botão que abre a curadoria (sem URL crua); 2ª: o que fazer agora
   await deps.enviar({ tipo: 'link', cabecalho: n ? `🎯 Sua seleção · ${n} ${n === 1 ? 'nome' : 'nomes'}` : '🎯 Sua seleção',
     texto: n ? m.manter.map((x) => `✅ *${nomeBonito(x)}*`).join('\n') : 'Nenhum nome ficou na seleção.',
@@ -848,13 +976,21 @@ async function fimMesa(s, deps) {
 }
 // a curadoria anterior com o botão de abrir, e as opções de seguir
 async function lembrarCuradoria(s, deps) {
-  await deps.enviar({ tipo: 'link', cabecalho: '📋 Sua última curadoria', texto: s.mesa.manter.length ? s.mesa.manter.map((x) => `✅ *${nomeBonito(x)}*`).join('\n') : 'Os nomes e o porquê de cada um estão na curadoria.',
+  const ev = eventoAtivo(s);
+  if (ev && ev.esperandoProx) {
+    return deps.enviar({ tipo: 'botoes', texto: `Ainda falta o tema *${rotulo(ev.curadorias[ev.atual + 1].tema)}* do seu evento. Vamos ver?`,
+      botoes: [{ id: 'prox-tema', titulo: 'Ver o próximo tema' }, { id: 'nova', titulo: 'Nova curadoria' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
+  }
+  const sel = selecao(s);
+  await deps.enviar({ tipo: 'link', cabecalho: '📋 Sua última curadoria', texto: sel.length ? sel.map((x) => `✅ *${nomeBonito(x.nome)}*`).join('\n') : 'Os nomes e o porquê de cada um estão na curadoria.',
     botao: 'Ver curadoria', url: linkCuradoria(s.mesa.id) });
   return deps.enviar({ tipo: 'botoes', texto: 'Quer seguir com ela ou começar uma nova?',
     botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }, { id: 'nova', titulo: 'Nova curadoria' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
 }
 async function responderFim(s, valor, id, deps) {
-  if (id === 'rever') { s.mesa.idx = 0; s.mesa.manter = []; s.fase = 'mesa'; return mostrarCartao(s, deps); }
+  const ev = eventoAtivo(s);
+  if (ev && ev.esperandoProx && (id === 'prox-tema' || (!id && /\b(pr[oó]xim\w*|sim|bora|vamos|pode|seguir|segue)\b/i.test(String(valor || ''))))) return proximoTema(s, deps);
+  if (id === 'rever') return reverSelecao(s, deps);
   if (id === 'agenda' || /agenda|valor|dispon/i.test(String(valor || ''))) return pedirAgenda(s, deps);
   if (!id && PEDE_SOBRE.test(semAcento(valor)) && nomeCitado(s.mesa.lista, valor)) return sobrePalestrante(s, nomeCitado(s.mesa.lista, valor), deps, false);
   if (!id && (await perguntaLivre(s, valor, deps, false))) return;
@@ -913,6 +1049,8 @@ async function responderTeto(s, valor, deps) {
 }
 // mesmo corpo do chatFinaliza da ferramenta; o /api/curar confere assinatura e produto
 async function finalizarAssinante(s, deps) {
+  // contou que são vários palestrantes: antes de montar, os temas de cada um
+  if (!s.eventoVisto && pediuEvento(s)) return proporTemas(s, deps);
   const sl = s.slots;
   const corpo = {
     nome: sl.nome, empresa: sl.empresa, email: sl.email, telefone: sl.telefone,
@@ -928,8 +1066,20 @@ async function finalizarAssinante(s, deps) {
     utm: { utm_source: 'whatsapp' },
   };
   s.fase = 'curando';
-  await deps.enviar({ tipo: 'texto', texto: 'Perfeito, é tudo o que eu precisava. Estou montando a sua curadoria agora; leva uns minutos e eu te aviso aqui.' });
-  const r = await deps.curar(corpo, s.pessoa).catch((e) => ({ ok: false, erro: e.message }));
+  const temas = s.evento && s.evento.temas && s.evento.temas.length > 1 ? s.evento.temas : [null];
+  await deps.enviar({ tipo: 'texto', texto: temas.length > 1
+    ? `Perfeito, é tudo o que eu precisava. Estou montando as ${temas.length} curadorias do seu evento, uma por tema; leva uns minutos e eu te aviso aqui.`
+    : 'Perfeito, é tudo o que eu precisava. Estou montando a sua curadoria agora; leva uns minutos e eu te aviso aqui.' });
+  // evento: uma curadoria por tema (mesmo briefing, só o tema muda), como o projeto da ferramenta
+  const criadas = [];
+  let r = null;
+  for (const t of temas) {
+    const c = t ? { ...corpo, macroTema: t, macroTemaSecundario: '', microTema: t === sl.macroTema ? corpo.microTema : '', briefing: notaEvento(corpo.briefing, temas, t) } : corpo;
+    const x = await deps.curar(c, s.pessoa).catch((e) => ({ ok: false, erro: e.message }));
+    if (x && x.ok && x.id) { criadas.push({ tema: t, id: x.id }); if (!r) r = x; }
+    else { if (!r || !r.ok) r = x; if (t && deps.registrar) deps.registrar('evento-tema-falhou', { tema: t, erro: String((x && x.erro) || '').slice(0, 120) }).catch(() => {}); }
+  }
+  if (s.evento) s.evento.curadorias = criadas;
   if (r && r.ok && r.id) {
     // daqui em diante é a mesma espera e a mesma Mesa da LP. (Renato, 21/12/2026) o combinado da Contratação
     // Protegida aparece também para o assinante, antes dos nomes: os nomes só saem depois do "Li e concordo"
@@ -994,13 +1144,14 @@ function faltaAgenda(s) {
   return f;
 }
 async function pedirAgenda(s, deps) {
-  const m = s.mesa || {};
+  const sel = selecao(s);
   const jaPedidos = new Set((s.agenda && s.agenda.pedidos) || []);
-  const nomes = (m.manter || []).filter((n) => !jaPedidos.has(n));
+  const nomes = [...new Set(sel.map((x) => x.nome))].filter((n) => !jaPedidos.has(n));
   if (!nomes.length) {
-    return deps.enviar({ tipo: 'botoes', texto: (m.manter || []).length ? 'Já pedi a agenda e o valor de todos que ficaram. Te aviso aqui assim que cada um responder.' : 'Nenhum nome ficou na sua seleção ainda.', botoes: [{ id: 'rever', titulo: 'Rever a seleção' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
+    return deps.enviar({ tipo: 'botoes', texto: sel.length ? 'Já pedi a agenda e o valor de todos que ficaram. Te aviso aqui assim que cada um responder.' : 'Nenhum nome ficou na sua seleção ainda.', botoes: [{ id: 'rever', titulo: 'Rever a seleção' }, { id: 'equipe', titulo: 'Falar com a equipe' }] });
   }
-  s.agenda = { ...(s.agenda || {}), nomes, campos: (s.agenda && s.agenda.campos) || {}, pedidos: [...jaPedidos] };
+  s.agenda = { ...(s.agenda || {}), nomes, campos: (s.agenda && s.agenda.campos) || {}, pedidos: [...jaPedidos],
+    ids: { ...((s.agenda && s.agenda.ids) || {}), ...Object.fromEntries(sel.map((x) => [x.nome, x.id])) } };
   s.fase = 'agenda';
   s.agenda.confirmar = false;
   if (faltaAgenda(s).length) await deps.enviar({ tipo: 'texto', texto: `Vou pedir a agenda e o valor de ${nomes.map(nomeBonito).join(', ')}. Para o palestrante responder, ele precisa saber quando, onde e como é o evento.` });
@@ -1035,7 +1186,7 @@ async function responderAgenda(s, valor, deps, id = '') {
   const a = s.agenda, E = deps.enums;
   if (a.confirmar) {
     if (id === 'agenda-ok' || (!id && ehConfirmacao(valor))) { a.confirmar = false; return enviarPedidos(s, deps); }
-    if (id === 'rever') { a.confirmar = false; s.mesa.idx = 0; s.mesa.manter = []; s.fase = 'mesa'; return mostrarCartao(s, deps); }
+    if (id === 'rever') { a.confirmar = false; return reverSelecao(s, deps); }
     return confirmarAgenda(s, deps);
   }
   if (a.cnpj === 'cnpj') { const d = String(valor || '').replace(/\D/g, ''); if (d.length !== 14) return deps.enviar({ tipo: 'texto', texto: 'Esse CNPJ não fechou: são 14 números. Pode mandar de novo?' }); a.documento = d; a.cnpj = ''; return enviarPedidos(s, deps); }
@@ -1053,12 +1204,18 @@ async function responderAgenda(s, valor, deps, id = '') {
   return proximaPergunta(s, deps);
 }
 async function enviarPedidos(s, deps) {
-  const a = s.agenda, id = s.mesa.id, sessao = s.conta && s.conta.sessao;
+  const a = s.agenda, sessao = s.conta && s.conta.sessao;
+  const idDe = (nome) => (a.ids && a.ids[nome]) || s.mesa.id;
   if (Object.keys(a.campos).length && !a.briefingSalvo) {
     const c = { ...a.campos };
     if (c.estado) c.local = c.estado;
-    const r = await deps.briefing(id, sessao, c).catch(() => null);
-    if (!r || !r.ok) return deps.enviar({ tipo: 'botoes', texto: (r && r.erro) || 'Não consegui salvar os dados do evento agora. Tenta de novo?', botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }] });
+    // evento: os dados do evento vão para a curadoria de cada tema que tem nome pedido
+    a.salvos = a.salvos || [];
+    for (const cid of [...new Set(a.nomes.map(idDe))].filter((x) => !a.salvos.includes(x))) {
+      const r = await deps.briefing(cid, sessao, c).catch(() => null);
+      if (!r || !r.ok) return deps.enviar({ tipo: 'botoes', texto: (r && r.erro) || 'Não consegui salvar os dados do evento agora. Tenta de novo?', botoes: [{ id: 'agenda', titulo: 'Pedir agenda e valor' }] });
+      a.salvos.push(cid);
+    }
     a.briefingSalvo = true;
     Object.assign(s.slots, a.campos);
   }
@@ -1067,7 +1224,7 @@ async function enviarPedidos(s, deps) {
   const ok = [];
   for (const nome of [...a.nomes]) {
     const extra = { ...(a.documento ? { documento: a.documento } : {}), ...(a.empresa ? { empresa: a.empresa } : {}) };
-    const r = await deps.disponibilidade(id, sessao, nome, datas, extra).catch(() => ({ status: 500, j: {} }));
+    const r = await deps.disponibilidade(idDe(nome), sessao, nome, datas, extra).catch(() => ({ status: 500, j: {} }));
     if (r.status === 428 && r.j && r.j.precisaCnpj) {
       a.cnpj = r.j.campo === 'empresa' ? 'empresa' : 'cnpj';
       if (a.cnpj === 'cnpj') delete a.documento;
@@ -1085,7 +1242,8 @@ async function enviarPedidos(s, deps) {
 
 // ── etapa 9: quero contratar (botão que vem com a resposta do palestrante) ──
 async function queroContratar(s, nome, deps) {
-  const id = s.mesa && s.mesa.id;
+  // evento: o nome pode ser de outro tema que não o da última Mesa
+  const id = (s.agenda && s.agenda.ids && s.agenda.ids[nome]) || (selecao(s).find((x) => x.nome === nome) || {}).id || (s.mesa && s.mesa.id);
   if (!id || !s.conta) return equipe(s, deps);
   const r = await deps.escolher(id, s.conta.sessao, nome).catch(() => null);
   if (!r || !r.ok) return deps.enviar({ tipo: 'botoes', texto: (r && r.erro) || 'Não consegui registrar agora.', botoes: [{ id: 'equipe', titulo: 'Falar com a equipe' }] });
