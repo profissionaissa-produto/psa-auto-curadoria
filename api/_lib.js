@@ -31,6 +31,15 @@ const STAGE_UTILIZADO = '1423413584';
 
 const HS = 'https://api.hubapi.com';
 
+// Com AC_PELO_CRM=1, as mesmas chamadas vão para o CRM da PSA, que responde com os endereços e os
+// nomes do HubSpot. Sem a variável, nada muda.
+const CRM = 'https://crm.profissionaissa.com.br';
+export const peloCrm = () => process.env.AC_PELO_CRM === '1';
+// O id do CRM tem 16 dígitos; o do HubSpot, no máximo 12.
+export const linkDoNegocio = (id) => (/^\d{15,}$/.test(String(id))
+  ? `${CRM}/#negocio/${id}`
+  : `https://app.hubspot.com/contacts/49656171/record/0-3/${id}`);
+
 /* ── Produto: Auto Curadoria (completa) x Auto Curadoria Essencial ─────────────────────
  * Mesmo app, mesmo login, mesma pipeline. O que define o produto é o negócio "Pago" da
  * assinatura: `descricao_do_produto` (gravada pelo checkout) ou `auto_curadoria_produto` com "essencial", OU nome do negócio com
@@ -177,9 +186,12 @@ export async function tokenPrincipal() {
 export async function hs(caminho, metodo, corpo, token) {
   // 429 = limite de chamadas do HubSpot (a busca aceita poucas por segundo): espera e tenta de novo
   let r;
-  const tok = token || await tokenPrincipal();
+  const base = peloCrm() ? `${CRM}/api/v1/ponte` : HS;
+  // o CRM tem uma chave só: os tokens do HubSpot, principal e de usuários, nunca vão para lá
+  const tok = peloCrm() ? process.env.CRM_KEY : token || await tokenPrincipal();
+  if (!tok) throw new Error(`HubSpot 401 ${caminho}: falta ${peloCrm() ? 'CRM_KEY' : 'HUBSPOT_TOKEN'}`);
   for (let tentativa = 0; tentativa < 4; tentativa++) {
-    r = await fetch(`${HS}${caminho}`, {
+    r = await fetch(`${base}${caminho}`, {
       method: metodo,
       headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
       body: corpo ? JSON.stringify(corpo) : undefined,
@@ -274,7 +286,7 @@ export async function registrarNoHubspot(briefing, resultado, id) {
       descreva_o_macro_tema: briefing.briefing?.slice(0, 4000) || undefined,
   }, contatoId);
 
-  await nota(negocio.id, notaDoBriefing(briefing, resultado, id));
+  await notaQueInicia(negocio.id, notaDoBriefing(briefing, resultado, id));
 
   return { contatoId, negocioId: negocio.id };
 }
@@ -448,7 +460,7 @@ export async function criarCotacaoB2B(curadoriaDealId, briefing, nomePalestrante
 export async function anexarBriefingAoNegocio(dealId, briefing, id) {
   await atualizarPropsBriefing(dealId, briefing);
   // a observação dispara a automação (o workflow enrola o negócio com nota conhecida)
-  await nota(dealId, notaDoBriefing(briefing, null, id));
+  await notaQueInicia(dealId, notaDoBriefing(briefing, null, id));
   return { negocioId: dealId };
 }
 
@@ -631,6 +643,7 @@ export const moverGratuita = (dealId, etapa) => hs(`/crm/v3/objects/deals/${deal
 // Diagnóstico (só suporte PSA): qual app do HubSpot está por trás de cada token e quais escopos tem.
 // Nunca devolve o token, só o id do app e os escopos.
 export async function infoTokensHS() {
+  if (peloCrm()) return { principal: null, extra: null };
   const info = async (tok) => {
     if (!tok) return null;
     try {
@@ -766,7 +779,7 @@ export async function criarNegocioCuradoria(contatoId, briefing, id, notaExtra =
     contatoId,
   );
   // a observação dispara a automação. Na refação, `notaExtra` traz o bloco NAO_REPETIR.
-  await nota(deal.id, notaDoBriefing(briefing, null, id) + (notaExtra ? '\n\n' + notaExtra : ''));
+  await notaQueInicia(deal.id, notaDoBriefing(briefing, null, id) + (notaExtra ? '\n\n' + notaExtra : ''));
   // (Renato, 18/12/2026) proprietário da curadoria: Essencial fica com a Katy (revezamento acima);
   // Completa, o SAL escolhe o closer pela distribuição normal e grava no negócio (conta no teto do dia).
   // Em segundo plano: se o SAL falhar, o negócio fica com a Katy. Só curadoria de assinante (`usuario`):
@@ -980,14 +993,27 @@ export function notaDoBriefing(bOrig, resultado, id) {
   return linhas.filter(l => l !== undefined).join('\n');
 }
 
+const ligarAoNegocio = (negocioId, associationTypeId) => [{
+  to: { id: String(negocioId) },
+  types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId }],
+}];
+
+/**
+ * A nota do briefing, que inicia a curadoria. No HubSpot quem inicia é um workflow, ao ver a nota.
+ * A nota que ficou só no CRM (id "nota.…") nenhum workflow vê: aqui a automação é chamada direto.
+ */
+export async function notaQueInicia(negocioId, texto) {
+  const id = await nota(negocioId, texto);
+  if (String(id).startsWith('nota.')) await dispararWebhookCuradoria(negocioId);
+  return id;
+}
+
 /** Anota no negócio. Usado para o resultado da curadoria e para cada ação do cliente. */
 export async function nota(negocioId, texto) {
   const n = await hs('/crm/v3/objects/notes', 'POST', {
     properties: { hs_note_body: texto.replace(/\n/g, '<br>'), hs_timestamp: Date.now() },
+    associations: ligarAoNegocio(negocioId, 214),
   });
-  await hs(`/crm/v4/objects/notes/${n.id}/associations/deals/${negocioId}`, 'PUT', [
-    { associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 214 },
-  ]);
   return n.id;
 }
 
@@ -1482,7 +1508,8 @@ export function teaser(resultado) {
 // repetido, para "Maria  De Souza-Lima" e "maria de souza lima" caírem no mesmo lugar.
 export const chaveDeNome = s => semAcento(String(s || '')).replace(/[^a-z0-9]+/g, ' ').trim();
 
-const CHAVE_INDICE = 'auto-curadoria:produtos';
+// um índice para cada lado: os ids dos produtos não são os mesmos
+const CHAVE_INDICE = () => (peloCrm() ? 'auto-curadoria:produtos:crm' : 'auto-curadoria:produtos');
 
 /**
  * Índice chaveDeNome -> ids de produto, para a segunda tentativa do match.
@@ -1496,7 +1523,7 @@ const CHAVE_INDICE = 'auto-curadoria:produtos';
  * match falhar para nome que existe, e ninguém entenderia por quê.
  */
 async function indiceDeProdutos() {
-  const cache = await redis().get(CHAVE_INDICE);
+  const cache = await redis().get(CHAVE_INDICE());
   if (cache) return JSON.parse(cache);
 
   const idx = {};
@@ -1512,7 +1539,7 @@ async function indiceDeProdutos() {
     if (!after) completo = true;
   } while (after && ++paginas < 60 && Date.now() < limite);
 
-  if (completo) await redis().set(CHAVE_INDICE, JSON.stringify(idx), 'EX', 60 * 60 * 24);
+  if (completo) await redis().set(CHAVE_INDICE(), JSON.stringify(idx), 'EX', 60 * 60 * 24);
   return idx;
 }
 
@@ -1562,13 +1589,16 @@ async function produtoPorContato(idContato) {
 export async function criarItensDeLinha(negocioId, nomes) {
   const vinculados = [], semProduto = [], ids = [];
   // produto que já é item de linha no negócio não ganha outro (clique duplo, pedido repetido)
-  const jaNoNegocio = new Set();
+  const jaNoNegocio = new Set(), nomesNoNegocio = new Set();
   try {
     const assoc = await hs(`/crm/v4/objects/deals/${negocioId}/associations/line_items?limit=100`, 'GET');
     const lis = (assoc.results || []).map(r => ({ id: String(r.toObjectId) }));
     if (lis.length) {
-      const r = await hs('/crm/v3/objects/line_items/batch/read', 'POST', { properties: ['hs_product_id'], inputs: lis });
-      for (const li of (r.results || [])) if (li.properties?.hs_product_id) jaNoNegocio.add(String(li.properties.hs_product_id));
+      const r = await hs('/crm/v3/objects/line_items/batch/read', 'POST', { properties: ['hs_product_id', 'name'], inputs: lis });
+      for (const li of (r.results || [])) {
+        if (li.properties?.hs_product_id) jaNoNegocio.add(String(li.properties.hs_product_id));
+        nomesNoNegocio.add(chaveDeNome(li.properties?.name));
+      }
     }
   } catch (e) { console.error('leitura dos itens de linha do negócio falhou:', e.message); }
   for (const item of nomes) {
@@ -1580,11 +1610,13 @@ export async function criarItensDeLinha(negocioId, nomes) {
         catch (e) { console.error(`produto de ${nome} pelo slug falhou:`, e.message); }
       }
       if (!produtoId) produtoId = await produtoPorNome(nome);
-      if (!produtoId) { semProduto.push(nome); continue; }
-      if (jaNoNegocio.has(String(produtoId))) { vinculados.push(nome); continue; }
-      jaNoNegocio.add(String(produtoId));
+      // no CRM o palestrante entra no negócio pelo nome, mesmo fora da biblioteca de produtos
+      if (!produtoId && !peloCrm()) { semProduto.push(nome); continue; }
+      if (produtoId ? jaNoNegocio.has(String(produtoId)) : nomesNoNegocio.has(chaveDeNome(nome))) { vinculados.push(nome); continue; }
+      if (produtoId) jaNoNegocio.add(String(produtoId));
+      nomesNoNegocio.add(chaveDeNome(nome));
       const criado = await hs('/crm/v3/objects/line_items', 'POST', {
-        properties: { hs_product_id: produtoId, quantity: '1' },
+        properties: { ...(produtoId ? { hs_product_id: produtoId } : { name: nome }), quantity: '1' },
         associations: [{
           to: { id: String(negocioId) },
           types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 20 }],
@@ -2489,10 +2521,8 @@ export async function avisarCloserEscolha(negocioId, nomes, quem, curadoriaId) {
         hs_timestamp: Date.now(),
         ...(dono ? { hubspot_owner_id: dono } : {}),
       },
+      associations: ligarAoNegocio(negocioId, 216),
     });
-    await hs(`/crm/v4/objects/tasks/${t.id}/associations/deals/${negocioId}`, 'PUT', [
-      { associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 216 },
-    ]);
     tarefa = t.id;
   } catch (e) { console.error('tarefa para o closer falhou:', e.message); }
   return { dono, tarefa };
@@ -2611,10 +2641,8 @@ export async function avisarDonaCurador(negocioId, curadoriaId, quem) {
         hs_timestamp: Date.now(),
         ...(dono ? { hubspot_owner_id: dono } : {}),
       },
+      associations: ligarAoNegocio(negocioId, 216),
     });
-    await hs(`/crm/v4/objects/tasks/${t.id}/associations/deals/${negocioId}`, 'PUT', [
-      { associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 216 },
-    ]);
     tarefa = t.id;
   } catch (e) {
     console.error('tarefa de curador falhou:', e.message);

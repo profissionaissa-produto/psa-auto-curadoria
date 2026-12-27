@@ -1,4 +1,4 @@
-import { redis, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, idsDasRespostas, anexarBriefingAoNegocio, atualizarPropsBriefing, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano, porquesDoPalestrante, avisarCloserEscolha, clienteEhSetorPublico, avisarDonaCurador } from './_lib.js';
+import { redis, linkDoNegocio, chave, chaveProjeto, teaser, paraCliente, curadoriaDoNegocio, lerNomes, escolherIndicacoes, N_INDICACOES, anexarFotos, anexarWikiLinks, anexarDocStatus, PROP_NOMES, nota, notaDoBriefing, lerCorpo, cors, CHECKOUT_URL, criarItensDeLinha, dispararDisponibilidade, dispararWebhookCuradoria, limparNomesDoNegocio, finalizarCuradoria, chaveDeNome, respostasDisponibilidade, idsDasRespostas, anexarBriefingAoNegocio, atualizarPropsBriefing, registrarNomesNaoEncontrados, pedidosDispEmAberto, registrarPedidosDisp, donoDoPedido, podeVerCuradoria, criarCotacaoB2B, filtrarTemaFeminino, curadoresHumanos, registrarCuradorHumano, porquesDoPalestrante, avisarCloserEscolha, clienteEhSetorPublico, avisarDonaCurador } from './_lib.js';
 
 // (Renato, 18/12/2026) o nome que o cliente pediu entra na curadoria mesmo quando não combina com o evento, e a
 // IA escreve o porquê CONTRA ele ("inadequado", "recomendamos substituí-lo"). Para o cliente isso soa como
@@ -392,8 +392,7 @@ export default async function handler(req, res) {
       const s = req.headers['x-sessao'] ? await lerSessao(String(req.headers['x-sessao'])) : null;
       sessGet = s;
       if (s && (s.superAdmin || s.suporte)) {
-        const HSURL = 'https://app.hubspot.com/contacts/49656171/record';
-        interno = { negocio: reg.hubspot?.negocioId ? `${HSURL}/0-3/${reg.hubspot.negocioId}` : null };
+        interno = { negocio: reg.hubspot?.negocioId ? linkDoNegocio(reg.hubspot.negocioId) : null };
       }
     } catch (e) { console.error('links internos do HubSpot falharam:', e.message); }
 

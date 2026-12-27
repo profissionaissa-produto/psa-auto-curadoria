@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { redis, hs, assinaturaAtivaPorDocumento, dadosContato, normalizaDocumento, listarCuradorias, negociosPagos, documentoDoNegocio, limiteDispDaEmpresa, gravarLimiteDisp, LIMITE_DISP, criarDemandaGratuita, listarPalestrasGratuitas, enriquecerCandidatos, responderCandidatoHS, ETAPAS_GRAT, moverGratuita, porquesDoPalestrante, infoTokensHS, produtoDaEmpresa, produtoDaAssinatura, docVariantes, PROP_DESC_PRODUTO, PROP_TESTE, PIPE_AC as PIPE_AC_LIB, STAGE_PAGO_AC as STAGE_PAGO_LIB, rotuloEmpresa, ehTeste, PROP_PRODUTO, consumirCredito, jornadaDaCuradoria } from './_lib.js';
+import { redis, hs, linkDoNegocio, assinaturaAtivaPorDocumento, dadosContato, normalizaDocumento, listarCuradorias, negociosPagos, documentoDoNegocio, limiteDispDaEmpresa, gravarLimiteDisp, LIMITE_DISP, criarDemandaGratuita, listarPalestrasGratuitas, enriquecerCandidatos, responderCandidatoHS, ETAPAS_GRAT, moverGratuita, porquesDoPalestrante, infoTokensHS, produtoDaEmpresa, produtoDaAssinatura, docVariantes, PROP_DESC_PRODUTO, PROP_TESTE, PIPE_AC as PIPE_AC_LIB, STAGE_PAGO_AC as STAGE_PAGO_LIB, rotuloEmpresa, ehTeste, PROP_PRODUTO, consumirCredito, jornadaDaCuradoria } from './_lib.js';
 import { donosHubSpot, gravarDonoHubSpot, ownerIdPorEmail, mapaOwners, KATY_OWNER_ID, MARIA_OWNER_ID } from './_donos.js';
 import { criarPreviaCuradoria } from './_previa.js';
 import { avisarDonoDaEmpresa } from './_eventos.js';
@@ -401,7 +401,7 @@ export async function demandaGratuita(sess, b) {
   for (const k of [...OBRIG_GRATUITA, 'microTema', 'macroTemaSecundario', 'palestranteDesejado']) briefing[k] = String(b[k] || '').trim().slice(0, 4000);
   const r = await criarDemandaGratuita(briefing, { email: sess.email, nome: sess.nome });
   await redis().sadd(kGratuitas(sess.doc), String(r.negocioId)).catch((e) => console.error('GRATUITA_INDICE', e.message));
-  return { ok: true, ...r, url: `https://app.hubspot.com/contacts/49656171/record/0-3/${r.negocioId}` };
+  return { ok: true, ...r, url: linkDoNegocio(r.negocioId) };
 }
 
 // Oráculo: liberado empresa por empresa pelo suporte PSA (chave ac:org:<doc>:oraculo)

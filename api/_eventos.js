@@ -1,4 +1,4 @@
-import { redis, hs, ownersToken, stageCuradoria, ESCOLHA_DONO_CURADORIA } from './_lib.js';
+import { redis, hs, linkDoNegocio, ownersToken, stageCuradoria, ESCOLHA_DONO_CURADORIA } from './_lib.js';
 import { mapaOwners } from './_donos.js';
 
 // (Renato, 18/12/2026) o aviso vai SEMPRE para o proprietário da curadoria = dono do negócio no HubSpot
@@ -35,7 +35,6 @@ async function donoDaCuradoria(dealId) {
 export const K_EVENTOS = 'ac:painel:eventos';
 const K_DONOS = 'ac:painel:donos';
 const APP_URL = process.env.APP_URL || 'https://lps.profissionaissa.com/auto-curadoria-briefing';
-const HS_DEAL = 'https://app.hubspot.com/contacts/49656171/record/0-3/';
 export const TIPOS_EVENTO = {   // ordem do funil (Renato, 11/12/2026)
   empresa_nova: 'Nova empresa',
   curadoria_nova: 'Nova curadoria',
@@ -147,7 +146,7 @@ export async function registrarEvento(tipo, reg = {}, d = {}) {
       ev.quem ? `Quem: ${ev.quem}` : '',
       reg.briefing?.data ? `Data do evento: ${reg.briefing.data.split('-').reverse().join('/')}` : (reg.briefing?.periodo ? `Período: ${reg.briefing.periodo}` : ''),
       curadoriaId ? `Curadoria: ${APP_URL}?id=${curadoriaId}` : '',
-      `Negócio no HubSpot: ${HS_DEAL}${dealId}`,
+      `Negócio: ${linkDoNegocio(dealId)}`,
       `Painel de eventos: ${APP_URL} (aba Eventos)`,
     ].filter(Boolean).join('\n');
     await hs(`/crm/v3/objects/deals/${dealId}`, 'PATCH', { properties: {
@@ -338,7 +337,7 @@ export async function avisarDonoDaEmpresa({ dealId, empresa, doc, titulo, linhas
     if (!dono || ehTeste(empresa, [])) { console.log('AVISO_ACESSO_SEM_DONO', empresa, dealId); return false; }
     const ownerId = await ownerIdDoEmail(dono);
     if (!ownerId) return false;
-    const texto = [titulo, ...linhas, `Negócio no HubSpot: ${HS_DEAL}${dealId}`, `Painel: ${APP_URL} (aba Empresas)`].filter(Boolean).join('\n');
+    const texto = [titulo, ...linhas, `Negócio: ${linkDoNegocio(dealId)}`, `Painel: ${APP_URL} (aba Empresas)`].filter(Boolean).join('\n');
     await hs(`/crm/v3/objects/deals/${dealId}`, 'PATCH', { properties: {
       ac_aviso_titulo: titulo.slice(0, 250), ac_aviso_texto: texto.slice(0, 4000), ac_aviso_proprietario: ownerId, ac_aviso_em: new Date().toISOString(),
     } });

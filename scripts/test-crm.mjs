@@ -1,0 +1,75 @@
+// A chave AC_PELO_CRM: para onde vão as chamadas e o que muda quando o registro só existe no CRM.
+// Sem rede e sem Redis: o fetch é um dublê. Roda no `npm test`.
+import assert from 'node:assert/strict';
+
+process.env.CRM_KEY = 'chave-do-crm';
+process.env.HUBSPOT_TOKEN = 'token-do-hubspot';
+process.env.N8N_WEBHOOK_CURADORIA = 'https://exemplo.com/curadoria';
+const { hs, nota, notaQueInicia, criarItensDeLinha, linkDoNegocio } = await import('../api/_lib.js');
+
+let pedidos = [], responder = () => ({});
+globalThis.fetch = async (url, opcoes = {}) => {
+  const p = { url: String(url), metodo: opcoes.method, chave: opcoes.headers?.Authorization, corpo: opcoes.body ? JSON.parse(opcoes.body) : undefined };
+  pedidos.push(p);
+  return new Response(JSON.stringify(responder(p)), { status: 200 });
+};
+let ok = 0;
+const t = async (nome, ligado, fn) => {
+  pedidos = []; responder = () => ({});
+  if (ligado) process.env.AC_PELO_CRM = '1'; else delete process.env.AC_PELO_CRM;
+  try { await fn(); ok++; } catch (e) { console.error('FALHOU:', nome, '\n ', e.message); process.exitCode = 1; }
+};
+
+await t('desligada, tudo segue no HubSpot com o token de quem chamou', false, async () => {
+  await hs('/crm/v3/owners/', 'GET', undefined, 'token-extra');
+  assert.equal(pedidos[0].url, 'https://api.hubapi.com/crm/v3/owners/');
+  assert.equal(pedidos[0].chave, 'Bearer token-extra');
+});
+
+await t('ligada, vai para o CRM e nenhum token do HubSpot sai daqui', true, async () => {
+  await hs('/crm/v3/owners/', 'GET', undefined, 'token-extra');
+  assert.equal(pedidos[0].url, 'https://crm.profissionaissa.com.br/api/v1/ponte/crm/v3/owners/');
+  assert.equal(pedidos[0].chave, 'Bearer chave-do-crm');
+});
+
+await t('ligada sem a chave do CRM, falha com o motivo e não chama ninguém', true, async () => {
+  delete process.env.CRM_KEY;
+  try { await assert.rejects(hs('/crm/v3/owners/', 'GET'), /401.*CRM_KEY/); }
+  finally { process.env.CRM_KEY = 'chave-do-crm'; }
+  assert.equal(pedidos.length, 0);
+});
+
+await t('a nota já nasce ligada ao negócio', true, async () => {
+  responder = () => ({ id: '55' });
+  assert.equal(await nota('123', 'linha 1\nlinha 2'), '55');
+  assert.equal(pedidos.length, 1);
+  assert.equal(pedidos[0].corpo.properties.hs_note_body, 'linha 1<br>linha 2');
+  assert.deepEqual(pedidos[0].corpo.associations, [{ to: { id: '123' }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 214 }] }]);
+});
+
+await t('a nota do briefing só no CRM inicia a curadoria; a do HubSpot não, para não rodar duas vezes', true, async () => {
+  const automacoes = () => pedidos.filter((p) => p.url === 'https://exemplo.com/curadoria');
+  responder = () => ({ id: '55' });
+  await notaQueInicia('123', 'briefing');
+  assert.equal(automacoes().length, 0);
+  responder = () => ({ id: 'nota.deals.1798000000000001.x' });
+  await notaQueInicia('1798000000000001', 'briefing');
+  assert.deepEqual(automacoes().map((p) => p.corpo), [{ hs_object_id: '1798000000000001' }]);
+});
+
+await t('o palestrante com produto entra uma vez só no negócio', true, async () => {
+  responder = (p) => p.url.includes('/associations/line_items') ? { results: [] }
+    : p.url.endsWith('/products/search') ? { total: 1, results: [{ id: 'p1' }] } : { id: 'i1' };
+  const r = await criarItensDeLinha('123', ['Fulano Exemplo', 'Fulano Exemplo']);
+  assert.deepEqual(r, { vinculados: ['Fulano Exemplo', 'Fulano Exemplo'], semProduto: [], ids: ['i1'] });
+  const criados = pedidos.filter((p) => p.url.endsWith('/objects/line_items'));
+  assert.deepEqual(criados.map((p) => p.corpo.properties), [{ hs_product_id: 'p1', quantity: '1' }]);
+});
+
+await t('o link do negócio segue o lugar onde ele mora', false, async () => {
+  assert.match(linkDoNegocio('1798000000000001'), /^https:\/\/crm\.profissionaissa\.com\.br\/#negocio\/1798000000000001$/);
+  assert.match(linkDoNegocio('69018072690'), /^https:\/\/app\.hubspot\.com\//);
+});
+
+console.log(`CRM: ${ok} checagens passaram`);
+process.exit();

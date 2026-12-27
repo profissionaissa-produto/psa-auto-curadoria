@@ -1,4 +1,4 @@
-import { hs, cors, lerCorpo, redis, ownersToken } from './_lib.js';
+import { hs, linkDoNegocio, cors, lerCorpo, redis, ownersToken } from './_lib.js';
 
 // Painel de APROVAÇÕES da pesquisa de disponibilidade (palestrantes-app).
 // O card do HubSpot, em vez de disparar, grava no negócio:
@@ -110,7 +110,7 @@ export default async function handler(req, res) {
           solicitante: dados.solicitante || '', em: dados.em || '',
           // (já pesquisado) sinaliza que o palestrante já recebeu pesquisa antes p/ esta data+local
           palestrantes: (dados.palestrantes || []).map(x => (x.dup ? `${x.nome} (já pesquisado)` : x.nome)).filter(Boolean),
-          url: `https://app.hubspot.com/contacts/49656171/record/0-3/${d.id}`,
+          url: linkDoNegocio(d.id),
         });
       }
       // filtro por liderança: se o líder logado tem liderados definidos, mostra só os
