@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { redis, hs, linkDoNegocio, assinaturaAtivaPorDocumento, dadosContato, normalizaDocumento, listarCuradorias, negociosPagos, documentoDoNegocio, limiteDispDaEmpresa, gravarLimiteDisp, LIMITE_DISP, criarDemandaGratuita, listarPalestrasGratuitas, enriquecerCandidatos, responderCandidatoHS, ETAPAS_GRAT, moverGratuita, porquesDoPalestrante, infoTokensHS, produtoDaEmpresa, produtoDaAssinatura, docVariantes, PROP_DESC_PRODUTO, PROP_TESTE, PIPE_AC as PIPE_AC_LIB, STAGE_PAGO_AC as STAGE_PAGO_LIB, rotuloEmpresa, ehTeste, PROP_PRODUTO, consumirCredito, jornadaDaCuradoria } from './_lib.js';
+import { redis, hs, peloCrm, emailPeloSAL, linkDoNegocio, assinaturaAtivaPorDocumento, dadosContato, normalizaDocumento, listarCuradorias, negociosPagos, documentoDoNegocio, limiteDispDaEmpresa, gravarLimiteDisp, LIMITE_DISP, criarDemandaGratuita, listarPalestrasGratuitas, enriquecerCandidatos, responderCandidatoHS, ETAPAS_GRAT, moverGratuita, porquesDoPalestrante, infoTokensHS, produtoDaEmpresa, produtoDaAssinatura, docVariantes, PROP_DESC_PRODUTO, PROP_TESTE, PIPE_AC as PIPE_AC_LIB, STAGE_PAGO_AC as STAGE_PAGO_LIB, rotuloEmpresa, ehTeste, PROP_PRODUTO, consumirCredito, jornadaDaCuradoria } from './_lib.js';
 import { donosHubSpot, gravarDonoHubSpot, ownerIdPorEmail, mapaOwners, KATY_OWNER_ID, MARIA_OWNER_ID } from './_donos.js';
 import { criarPreviaCuradoria } from './_previa.js';
 import { avisarDonoDaEmpresa } from './_eventos.js';
@@ -170,7 +170,13 @@ async function criarLink(doc, email, tipo) {
 // O e-mail sai do HubSpot: a ferramenta grava o link numa propriedade do CONTATO e um
 // workflow (gatilho: auto_curadoria_link mudou, reinscrição ligada) manda o e-mail com o
 // token {{contact.auto_curadoria_link}}. Cria o contato se não existir. Nunca lança.
+// Com AC_PELO_CRM, quem manda é o SAL: o link não vai para o contato, senão o workflow mandaria outro.
 export async function enviarLinkPorEmail({ email, nome, url, tipo, convidadoPor, celular }) {
+  if (peloCrm()) {
+    const contatoId = await contatoDoEmail(email, nome, celular);
+    const enviado = await emailPeloSAL({ tipo, para: email, nome: String(nome || '').trim().slice(0, 300), ...(tipo === 'codigo_whatsapp' ? { codigo: String(url) } : { link: url }) });
+    return { enviado, ...(contatoId ? { contatoId } : {}) };
+  }
   try {
     const busca = await hs('/crm/v3/objects/contacts/search', 'POST', {
       filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: email }] }],
@@ -192,6 +198,25 @@ export async function enviarLinkPorEmail({ email, nome, url, tipo, convidadoPor,
     console.error('ENVIO_LINK_FALHOU', email, e.message.slice(0, 300));
     return { enviado: false };
   }
+}
+
+// O contato do e-mail no CRM, criado se faltar. '' se o CRM não respondeu: o acesso da pessoa não espera por ele.
+async function contatoDoEmail(email, nome, celular) {
+  try {
+    const busca = await hs('/crm/v3/objects/contacts/search', 'POST', {
+      filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: email }] }],
+      properties: ['email'], limit: 1,
+    });
+    const id = busca.results?.[0]?.id;
+    if (id) {
+      if (celular) await hs(`/crm/v3/objects/contacts/${id}`, 'PATCH', { properties: { mobilephone: celular } });
+      return id;
+    }
+    const [first, ...rest] = String(nome || '').trim().split(/\s+/);
+    return (await hs('/crm/v3/objects/contacts', 'POST', {
+      properties: { email, ...(first ? { firstname: first } : {}), ...(rest.length ? { lastname: rest.join(' ') } : {}), ...(celular ? { mobilephone: celular } : {}) },
+    })).id;
+  } catch (e) { console.error('CONTATO_DO_EMAIL_FALHOU', e.message.slice(0, 200)); return ''; }
 }
 
 // Grava o celular no contato do HubSpot (campo "Celular"). Nunca lança.
@@ -1040,6 +1065,28 @@ export async function boasVindasDaCompra(dealIdBruto) {
   else await redis().del(kFeito + ':trava');
   console.log('BOAS_VINDAS', dealId, produto, r.ok ? 'enviado' : r.erro);
   return { ...r, produto };
+}
+
+/* Sem o HubSpot, ninguém chama /api/boas-vindas quando a compra vira "Pago": a rotina da Vercel procura.
+ * A janela é a mesma dos 30 dias em que boasVindasDaCompra lembra de quem já recebeu, então ninguém recebe
+ * duas vezes. O que não deu (comprador sem CPF/CNPJ, e-mail fora) espera 1 hora para tentar de novo. */
+export async function boasVindasPendentes() {
+  const r = await hs('/crm/v3/objects/deals/search', 'POST', {
+    filterGroups: [{ filters: [
+      { propertyName: 'pipeline', operator: 'EQ', value: PIPE_AC },
+      { propertyName: 'dealstage', operator: 'EQ', value: STAGE_PAGO_AC },
+      { propertyName: 'createdate', operator: 'GTE', value: String(Date.now() - 30 * 86400_000) },
+    ] }],
+    properties: ['dealname'], limit: 100,
+  });
+  const enviados = [];
+  for (const { id } of r.results || []) {
+    if (await redis().get(`ac:boasvindas:${id}`)) continue;
+    if (!(await redis().set(`ac:boasvindas:${id}:tentativa`, '1', 'EX', 3600, 'NX'))) continue;
+    try { const v = await boasVindasDaCompra(id); if (v.ok && !v.ja) enviados.push(id); }
+    catch (e) { console.error('BOAS_VINDAS_FALHOU', id, e.message.slice(0, 200)); }
+  }
+  return enviados;
 }
 
 // núcleo do primeiro acesso: garante o comprador como admin (pendente) e manda o link

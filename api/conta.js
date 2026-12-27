@@ -1,4 +1,4 @@
-import { lerCorpo, cors, redis, hs } from './_lib.js';
+import { lerCorpo, cors, redis, hs, peloCrm, emailPeloSAL } from './_lib.js';
 import { waitUntil } from '@vercel/functions';
 import { avisarIndicados, avisosIndicacao } from './_aviso-indicacao.js';
 // pop-up "Antes de ver seus palestrantes" (gratis.html): o que a pessoa aceita. Mudou o texto do pop-up? Mude aqui e a versão.
@@ -12,6 +12,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 // acabou de ser gravado (cadastro pela LP), espera o workflow mandar esse e-mail antes: trocar o tipo cedo demais
 // faria a pessoa receber a confirmação no lugar do acesso.
 async function emailDoAceite(cid) {
+  if (peloCrm()) return;   // já saiu pelo SAL, sem depender do contato
   try {
     const c = await hs(`/crm/v3/objects/contacts/${cid}?propertiesWithHistory=auto_curadoria_link`, 'GET');
     const ultimo = Date.parse(c?.propertiesWithHistory?.auto_curadoria_link?.[0]?.timestamp || 0) || 0;
@@ -124,6 +125,7 @@ export default async function handler(req, res) {
         for (const x of extras) { try { await redis().hset(`ac:aceite:curadoria`, x, JSON.stringify({ ...reg, curadoria: x })); } catch (e) {} }
         // registro no HubSpot: nota no contato com data, usuário e CNPJ, e o e-mail de confirmação.
         // Roda depois da resposta (waitUntil): a pessoa não espera o HubSpot para ver a curadoria.
+        if (peloCrm()) waitUntil(emailPeloSAL({ tipo: 'aceite', para: s.email }));
         waitUntil((async () => { try {
           const busca = await hs('/crm/v3/objects/contacts/search', 'POST', {
             filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: s.email }] }], properties: ['email'], limit: 1,
