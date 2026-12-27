@@ -1815,6 +1815,38 @@ function _normalizePhone(v) {
   return `+${s}`;
 }
 
+// Com AC_PELO_CRM: o pedido vai numa chamada só e volta no mesmo formato do disparo abaixo.
+async function consultarPeloCrm(negocioId, indicacoes, ev) {
+  const r = { disparados: [], semContato: [], semTelefone: [], jaDisparado: [], falhas: [], naoEnviados: [] };
+  if (!indicacoes.length) return r;
+  const { pesq_obs: obs, pesq_cliente_empresa: cliente, ...evento } =
+    Object.fromEntries(Object.entries(ev).map(([k, v]) => [k, String(v).slice(0, 4000)]));
+  try {
+    const resp = await fetch(`${CRM}/api/v1/autocuradoria/consultas`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.CRM_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        negocioId: String(negocioId),
+        evento: { ...evento, pesq_cliente: cliente },
+        obs,
+        palestrantes: indicacoes.map((i) => ({ contatoId: String(i.id_contato || '').trim(), nome: i.nome })),
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
+    const j = await resp.json().catch(() => ({}));
+    if (!resp.ok || !j.ok) throw new Error(`CRM ${resp.status}: ${j.message || ''}`);
+    const comMotivo = (l) => (l || []).map((x) => (x.motivo ? `${x.nome} (${x.motivo})` : x.nome));
+    r.disparados = j.enviados || [];
+    r.jaDisparado = j.jaConsultados || [];
+    r.naoEnviados = comMotivo(j.naoEnviados);
+    r.falhas = comMotivo(j.falhas);
+  } catch (e) {
+    console.error('consulta pelo CRM falhou:', e.message);
+    r.falhas = indicacoes.map((i) => i.nome);
+  }
+  return r;
+}
+
 /**
  * Dispara a pesquisa de disponibilidade para cada palestrante escolhido.
  * `indicacoes` são os objetos escolhidos (têm nome + id_contato). Nunca lança:
@@ -1875,6 +1907,8 @@ export async function dispararDisponibilidade(negocioId, indicacoes, briefing, d
     `📝 Observações: ${ev.pesq_obs}`,
   ].join('\n');
   const sig = `${ev.pesq_data}||${ev.pesq_local}`;
+  // o CRM acha o contato, evita a repetição, abre o tíquete e manda a mensagem
+  if (peloCrm()) return consultarPeloCrm(negocioId, indicacoes, ev);
 
   // dono do negócio → o workflow copia para dono_negocio do tíquete (opcional)
   let dealOwner = '';

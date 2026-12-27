@@ -126,5 +126,34 @@ await t('a rotina exige o segredo e, desligada, não faz nada', false, async () 
   assert.equal(pedidos.length, 0);
 });
 
+const { dispararDisponibilidade } = await import('../api/_lib.js');
+const indicacoes = [{ nome: 'Fulano Exemplo', id_contato: '11' }, { nome: 'Beltrano Exemplo' }];
+const briefing = { empresa: 'Empresa Exemplo', data: '2027-03-10', cidade: 'Curitiba', local: 'PR', produto: 'essencial' };
+
+await t('a consulta de agenda vai ao CRM numa chamada, sem ligar o gatilho do HubSpot', true, async () => {
+  responder = () => ({ ok: true, enviados: [], jaConsultados: [], naoEnviados: [{ nome: 'Fulano Exemplo', motivo: 'desligado' }], falhas: [{ nome: 'Beltrano Exemplo', motivo: 'sem cadastro' }] });
+  const r = await dispararDisponibilidade('99', indicacoes, briefing, '');
+  assert.equal(pedidos.length, 1);
+  assert.match(pedidos[0].url, /\/api\/v1\/autocuradoria\/consultas$/);
+  assert.equal(pedidos[0].chave, 'Bearer chave-do-crm');
+  const { evento, palestrantes, negocioId } = pedidos[0].corpo;
+  assert.deepEqual([negocioId, evento.pesq_cliente, evento.pesq_data, evento.pesq_local], ['99', 'Empresa Exemplo', '10/03/2027', 'Curitiba/PR']);
+  assert.deepEqual(palestrantes, [{ contatoId: '11', nome: 'Fulano Exemplo' }, { contatoId: '', nome: 'Beltrano Exemplo' }]);
+  assert.deepEqual([r.disparados, r.naoEnviados, r.falhas], [[], ['Fulano Exemplo (desligado)'], ['Beltrano Exemplo (sem cadastro)']]);
+});
+
+await t('sem resposta do CRM, todos os nomes viram falha na nota, sem derrubar o pedido', true, async () => {
+  responder = () => ({ message: 'fora do ar' });
+  const r = await dispararDisponibilidade('99', indicacoes, briefing, '');
+  assert.deepEqual(r.falhas, ['Fulano Exemplo', 'Beltrano Exemplo']);
+});
+
+await t('desligada, a consulta segue pelo gatilho do HubSpot', false, async () => {
+  responder = (p) => (p.url.includes('/contacts/11') ? { properties: { phone: '11900000000' } } : { properties: {} });
+  const r = await dispararDisponibilidade('99', indicacoes, briefing, '');
+  assert.deepEqual([r.disparados, r.semContato], [['Fulano Exemplo'], ['Beltrano Exemplo']]);
+  assert.ok(gravou('pesq_disparar'));
+});
+
 console.log(`Envios: ${ok} checagens passaram`);
 process.exit();

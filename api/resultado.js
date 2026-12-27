@@ -882,6 +882,7 @@ export default async function handler(req, res) {
             disparo.jaDisparado.length ? `Já havia disparo com a mesma data/local (não repetido): ${disparo.jaDisparado.join(', ')}` : '',
             disparo.semContato.length ? `ATENÇÃO — sem id_contato, WhatsApp NÃO disparado (verificar): ${disparo.semContato.join(', ')}` : '',
             disparo.semTelefone.length ? `ATENÇÃO — contato sem telefone, WhatsApp NÃO disparado: ${disparo.semTelefone.join(', ')}` : '',
+            disparo.naoEnviados?.length ? `ATENÇÃO — tíquete aberto, mas o WhatsApp NÃO saiu, falar com o palestrante: ${disparo.naoEnviados.join(', ')}` : '',
             disparo.falhas.length ? `ATENÇÃO — falha ao disparar WhatsApp: ${disparo.falhas.join(', ')}` : '',
             `Prazo combinado com o cliente: até 24h.`,
             `Curadoria: ${id}`,
