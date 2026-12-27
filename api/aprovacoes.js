@@ -1,4 +1,4 @@
-import { hs, linkDoNegocio, cors, lerCorpo, redis, ownersToken } from './_lib.js';
+import { hs, linkDoNegocio, cors, lerCorpo, redis, ownersToken, peloCrm } from './_lib.js';
 
 // Painel de APROVAÇÕES da pesquisa de disponibilidade (palestrantes-app).
 // O card do HubSpot, em vez de disparar, grava no negócio:
@@ -85,6 +85,12 @@ export default async function handler(req, res) {
   if (cors(req, res)) return;
   const aprovador = await autorizado(req);
   if (!aprovador) return res.status(401).json({ erro: 'informe um e-mail válido @profissionaissa.com (usuário do HubSpot)' });
+
+  // aprovar aqui só liga o gatilho do HubSpot: no CRM nada sairia, e a tela diria que saiu
+  if (peloCrm()) {
+    const aviso = 'As consultas aos palestrantes agora são aprovadas no CRM, no próprio negócio.';
+    return req.method === 'GET' ? res.status(200).json({ total: 0, itens: [], aviso }) : res.status(409).json({ erro: aviso });
+  }
 
   if (req.method === 'GET') {
     try {

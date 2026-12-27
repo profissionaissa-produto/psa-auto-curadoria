@@ -10,7 +10,7 @@ Object.assign(Redis.prototype, {
   get: async (k) => banco.get(k) ?? null,
   mget: async (ks) => ks.map((k) => banco.get(k) ?? null),
   set: async (k, v, ...o) => (o.includes('NX') && banco.has(k) ? null : (banco.set(k, String(v)), 'OK')),
-  del: async (k) => Number(banco.delete(k)),
+  del: async (k) => Number(banco.delete(k)), sadd: async (k, v) => { const novo = !h(k).has(v); h(k).set(v, 1); return Number(novo); },
   incr: async (k) => { const n = Number(banco.get(k) || 0) + 1; banco.set(k, String(n)); return n; },
   expire: async () => 1, ttl: async () => 100,
   scan: async (c, m, padrao) => ['0', [...banco.keys()].filter((k) => k.startsWith(padrao.replace(/\*$/, '')))],
@@ -30,6 +30,7 @@ const { enviarLinkPorEmail, enviarCodigoWhats } = await import('../api/_auth.js'
 const { avisarDonoDaEmpresa } = await import('../api/_eventos.js');
 const { default: rota } = await import('../api/disponibilidade-aviso.js');
 const { default: equipe } = await import('../api/whats.js');
+const { avisarIndicados, avisosIndicacao, reenviarAvisosAdiados } = await import('../api/_aviso-indicacao.js');
 
 let pedidos = [], responder = () => ({}), salNoAr = true;
 globalThis.fetch = async (url, o = {}) => {
@@ -184,6 +185,64 @@ await t('se o negócio não abre, a pessoa fica sabendo e pode tentar de novo', 
   assert.equal((await pedirEquipe('https://entrada.exemplo.com', pessoa)).codigo, 500);
   responder = (p) => (p.url.endsWith('/upsert') ? { results: [{ id: '7' }] } : p.url.endsWith('/deals') ? { id: '88' } : {});
   assert.equal((await pedirEquipe('https://entrada.exemplo.com', pessoa)).corpo.negocio, '88');
+});
+
+const curadoria = { id: 'cur-1', origem: 'lp-gratis', briefing: { empresa: 'Empresa Exemplo', macroTema: '16. Vendas' }, usuario: { nome: 'Ciclano Exemplo', email: 'ciclano@exemplo.com' } };
+const decidir = (op) => avisosIndicacao({ nome: 'Equipe' }, { op, ids: ['cur-1:11'] }, true);
+const indicado = [{ nome: 'Fulano Exemplo', id_contato: '11' }];
+
+await t('ligada, o aviso de indicação sai pelo CRM e só então vai para os decididos', true, async () => {
+  await avisarIndicados(curadoria, indicado);
+  responder = () => ({ ok: true, enviado: true, motivo: null, telefone: '+5511900000000' });
+  const r = await decidir('enviar');
+  assert.match(pedidos[0].url, /\/api\/v1\/autocuradoria\/avisos$/);
+  assert.deepEqual(pedidos[0].corpo, { contatoId: '11', nome: 'Fulano Exemplo', empresa: 'Empresa Exemplo', evento: 'sobre vendas', jaAvisado: false });
+  assert.deepEqual([r.res[0].status, r.pendentes.length, pedidos.length], ['enviado', 0, 1]);
+});
+
+await t('o aviso que não saiu continua na lista, com o motivo e o texto para o WhatsApp da equipe', true, async () => {
+  await avisarIndicados(curadoria, indicado);
+  responder = () => ({ ok: true, enviado: false, motivo: 'Desligado.', telefone: '+5511900000000' });
+  const r = await decidir('enviar');
+  assert.equal(r.res[0].status, 'nao-enviado');
+  assert.equal(r.pendentes[0].motivo, 'Desligado.');
+  assert.ok(decodeURIComponent(r.pendentes[0].whats).startsWith('https://wa.me/5511900000000?text=Olá Fulano,'));
+  responder = () => { throw new Error('fora do ar'); };
+  const d = await decidir('avisado');
+  assert.equal(pedidos.at(-1).corpo.jaAvisado, true);
+  assert.deepEqual([d.res[0].status, d.pendentes.length], ['avisado', 0]);
+});
+
+await t('com o CRM fora, o aviso falha e fica na lista', true, async () => {
+  await avisarIndicados(curadoria, indicado);
+  responder = () => ({ message: 'fora do ar' });
+  const r = await decidir('enviar');
+  assert.deepEqual([r.res[0].status, r.pendentes.length], ['falhou', 1]);
+});
+
+await t('de conta de teste, o aviso vai sem o nome do palestrante', true, async () => {
+  await avisarIndicados({ ...curadoria, usuario: { email: 'teste@profissionaissa.com' } }, indicado);
+  responder = () => ({ ok: true, enviado: false, motivo: 'Sem telefone.', telefone: '' });
+  await decidir('enviar');
+  assert.equal(pedidos[0].corpo.nome, '');
+  assert.notEqual(pedidos[0].corpo.contatoId, '11');
+});
+
+await t('o que esperava o gatilho do HubSpot volta para a lista quando a chave liga', false, async () => {
+  await avisarIndicados(curadoria, indicado);
+  responder = () => ({ properties: { phone: '11900000000', pesq_disparar: 'true' } });
+  assert.equal((await decidir('enviar')).res[0].status, 'fila');
+  process.env.AC_PELO_CRM = '1'; pedidos = [];
+  await reenviarAvisosAdiados();
+  assert.equal(pedidos.length, 0);
+  assert.equal((await avisosIndicacao({}, {}, true)).pendentes[0].nome, 'Fulano Exemplo');
+});
+
+await t('desligada, o aviso segue pelo gatilho do HubSpot', false, async () => {
+  await avisarIndicados(curadoria, indicado);
+  responder = () => ({ properties: { phone: '11900000000' } });
+  assert.equal((await decidir('enviar')).res[0].status, 'enviado');
+  assert.ok(gravou('pesq_disparar'));
 });
 
 console.log(`Envios: ${ok} checagens passaram`);

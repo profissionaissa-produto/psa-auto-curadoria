@@ -1,4 +1,4 @@
-import { hs, redis } from './_lib.js';
+import { hs, redis, peloCrm, avisarPeloCrm } from './_lib.js';
 
 // (Márcio, 10/12/2026) Aviso ao palestrante indicado na LP grátis: assim que o nome dele aparece para o
 // cliente (aceite da Contratação Protegida e troca de nome na Mesa), a PSA avisa por WhatsApp que
@@ -10,6 +10,9 @@ import { hs, redis } from './_lib.js';
 // que manda o modelo de WhatsApp `aviso_indicacao_palestrante` (conta Gabriela Miranda, categoria
 // Utilidade: {{1}} firstname, {{2}} aviso_indicacao_empresa, {{3}} aviso_indicacao_evento), sem criar
 // tíquete, e apaga o gatilho.
+//
+// Com AC_PELO_CRM quem manda é o CRM, que diz se saiu. Quando não sai, o aviso continua na lista, com o
+// motivo e o texto pronto para a equipe mandar pelo WhatsApp dela e marcar como avisado.
 //
 // Desde 22/12/2026 o envio é manual: ver avisosIndicacao (aba Avisos do painel).
 const TIPO = 'Aviso de indicação';
@@ -75,6 +78,15 @@ async function adiarAviso(item) {
   const desde = atual ? (JSON.parse(atual).desde || Date.now()) : Date.now();
   await redis().hset(FILA, campo, JSON.stringify({ ...item, desde }));
 }
+// conta de teste vai sem nome: se o contato não existir, o CRM não procura o palestrante de verdade
+const pedirAviso = (it, jaAvisado = false) => avisarPeloCrm({
+  contatoId: String(it.contatoId || ''), nome: it.teste ? '' : it.nome, empresa: it.empresa, evento: it.evento, jaAvisado,
+});
+function linkDoWhats(it, telefone) {
+  const primeiro = it.teste ? '' : ` ${String(it.nome || '').trim().split(/\s+/)[0]}`;
+  const texto = `Olá${primeiro}, tudo bem? Aqui é da PSA Palestras. Apresentamos o seu nome para ${it.empresa}, para o evento ${it.evento}. Se a empresa procurar você direto, avise a gente: a contratação dessa indicação passa pela PSA.`;
+  return telefone ? `https://wa.me/${telefone.replace(/\D/g, '')}?text=${encodeURIComponent(texto)}` : '';
+}
 async function dispararAviso(contatoId, { empresa, evento }, phone) {
   await hs(`/crm/v3/objects/contacts/${contatoId}`, 'PATCH', { properties: {
     aviso_indicacao_empresa: String(empresa).slice(0, 120),
@@ -95,6 +107,13 @@ export async function reenviarAvisosAdiados() {
     let it; try { it = JSON.parse(v); } catch (e) { await redis().hdel(FILA, campo); continue; }
     if (usados.has(it.contatoId)) { out.esperando++; continue; }
     try {
+      if (peloCrm()) {
+        // no CRM não há gatilho para esperar: o que ficou na fila volta para a lista, para alguém decidir
+        await redis().hset(PEND, campo, JSON.stringify({ ...it, em: new Date(it.desde || Date.now()).toISOString() }));
+        await redis().hdel(FILA, campo);
+        out.esperando++;
+        continue;
+      }
       const c = await hs(`/crm/v3/objects/contacts/${it.contatoId}?properties=phone,hs_whatsapp_phone_number,pesq_disparar`, 'GET');
       const p = c.properties || {};
       usados.add(it.contatoId);
@@ -169,19 +188,23 @@ export async function avisarIndicados(reg, nomes) {
 // envia o aviso de um item da lista (botão da Gabriela). Gatilho ocupado por uma consulta: vai para a fila
 // do cron de 5 min, como antes.
 async function enviarUm(it) {
+  if (peloCrm()) {
+    const r = await pedirAviso(it);
+    return r.enviado ? { status: 'enviado' } : { status: 'nao-enviado', motivo: r.motivo || '', whats: linkDoWhats(it, r.telefone) };
+  }
   const c = await hs(`/crm/v3/objects/contacts/${it.contatoId}?properties=phone,hs_whatsapp_phone_number,pesq_disparar`, 'GET');
   const p = c.properties || {};
   if (String(p.pesq_disparar || '') === 'true') {
     await adiarAviso({ curadoria: it.curadoria, nome: it.nome, contatoId: it.contatoId, empresa: it.empresa, evento: it.evento, teste: it.teste });
-    return 'fila';
+    return { status: 'fila' };
   }
   const phone = telefoneE164(p.phone);
-  if (!phone && !String(p.hs_whatsapp_phone_number || '').trim()) return 'sem-telefone';
+  if (!phone && !String(p.hs_whatsapp_phone_number || '').trim()) return { status: 'sem-telefone' };
   await dispararAviso(it.contatoId, it, phone);
-  return 'enviado';
+  return { status: 'enviado' };
 }
 
-// aba Avisos do painel (só equipe PSA). op: listar | enviar | descartar (campos: `ids`)
+// aba Avisos do painel (só equipe PSA). op: listar | enviar | avisado (mandou pelo WhatsApp dela) | descartar (campos: `ids`)
 export async function avisosIndicacao(sess, b = {}, equipe) {
   if (!equipe) return { ok: false, erro: 'Acesso restrito.' };
   const quem = String(sess?.realNome || sess?.nome || sess?.realEmail || sess?.email || '').trim();
@@ -196,27 +219,34 @@ export async function avisosIndicacao(sess, b = {}, equipe) {
     return avisosIndicacao(sess, { op: 'listar' }, equipe);
   }
   const pend = (await redis().hgetall(PEND).catch(() => null)) || {};
-  if (op === 'enviar' || op === 'descartar') {
+  if (op === 'enviar' || op === 'avisado' || op === 'descartar') {
     const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 50);
     const res = [];
     for (const id of ids) {
       const v = pend[id];
       if (!v) { res.push({ id, status: 'nao-achado' }); continue; }
       let it; try { it = JSON.parse(v); } catch (e) { await redis().hdel(PEND, id); continue; }
-      let status = 'descartado';
+      let status = op === 'avisado' ? 'avisado' : 'descartado';
+      if (op === 'avisado' && peloCrm()) {
+        // o registro no contato não pode segurar a lista: a pessoa já avisou
+        await pedirAviso(it, true).catch((e) => console.error('AVISO_IND_REGISTRO_FALHOU', id, String(e.message || e).slice(0, 200)));
+      }
       if (op === 'enviar') {
-        try { status = await enviarUm(it); } catch (e) {
+        let r;
+        try { r = await enviarUm(it); } catch (e) {
           console.error('AVISO_IND_ENVIO_FALHOU', id, String(e.message || e).slice(0, 200));
           res.push({ id, status: 'falhou' }); continue;
         }
-        if (status === 'sem-telefone') { res.push({ id, status }); continue; }
+        status = r.status;
+        if (status === 'nao-enviado') await redis().hset(PEND, id, JSON.stringify({ ...it, motivo: r.motivo, whats: r.whats }));
+        if (status === 'sem-telefone' || status === 'nao-enviado') { res.push({ id, ...r }); continue; }
       }
       await redis().hdel(PEND, id);
       await redis().lpush(FEITOS, JSON.stringify({ ...it, id, status, por: quem, decididoEm: new Date().toISOString() }));
       await redis().ltrim(FEITOS, 0, 499);
       res.push({ id, status });
     }
-    console.log('AVISO_IND_DECISAO', op, quem, JSON.stringify(res));
+    console.log('AVISO_IND_DECISAO', op, quem, JSON.stringify(res.map((r) => ({ id: r.id, status: r.status }))));
     return { ok: true, res, ...(await avisosIndicacao(sess, { op: 'listar' }, equipe)) };
   }
   const pendentes = Object.entries(pend).map(([id, v]) => { try { return { id, ...JSON.parse(v) }; } catch (e) { return null; } })
