@@ -661,7 +661,7 @@ export default async function handler(req, res) {
   const mensagens = [];
   for (const m of (historico.length ? historico : [{ role: 'user', content: 'Vamos começar.' }])) {
     const role = m.role === 'santiago' ? 'assistant' : 'user';
-    const content = String(m.content || '').trim().slice(0, 2000) || (role === 'user' ? '(prefiro pular esta pergunta)' : '…');
+    const content = String(m.content || '').trim().slice(0, 4000) || (role === 'user' ? '(prefiro pular esta pergunta)' : '…');
     const ult = mensagens[mensagens.length - 1];
     if (ult && ult.role === role) ult.content += `\n${content}`; else mensagens.push({ role, content });
   }

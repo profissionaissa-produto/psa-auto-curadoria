@@ -2641,9 +2641,10 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       if (!/^[A-Za-zÀ-ÿ' -]+$/.test(s)) return '';
       return s.toLowerCase().split(' ').map(function (w, i) { return (i && /^(da|de|do|das|dos|e)$/.test(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
     }
-    window.iniciarComTexto = function (texto, ehNome) {
-      texto = String(texto || '').trim().slice(0, 4000);
-      if (!texto || iniciado) return;
+    window.iniciarComTexto = function (texto, ehNome, anexo, arquivos) {
+      texto = String(texto || '').trim().slice(0, 4000); anexo = String(anexo || '').trim().slice(0, 6000);
+      if (!(texto || anexo) || iniciado) return;
+      var mensagem = [texto, anexo && '📎 ' + String(arquivos || 'arquivo').slice(0, 300)].filter(Boolean).join('\n');
       iniciado = true;
       st.produto = 'gratis';
       ev('lp_produto', st.produto); ev('lp_hero_texto');
@@ -2652,8 +2653,8 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       var nome = ehNome ? nomeDaHero(texto) : '';
       if (nome) {
         $('.chat').classList.remove('capa');
-        bolha('u', texto);
-        st.hist = [];
+        bolha('u', mensagem);
+        st.hist = []; if (anexo) st.relatoInicial = anexo;
         st.slots = st.slots || {}; st.slots.nome = nome;
         ev('lp_hero_nome');
         pedirContato('Prazer, ' + nome.split(' ')[0] + '! Antes de começar, me passa o e-mail da empresa e o seu WhatsApp? É com eles que eu libero os seus nomes no fim.');
@@ -2662,9 +2663,9 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
       // (Renato, 17/12/2026) o texto da hero aparece, o Márcio pede nome, e-mail e WhatsApp, e só
       // depois a IA lê o texto como o relato do evento
       $('.chat').classList.remove('capa');
-      bolha('u', texto);
+      bolha('u', mensagem);
       st.hist = [];
-      st.relatoInicial = texto;
+      st.relatoInicial = [texto, anexo].filter(Boolean).join('\n\n');
       pedirContato();
     };
     Array.prototype.forEach.call(inicio.querySelectorAll('button[data-produto]'), function (b) { b.addEventListener('click', function () { window.iniciarCuradoria(b.getAttribute('data-produto')); }); });
@@ -2673,19 +2674,20 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     alinharInicio(); window.addEventListener('resize', alinharInicio);
     // mensagem nova da hero que chegou com uma conversa antiga salva: a página recomeçou e a usa agora
     try {
-      var pendente = sessionStorage.getItem('ac_lp_texto'), pendNome = sessionStorage.getItem('ac_lp_nome') === '1';
-      if (pendente) { sessionStorage.removeItem('ac_lp_texto'); sessionStorage.removeItem('ac_lp_nome'); setTimeout(function () { window.iniciarComTexto(pendente, pendNome); }, 0); }
+      var pend = JSON.parse(sessionStorage.getItem('ac_lp_inicio') || 'null');
+      if (pend) { sessionStorage.removeItem('ac_lp_inicio'); setTimeout(function () { window.iniciarComTexto.apply(null, pend); }, 0); }
     } catch (e) {}
   }
   // (Renato, 11/12/2026) a /auto-curadoria embute este chat: os botões dos cartões escolhem o produto
   window.addEventListener('message', function (e) {
     var d = e.data || {};
     if (d && d.acProduto && window.iniciarCuradoria) window.iniciarCuradoria(d.acProduto === 'essencial' ? 'essencial' : 'gratis');
-    if (d && typeof d.acTexto === 'string' && String(d.acTexto).trim()) {
-      if (window.iniciarComTexto) window.iniciarComTexto(d.acTexto, !!d.acNome);
+    var inicioLP = [d.acTexto, !!d.acNome, d.acAnexo, d.acArquivos];
+    if (typeof d.acTexto === 'string' && (d.acTexto.trim() || String(d.acAnexo || '').trim())) {
+      if (window.iniciarComTexto) window.iniciarComTexto.apply(null, inicioLP);
       // (Renato, 16/12/2026) a pessoa escreveu uma mensagem nova na hero, mas havia uma conversa salva:
       // começa outra conversa com a mensagem nova (antes a antiga voltava e a mensagem se perdia)
-      else { try { sessionStorage.setItem('ac_lp_texto', String(d.acTexto)); sessionStorage.setItem('ac_lp_nome', d.acNome ? '1' : ''); } catch (x) {} recomecar(); }
+      else { try { sessionStorage.setItem('ac_lp_inicio', JSON.stringify(inicioLP)); } catch (x) {} recomecar(); }
     }
   });
   // avisa quem embutiu que o chat já pode receber a primeira mensagem (com conversa salva também: ela recomeça)
