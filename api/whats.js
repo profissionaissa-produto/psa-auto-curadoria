@@ -1,8 +1,8 @@
 // Botão de WhatsApp dinâmico (Renato, 04/12/2026): /api/whats?id=<curadoria> redireciona para o
 // WhatsApp da dona do negócio; sem id, reveza entre Katyeli e Maria Eduarda. Ver whatsDaDona.
 //
-// POST (Renato, 17/12/2026): o formulário "Prefiro falar com a equipe" da LP do HubSpot
-// (lps.profissionaissa.com/auto-curadoria) foi enviado. Abre o negócio no Funil de Vendas B2B,
+// POST (Renato, 17/12/2026): o formulário "Prefiro falar com a equipe" foi enviado, na LP do HubSpot
+// (lps.profissionaissa.com/auto-curadoria) ou na nossa página de entrada (entrada.html). Abre o negócio no Funil de Vendas B2B,
 // etapa "Em qualificação", com dono sorteado entre Rafael Teixeira e Vitor Martini, Origem do Lead
 // Inbound, Canal de entrada "Autocuradoria - Botão whats" e as UTMs. O resto do SAL (empresa,
 // budget, data...) o dono completa na qualificação.
@@ -21,11 +21,14 @@ async function negocioDoBotao(req, res) {
   const origem = String(req.headers.origin || '');
   if (ORIGENS_OK.includes(origem)) { res.setHeader('Access-Control-Allow-Origin', origem); res.setHeader('Vary', 'Origin'); }
   if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Allow-Methods', 'POST'); res.setHeader('Access-Control-Allow-Headers', 'content-type'); return res.status(204).end(); }
-  if (!ORIGENS_OK.includes(origem)) return res.status(403).json({ ok: false });
+  // a página de entrada mora aqui mesmo: vale a origem igual ao endereço da própria chamada
+  const daCasa = !!req.headers.host && origem === `https://${req.headers.host}`;
+  if (!daCasa && !ORIGENS_OK.includes(origem)) return res.status(403).json({ ok: false });
 
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
   b = b || {};
+  if (limpa(b.site)) return res.status(200).json({ ok: true });   // campo escondido: só robô preenche
   const email = limpa(b.email, 120).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, erro: 'email' });
   const nome = limpa(b.firstname, 80), sobrenome = limpa(b.lastname, 80), fone = limpa(b.phone, 30);
@@ -48,6 +51,8 @@ async function negocioDoBotao(req, res) {
     if (nome) props.firstname = nome;
     if (sobrenome) props.lastname = sobrenome;
     if (fone) props.phone = fone;
+    // na nossa página não há formulário do HubSpot gravando a origem no contato
+    if (daCasa) for (const k of UTMS) { const v = limpa(b[k], 250); if (v) props[k] = v; }
     const contatoId = await upsertContatoB2B(email, props);
 
     const dono = DONOS_BOTAO[Math.floor(Math.random() * DONOS_BOTAO.length)];

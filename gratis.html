@@ -1929,8 +1929,56 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     salvar(); widget(st.widget);
     ev('lp_pergunta', 'contato');
   }
+  // O formulário do HubSpot deixa de existir em 10/01/2027. A partir daí, na página de entrada (?form=psa)
+  // ou quando o dele não carrega, os 3 dados vêm pelo nosso; o negócio abre do mesmo jeito.
+  var FORM_NOSSO = new URLSearchParams(location.search).get('form') === 'psa' || Date.now() >= Date.parse('2027-01-10T00:00:00-03:00');
+  function montarContatoNosso() {
+    Array.prototype.forEach.call(log.querySelectorAll('.cad--contato'), function (x) { x.remove(); });
+    var s = st.slots || {}, p = String(s.nome || '').split(' ');
+    var f = document.createElement('form'); f.className = 'cad cad--contato'; f.noValidate = true;
+    [['firstname', 'Nome', 'text', 'given-name', p.shift()], ['lastname', 'Sobrenome', 'text', 'family-name', p.join(' ')],
+      ['phone', 'WhatsApp', 'tel', 'tel', s.telefone], ['email', 'E-mail da empresa', 'email', 'email', s.email]].forEach(function (c) {
+      var l = document.createElement('label'), i = document.createElement('input');
+      l.textContent = c[1]; i.name = c[0]; i.type = c[2]; i.autocomplete = c[3]; i.maxLength = 120; i.value = c[4] || '';
+      if (c[0] === 'phone') i.placeholder = '(11) 99999-9999';
+      l.appendChild(i); f.appendChild(l);
+    });
+    var ac = document.createElement('div'); ac.className = 'acoes';
+    var erro = document.createElement('span'); erro.className = 'obs pessoal'; erro.setAttribute('role', 'alert');
+    var b = document.createElement('button'); b.type = 'submit'; b.className = 'btn btn--primary'; b.textContent = 'Continuar curadoria';
+    ac.appendChild(erro); ac.appendChild(b); f.appendChild(ac);
+    f.addEventListener('input', function () { erro.textContent = ''; });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (st.campo !== 'contato') return;
+      var v = {};
+      ['firstname', 'lastname', 'phone', 'email'].forEach(function (k) { v[k] = f.elements[k].value.replace(/\s+/g, ' ').trim(); });
+      var falta = function (k, m) { erro.textContent = m; f.elements[k].focus(); };
+      if (!v.firstname) return falta('firstname', 'Qual é o seu nome?');
+      if (!v.lastname) return falta('lastname', 'Qual é o seu sobrenome?');
+      var d = digCel(v.phone), fora = /^\+(?!55)/.test(v.phone);
+      if (fora ? d.length < 8 : !/^[1-9][1-9]\d{8,9}$/.test(d)) return falta('phone', 'Confira o WhatsApp: precisa do DDD e do número.');
+      v.phone = (fora ? '+' : '+55') + d;
+      v.email = v.email.toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return falta('email', 'Confira o e-mail: parece incompleto.');
+      ev('lp_form_contato');
+      contatoEnviado(v, 'autocuradoria-chat');
+    });
+    log.appendChild(f);
+    rolar(); manterNaTela();
+  }
+  // o formulário foi enviado de verdade: abre o negócio, avisa quem embutiu o chat e o GTM, e a conversa segue
+  function contatoEnviado(v, formId) {
+    st.contatoDados = v; salvar();
+    abrirNegocioB2B(v);
+    // (17/12/2026) a página que embute este chat dispara o evento no GTM (só aqui, não quando a conversa começa)
+    if (window.parent !== window) { try { window.parent.postMessage({ acFormEnviado: true, formId: formId }, '*'); } catch (x) {} }
+    try { (window.dataLayer = window.dataLayer || []).push({ event: 'auto_curadoria_formulario_enviado', form_id: formId, form_nome: 'B2B | Autocuradoria Chat' }); } catch (x) {}
+    contatoOk([v.firstname, v.lastname].filter(Boolean).join(' ').replace(/\s+/g, ' '), (v.email || '').toLowerCase(), v.phone || '');
+  }
   var hsCarregado = false;
   function montarContato() {
+    if (FORM_NOSSO) return montarContatoNosso();
     // o formulário fica dentro da conversa, logo abaixo da fala do Márcio
     Array.prototype.forEach.call(log.querySelectorAll('.cad--contato'), function (x) { x.remove(); });
     var box = document.createElement('div'); box.className = 'cad cad--contato cad--hs';
@@ -1943,7 +1991,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     // o script do HubSpot procura os .hs-form-html quando carrega: um script novo a cada formulário novo
     var sc = document.createElement('script');
     sc.src = 'https://js.hsforms.net/forms/embed/developer/' + HS_PORTAL + '.js' + (hsCarregado ? '?r=' + Date.now() : '');
-    sc.defer = true; sc.onerror = function () { carregando.textContent = 'Não consegui carregar o formulário. Recarregue a página, por favor.'; };
+    sc.defer = true; sc.onerror = function () { if (st.campo === 'contato') montarContatoNosso(); };
     hsCarregado = true;
     document.head.appendChild(sc);
   }
@@ -1969,15 +2017,9 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
     Promise.resolve(pega).catch(function () { return []; }).then(function (vals) {
       var v = {};
       (vals || []).forEach(function (x) { v[String(x.name).replace(/^0-1\//, '')] = String(x.value == null ? '' : x.value).trim(); });
-      var nome = [v.firstname, v.lastname].filter(Boolean).join(' ').replace(/\s+/g, ' ');
       ev('lp_hubspot_form');
       enviarPelaApi(vals);
-      abrirNegocioB2B(v);
-      // (17/12/2026) a LP do HubSpot embute este chat: avisa que o formulário foi enviado de verdade,
-      // para ela disparar o evento no GTM (só aqui, não quando a conversa começa)
-      if (window.parent !== window) { try { window.parent.postMessage({ acFormEnviado: true, formId: HS_FORM }, '*'); } catch (x) {} }
-      try { (window.dataLayer = window.dataLayer || []).push({ event: 'auto_curadoria_formulario_enviado', form_id: HS_FORM, form_nome: 'B2B | Autocuradoria Chat' }); } catch (x) {}
-      contatoOk(nome, (v.email || '').toLowerCase(), v.phone || '');
+      contatoEnviado(v, HS_FORM);
     });
   });
   // (Renato, 17/12/2026) o HubSpot aceita o envio feito daqui (vercel.app), mas não registra a conversão;
@@ -2032,7 +2074,9 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
   }
   function negocioB2B(acao) {
     if (acao === 'concluir') st.b2bConcluir = true;
-    if (!st.b2b || st.b2bFeito) return;
+    if (st.b2bFeito) return;
+    // o negócio não abriu no envio do formulário (rede, sistema fora): tenta de novo a cada resposta
+    if (!st.b2b) { if (st.contatoDados) abrirNegocioB2B(st.contatoDados, 1); return; }
     var corpo = JSON.stringify({ acao: acao, token: st.b2b, slots: st.slots || {}, teto: st.teto || 0, tetoMais: !!st.tetoMais });
     if (acao === 'atualizar' && corpo === b2bEnviado) return;   // nada mudou desde a última vez
     b2bEnviado = corpo;
@@ -2761,6 +2805,11 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
   addEventListener('scroll', ajusta, { passive: true }); ajusta();
 })();
 </script>
-<script id="hs-script-loader" async defer src="https://js.hs-scripts.com/49656171.js"></script>
+<script>
+  // a página de entrada (?form=psa) não usa nada do HubSpot, nem o balão de chat, que cobria o botão no celular
+  if (new URLSearchParams(location.search).get('form') !== 'psa') {
+    var hsl = document.createElement('script'); hsl.id = 'hs-script-loader'; hsl.async = true; hsl.src = 'https://js.hs-scripts.com/49656171.js'; document.head.appendChild(hsl);
+  }
+</script>
 </body>
 </html>

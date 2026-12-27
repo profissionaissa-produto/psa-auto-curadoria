@@ -12,7 +12,7 @@ Object.assign(Redis.prototype, {
   set: async (k, v, ...o) => (o.includes('NX') && banco.has(k) ? null : (banco.set(k, String(v)), 'OK')),
   del: async (k) => Number(banco.delete(k)),
   incr: async (k) => { const n = Number(banco.get(k) || 0) + 1; banco.set(k, String(n)); return n; },
-  expire: async () => 1,
+  expire: async () => 1, ttl: async () => 100,
   scan: async (c, m, padrao) => ['0', [...banco.keys()].filter((k) => k.startsWith(padrao.replace(/\*$/, '')))],
   hget: async (k, c) => h(k).get(c) ?? null,
   hgetall: async (k) => Object.fromEntries(h(k)),
@@ -29,6 +29,7 @@ process.env.CRON_SECRET = 'cron';
 const { enviarLinkPorEmail, enviarCodigoWhats } = await import('../api/_auth.js');
 const { avisarDonoDaEmpresa } = await import('../api/_eventos.js');
 const { default: rota } = await import('../api/disponibilidade-aviso.js');
+const { default: equipe } = await import('../api/whats.js');
 
 let pedidos = [], responder = () => ({}), salNoAr = true;
 globalThis.fetch = async (url, o = {}) => {
@@ -153,6 +154,36 @@ await t('desligada, a consulta segue pelo gatilho do HubSpot', false, async () =
   const r = await dispararDisponibilidade('99', indicacoes, briefing, '');
   assert.deepEqual([r.disparados, r.semContato], [['Fulano Exemplo'], ['Beltrano Exemplo']]);
   assert.ok(gravou('pesq_disparar'));
+});
+
+const pedirEquipe = async (origem, corpo) => {
+  const res = { setHeader() {}, status(s) { this.codigo = s; return this; }, json(j) { this.corpo = j; return this; }, end() { return this; } };
+  await equipe({ method: 'POST', headers: { origin: origem, host: 'entrada.exemplo.com' }, body: corpo }, res);
+  return res;
+};
+const pessoa = { firstname: 'Ciclano', lastname: 'Exemplo', phone: '+5511900000000', email: 'ciclano@exemplo.com', utm_source: 'anuncio' };
+
+await t('o formulário da página de entrada abre o negócio e guarda a origem no contato', true, async () => {
+  responder = (p) => (p.url.endsWith('/upsert') ? { results: [{ id: '7' }] } : p.url.endsWith('/deals') ? { id: '88' } : {});
+  const r = await pedirEquipe('https://entrada.exemplo.com', pessoa);
+  assert.deepEqual([r.codigo, r.corpo], [200, { ok: true, negocio: '88' }]);
+  assert.equal(pedidos.find((p) => p.url.endsWith('/upsert')).corpo.inputs[0].properties.utm_source, 'anuncio');
+  const { properties, associations } = pedidos.find((p) => p.url.endsWith('/deals')).corpo;
+  assert.deepEqual([properties.utm_source, properties.telefone_contratante, associations[0].to.id], ['anuncio', '+5511900000000', '7']);
+  assert.equal((await pedirEquipe('https://entrada.exemplo.com', pessoa)).corpo.repetido, true);
+});
+
+await t('de outro site o formulário é recusado, e o campo escondido barra o robô', true, async () => {
+  assert.equal((await pedirEquipe('https://outro.exemplo.com', pessoa)).codigo, 403);
+  assert.equal((await pedirEquipe('https://entrada.exemplo.com', { ...pessoa, site: 'http://x' })).codigo, 200);
+  assert.equal(pedidos.length, 0);
+});
+
+await t('se o negócio não abre, a pessoa fica sabendo e pode tentar de novo', true, async () => {
+  responder = (p) => { if (p.url.endsWith('/deals')) throw new Error('fora do ar'); return p.url.endsWith('/upsert') ? { results: [{ id: '7' }] } : {}; };
+  assert.equal((await pedirEquipe('https://entrada.exemplo.com', pessoa)).codigo, 500);
+  responder = (p) => (p.url.endsWith('/upsert') ? { results: [{ id: '7' }] } : p.url.endsWith('/deals') ? { id: '88' } : {});
+  assert.equal((await pedirEquipe('https://entrada.exemplo.com', pessoa)).corpo.negocio, '88');
 });
 
 console.log(`Envios: ${ok} checagens passaram`);

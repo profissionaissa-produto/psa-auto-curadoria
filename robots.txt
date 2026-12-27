@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /auto-curadoria-gratis
+Allow: /entrada
 Disallow: /api/
 Disallow: /ferramenta
 Disallow: /aprovacoes

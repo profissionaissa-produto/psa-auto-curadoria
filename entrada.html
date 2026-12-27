@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Curadoria | PSA Palestras</title>
+<meta name="description" content="Uma nova forma de contratar palestrantes: conte o seu evento, por texto ou áudio, e saia com 5 palestrantes indicados pela SuperInteligência da PSA, com o porquê de cada indicação.">
+<link rel="canonical" href="https://lps.profissionaissa.com/auto-curadoria">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="PSA Palestras">
+<meta property="og:title" content="Auto Curadoria | PSA Palestras">
+<meta property="og:description" content="Uma nova forma de contratar palestrantes: conte o seu evento, por texto ou áudio, e saia com 5 palestrantes indicados pela SuperInteligência da PSA, com o porquê de cada indicação.">
+<meta property="og:image" content="https://psa-auto-curadoria.vercel.app/og-gratis.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<script>
+  // medição só no endereço de verdade: prévia e computador de quem desenvolve não contam como visita
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  if (/^(psa-auto-curadoria\.vercel\.app|lps\.profissionaissa\.com)$/.test(location.hostname)) {
+    gtag('js', new Date());
+    gtag('config', 'G-1Q3XL2FNPZ');
+    dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    ['gtm.js?id=GTM-W8F8SBJ6', 'gtag/js?id=G-1Q3XL2FNPZ'].forEach(function (u) {
+      var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/' + u; document.head.appendChild(s);
+    });
+  }
+</script>
+<style>
+  :root{
+    --bg:#FFFFFF;
+    --ivory:#FAF9F5;
+    --ivory-2:#F3F1EA;
+    --ink:#1F1E1D;
+    --ink-2:#3D3D3A;
+    --muted:#73726C;
+    --faint:#A3A29C;
+    --line:#E8E6DC;
+    --line-2:#DEDCD1;
+    --accent:#D97757;
+    --accent-ink:#C15F3C;
+    --accent-soft:#F7E9E2;
+    --serif:"Source Serif 4", "Tiempos Text", Georgia, "Times New Roman", serif;
+    --sans:"Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --r-sm:8px; --r:12px; --r-lg:18px;
+    --shadow:0 1px 2px rgba(31,30,29,.04), 0 4px 16px rgba(31,30,29,.04);
+    --shadow-lg:0 1px 2px rgba(31,30,29,.05), 0 10px 32px rgba(31,30,29,.07);
+    --wrap:1080px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:72px}
+  body{font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  img{display:block;max-width:100%}
+  .wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
+  .serif{font-family:var(--serif);font-weight:400;letter-spacing:-.01em}
+
+  /* ---------- Header ---------- */
+  header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.86);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}
+  header.scrolled{border-bottom-color:var(--line)}
+  .nav{display:flex;align-items:center;gap:28px;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+  .brand img.logo{height:22px;width:auto}
+  .brand span{padding-left:10px;border-left:1px solid var(--line-2);white-space:nowrap}
+  .brand .wordmark{font:700 20px/1 var(--sans);color:var(--ink);letter-spacing:-.03em;padding:0;border:0}
+  .brand .wordmark em{color:var(--accent);font-style:normal}
+  .nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:500 14px/1 var(--sans);border-radius:var(--r-sm);padding:10px 14px;border:1px solid transparent;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .15s;white-space:nowrap}
+  .btn-ghost{color:var(--ink-2);border-color:var(--line-2);background:#fff}
+  .btn-ghost:hover{background:var(--ivory)}
+  .btn-dark{background:var(--ink);color:#fff}
+  .btn-dark:hover{background:var(--accent)}
+  .btn-accent{background:var(--accent);color:#fff}
+  .btn-accent:hover{background:var(--accent-ink)}
+  .btn-lg{padding:13px 18px;font-size:15px;border-radius:10px}
+  .icon{width:16px;height:16px;flex:none}
+
+  /* ---------- Hero (inspirado na home do app) ---------- */
+  .hero{padding:0 0 88px;text-align:center}
+  .hero-main{position:relative;min-height:calc(100svh - 60px);display:flex;flex-direction:column;justify-content:center;padding:28px 0 72px}
+  .hero-left .pill{align-self:flex-start}
+  .scroll-hint{position:absolute;left:50%;bottom:18px;margin-left:-18px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--faint);border:1px solid var(--line);background:#fff;transition:color .15s,border-color .15s;animation:hint 2.4s ease-in-out infinite}
+  .scroll-hint svg{width:16px;height:16px}
+  @media (hover:hover){.scroll-hint:hover{color:var(--accent-ink);border-color:#F0D7CB}}
+  @keyframes hint{0%,100%{transform:none}50%{transform:translateY(4px)}}
+  .hero-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:56px;align-items:center;max-width:1100px;margin:0 auto;text-align:left}
+  .side{display:flex;flex-direction:column;gap:12px}
+  /* desktop: título alinhado ao topo do briefing e o chat à base do bloco dos 5 nomes */
+  @media (min-width:901px){
+    .hero-grid{align-items:stretch}
+    .hero-left{display:flex;flex-direction:column}
+    .hero-left h1{margin-top:-.12em}
+    .hero-left .lead{margin-bottom:32px}
+    .hero-left .composer{margin-top:auto;padding-top:28px;position:relative}
+    .side .briefing{flex:1}
+  }
+  .talk{display:inline-flex;align-self:flex-start;align-items:center;justify-content:center;gap:10px;width:auto;margin-top:18px;padding:13px 22px;border:1px solid var(--line-2);border-radius:999px;background:#fff;color:var(--ink);font:500 14.5px/1 var(--sans);letter-spacing:.005em;transition:border-color .15s,background .15s,color .15s}
+  .talk svg{width:18px;height:18px;color:#25A35A;flex:none}
+  .talk .arr{color:var(--faint);transition:transform .15s,color .15s}
+  @media (hover:hover){.talk:hover{border-color:#F0D7CB;background:var(--ivory)}.talk:hover .arr{color:var(--accent-ink);transform:translateX(3px)}}
+  h1,h2,h3{text-wrap:balance}
+  p,li,.lead{text-wrap:pretty}
+  /* hero vira a conversa ao enviar a primeira mensagem */
+  html{overflow-x:clip}
+  .hero-chat{display:none}
+  .hero.chatting .hero-main{display:none}
+  .hero.chatting .hero-chat{display:block;position:relative;width:100vw;margin-left:calc(50% - 50vw);height:calc(100svh - 60px);border-bottom:1px solid var(--line)}
+  .wa{transition:transform .15s,opacity .2s}
+  body.chat-on .wa{opacity:0;pointer-events:none;transform:translateY(8px)}
+  .hero-chat iframe{display:block;width:100%;height:100%;border:0;background:transparent}
+  .pill{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px 5px 8px}
+  .pill i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .hero h1{display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:0 0 18px;font-family:var(--serif);font-weight:400;font-size:clamp(34px,4.6vw,56px);line-height:1.02;letter-spacing:-.025em}
+  .hero h1 .hl{color:var(--accent);font-weight:600;font-style:normal}
+  .spark{width:1em;height:1em;flex:none}
+  .hero .lead{max-width:600px;margin:0;color:var(--muted);font-size:15.5px;line-height:1.6}
+
+  .composer{max-width:none;margin:28px 0 0;text-align:left}
+  .box{background:#fff;border:1px solid var(--line-2);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px 14px 10px 18px;transition:border-color .15s, box-shadow .15s}
+  .box:focus-within{border-color:#CFCDC2;box-shadow:var(--shadow-lg)}
+  .box textarea{width:100%;border:0;outline:0;resize:none;font:15.5px/1.55 var(--sans);color:var(--ink);background:transparent;min-height:104px}
+  .box textarea::placeholder{color:var(--faint);transition:color .35s ease}
+  /* convite animado: o texto digita, pisca uma vez em laranja e reinicia */
+  .box textarea.ph-flash::placeholder{color:var(--accent)}
+  .box.ph-flash{border-color:#E9B8A3;box-shadow:0 0 0 3px rgba(217,119,87,.10),var(--shadow);transition:border-color .35s ease, box-shadow .35s ease}
+  .box-row{display:flex;align-items:center;gap:6px;margin-top:6px}
+  /* anexos */
+  .box.drag{border-color:var(--accent);box-shadow:0 0 0 3px rgba(217,119,87,.12)}
+  .files{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 8px}
+  .files:empty{display:none}
+  .file{position:relative;display:flex;align-items:center;gap:9px;max-width:220px;background:var(--ivory);border:1px solid var(--line);border-radius:10px;padding:6px 28px 6px 6px;font-size:12.5px;line-height:1.3;animation:fileIn .25s ease}
+  @keyframes fileIn{from{opacity:0;transform:translateY(4px)}}
+  .file .th{width:34px;height:34px;flex:none;border-radius:7px;background:#fff center/cover no-repeat;border:1px solid var(--line);display:grid;place-items:center;color:var(--accent-ink);font:600 9.5px/1 var(--sans);letter-spacing:.02em}
+  .file .nm{min-width:0}
+  .file .nm b{display:block;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file .nm small{color:var(--muted);font-size:11.5px}
+  .file .rm{position:absolute;top:50%;right:6px;margin-top:-10px;width:20px;height:20px;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+  .file .rm:hover{background:#fff;color:var(--accent-ink)}
+  .ib{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+  .ib:hover{background:var(--ivory);color:var(--ink)}
+  .ib.attach{border:1px solid var(--line)}
+  .send{margin-left:4px;background:var(--accent);color:#fff;width:32px;height:32px;border-radius:8px;border:0;display:inline-grid;place-items:center;cursor:pointer;transition:background .15s}
+  .send:hover{background:var(--accent-ink)}
+  .box-row .grow{flex:1}
+  .box-row .hint{font-size:12.5px;color:var(--faint);margin-left:6px}
+  .meta{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 0;font-size:13.5px;color:var(--ink-2)}
+  .meta .who{display:flex;align-items:center;gap:9px}
+  .mav{position:relative;width:26px;height:26px;flex:none;border-radius:50%;background:var(--accent-soft) center/cover no-repeat;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--line)}
+  .mav::after{content:"";position:absolute;right:-2px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#4D9E6A;border:2px solid #fff}
+  .dot-online{width:7px;height:7px;border-radius:50%;background:#4D9E6A;box-shadow:0 0 0 3px rgba(77,158,106,.15)}
+  .meta .muted{color:var(--muted)}
+  .nw{white-space:nowrap}
+
+  /* cards "recentes" — os 3 passos */
+  .recent{max-width:680px;margin:80px auto 0;text-align:left}
+  .recent-head{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin:0 4px 10px}
+  .recent-head a:hover{color:var(--ink)}
+  .recent-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .rcard{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff;transition:transform .2s, box-shadow .2s}
+  .rcard:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+  .rthumb{height:96px;padding:14px 16px 0;position:relative;overflow:hidden}
+  .rthumb .paper{background:#fff;border-radius:6px 6px 0 0;height:100%;padding:10px 12px;box-shadow:0 0 0 1px rgba(31,30,29,.06);font-size:10.5px;line-height:1.4;color:var(--ink-2)}
+  .rthumb .paper b{display:block;font-family:var(--serif);font-weight:500;font-size:12px;color:var(--ink);margin-bottom:4px}
+  .rthumb .ln{height:5px;border-radius:3px;background:var(--ivory-2);margin-top:5px}
+  .t1{background:#F6EEE7}.t2{background:#EEF0E8}.t3{background:#ECEEF3}
+  .rfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;font-size:13.5px}
+  .rfoot span:last-child{color:var(--muted);font-size:12.5px;white-space:nowrap}
+  .mini-names{display:flex;gap:4px;margin-top:6px}
+  .mini-names i{width:18px;height:18px;border-radius:50%;background:var(--accent-soft);border:1px solid #EED6CA}
+
+  /* ---------- Seções ---------- */
+  section{padding:96px 0}
+  .alt{background:var(--ivory)}
+  .eyebrow{font-size:13px;color:var(--accent-ink);font-weight:500;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .eyebrow::before{content:"";width:14px;height:1px;background:var(--accent)}
+  h2{text-wrap:balance;font-family:var(--serif);font-weight:400;font-size:clamp(28px,3.6vw,40px);line-height:1.15;letter-spacing:-.015em;max-width:720px}
+  .sub{color:var(--muted);font-size:16.5px;max-width:600px;margin-top:14px}
+  .head{margin-bottom:48px}
+  .head.center{text-align:center}
+  .head.center h2,.head.center .sub{margin-left:auto;margin-right:auto}
+  .head.center .eyebrow{justify-content:center}
+  h3{font-size:16px;font-weight:600;letter-spacing:-.005em;margin-bottom:6px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:26px}
+  .card p{color:var(--muted)}
+  .tag{display:inline-block;font-size:12px;font-weight:500;color:var(--muted);background:var(--ivory);border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin-bottom:16px}
+  .alt .tag{background:#fff}
+  .tag.accent{color:var(--accent-ink);background:var(--accent-soft);border-color:#F0D7CB}
+
+  /* briefing */
+  .briefing{text-align:left;border:1px dashed var(--line-2);border-radius:var(--r);padding:16px 18px 6px;background:var(--ivory)}
+  .briefing-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px}
+  .briefing-top b{color:var(--ink);font-weight:600}
+  .bcount{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .bcount b{color:var(--accent-ink);font-weight:600}
+  .bsub{font-size:12.5px;color:var(--muted);margin:2px 0 14px;line-height:1.45}
+  /* linha do tempo vertical: cada etapa ganha check quando é preenchida */
+  .vsteps{list-style:none}
+  .vsteps li{position:relative;display:flex;align-items:center;gap:12px;padding-bottom:12px;font-size:13.5px;line-height:20px;color:var(--muted);transition:color .3s}
+  .vsteps li::before{content:"";position:absolute;left:6px;top:10px;bottom:-10px;width:2px;background:var(--line-2);transition:background .45s}
+  .vsteps li:last-child::before{display:none}
+  .vsteps li.done::before{background:var(--accent)}
+  .vsteps i{position:relative;z-index:1;width:14px;height:14px;flex:none;border-radius:50%;background:var(--ivory);border:2px solid var(--line-2);transition:background-color .3s .2s,border-color .3s .2s,box-shadow .3s}
+  .vsteps li.done,.vsteps li.now{color:var(--ink)}
+  .vsteps li.done i{border-color:var(--accent);background:var(--accent) no-repeat center/8px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5l2.5 2.5L10 3.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+  .vsteps li.now i{border-color:var(--accent);box-shadow:0 0 0 4px rgba(217,119,87,.16);animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 7px rgba(217,119,87,.06)}}
+  /* box "seus 5 nomes" (ligado ao fim do briefing) */
+  .names{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;box-shadow:var(--shadow)}
+  .avatars{display:flex;flex:none}
+  .avatars i{width:36px;height:36px;border-radius:50%;margin-left:-10px;display:grid;place-items:center;font:400 16px/1 var(--serif);font-style:normal;color:var(--faint);
+    background:radial-gradient(circle at 35% 30%,#FFFFFF 0%,#EFEDE6 70%);border:2px solid #fff;box-shadow:0 1px 3px rgba(31,30,29,.10);transition:background .4s,color .4s,transform .4s cubic-bezier(.3,1.6,.5,1)}
+  .avatars i:first-child{margin-left:0}
+  .avatars i.on{background:radial-gradient(circle at 35% 30%,#FBEDE6 0%,#F1D3C4 75%);color:var(--accent-ink);transform:translateY(-3px)}
+  .names b{display:block;font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:2px}
+  .names span{font-size:12.5px;color:var(--muted)}
+  @media (prefers-reduced-motion:reduce){.vsteps li.now i{animation:none}.avatars i{transition:none}.scroll-hint{animation:none}}
+
+  /* stats */
+  .stats{padding:0 0 96px}
+  .stats-grid{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .stat{padding:28px 20px;border-left:1px solid var(--line)}
+  .stat:first-child{border-left:0}
+  .stat small{display:block;font-size:12.5px;color:var(--muted)}
+  .stat strong{display:block;font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.15;margin:6px 0 4px;letter-spacing:-.02em}
+  .stat span{font-size:13.5px;color:var(--ink-2)}
+
+  /* márcio */
+  .marcio{display:grid;grid-template-columns:5fr 7fr;gap:56px;align-items:center}
+  .portrait{aspect-ratio:4/5;border-radius:var(--r-lg);background:linear-gradient(160deg,#F4E6DD 0%,#EFE9DF 60%,#F7F5EF 100%);border:1px solid var(--line);position:relative;display:grid;place-items:center;overflow:hidden}
+  .portrait .mono{font-family:var(--serif);font-size:96px;color:var(--accent);opacity:.9;letter-spacing:-.04em}
+  .portrait img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%}
+  .portrait .cap{position:absolute;left:16px;right:16px;bottom:16px;background:rgba(255,255,255,.9);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;font-size:13px;display:flex;align-items:center;gap:10px}
+  .marcio p.big{font-size:17px;color:var(--ink-2);margin-top:18px;max-width:560px}
+  .social{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .social .btn{padding:10px 14px}
+  @media (hover:hover){.social .btn:hover{color:var(--accent-ink);border-color:#F0D7CB;background:#fff}}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+  .badges span{display:inline-flex;align-items:center;gap:8px;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;color:var(--ink-2)}
+  .badges svg{color:var(--accent)}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;counter-reset:s}
+  .step{padding:24px;border-radius:var(--r-lg);background:#fff;border:1px solid var(--line);position:relative}
+  .step .n{font-family:var(--serif);font-size:15px;color:var(--accent-ink);width:30px;height:30px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;margin-bottom:18px}
+  .step p{color:var(--muted);font-size:14.5px}
+
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .feature-ico{width:38px;height:38px;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;margin-bottom:18px}
+
+  /* proteção */
+  .protect{display:grid;grid-template-columns:5fr 7fr;gap:56px;align-items:start}
+  .plist{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+  .plist div{background:#fff;padding:22px}
+  .plist b{display:block;font-family:var(--serif);font-weight:400;font-size:22px;margin-bottom:4px;letter-spacing:-.01em}
+  .plist p{color:var(--muted);font-size:14px}
+
+  /* comparativo */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .cmp{display:flex;flex-direction:column}
+  .cmp.feat{border-color:#EBCFC1;box-shadow:0 0 0 3px rgba(217,119,87,.08)}
+  .cmp h3{font-family:var(--serif);font-weight:400;font-size:26px;margin:2px 0 8px;letter-spacing:-.01em}
+  .cmp .kicker{font-size:13px;color:var(--muted)}
+  dl.rows{margin:22px 0 26px;border-top:1px solid var(--line)}
+  dl.rows div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+  dl.rows dt{color:var(--muted)}
+  dl.rows dd{text-align:right;color:var(--ink)}
+  .cmp .btn{margin-top:auto;align-self:flex-start}
+  .incl{margin:-4px 0 28px}
+  .incl-t{display:block;font-size:12.5px;font-weight:500;color:var(--accent-ink);margin-bottom:10px}
+  .checks{list-style:none;display:grid;gap:12px}
+  .checks li{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45;color:var(--muted)}
+  .checks li i{width:20px;height:20px;flex:none;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;margin-top:1px}
+  .checks li i svg{width:11px;height:11px}
+  .checks b{display:block;font-weight:600;color:var(--ink)}
+
+  /* planos */
+  .plans{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:860px;margin:0 auto}
+  .plan{display:flex;flex-direction:column;position:relative}
+  .plan.best{border-color:#EBCFC1;box-shadow:0 0 0 3px rgba(217,119,87,.08), var(--shadow-lg)}
+  .price{display:flex;align-items:baseline;gap:6px;margin:10px 0 4px}
+  .price strong{font-family:var(--serif);font-weight:400;font-size:48px;letter-spacing:-.03em;line-height:1}
+  .price span{color:var(--muted);font-size:15px}
+  .plan .note{font-size:14px;color:var(--muted)}
+  .plan .btn{margin-top:auto;width:100%}
+  .check{display:flex;gap:10px;align-items:flex-start}
+  .check svg{color:var(--accent);margin-top:3px}
+  .plan-foot{text-align:center;color:var(--muted);font-size:14px;margin-top:22px}
+
+  /* faq */
+  .faq{max-width:760px;margin:0 auto}
+  details{border-bottom:1px solid var(--line)}
+  details:first-child{border-top:1px solid var(--line)}
+  summary{list-style:none;cursor:pointer;padding:22px 4px;display:flex;justify-content:space-between;align-items:center;gap:16px;font-family:var(--serif);font-size:20px;letter-spacing:-.01em}
+  summary::-webkit-details-marker{display:none}
+  summary .pm{width:28px;height:28px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;flex:none;color:var(--muted);transition:transform .2s, background .2s}
+  details[open] summary .pm{transform:rotate(45deg);background:var(--ivory)}
+  details p{padding:0 4px 24px;color:var(--muted);max-width:640px}
+
+  /* cta final */
+  .final{text-align:center}
+  .final h2{margin:0 auto}
+  .final .sub{margin:16px auto 30px}
+  .final .actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+
+  footer{border-top:1px solid var(--line);padding:28px 0;font-size:13px;color:var(--muted)}
+  footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  footer a:hover{color:var(--ink)}
+
+  .wa{position:fixed;right:20px;bottom:20px;z-index:40;display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line-2);border-radius:999px;padding:10px 14px 10px 12px;font-size:13.5px;color:var(--ink-2);box-shadow:var(--shadow-lg);transition:transform .15s}
+  .wa:hover{transform:translateY(-1px)}
+  .wa svg{color:#25A35A}
+
+  /* "Prefiro falar com a equipe": formulário numa janela com o visual da página */
+  .eq{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(31,30,29,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  .eq.on{display:flex;animation:eqIn .2s ease}
+  @keyframes eqIn{from{opacity:0}}
+  .eq-box{position:relative;width:100%;max-width:540px;max-height:calc(100svh - 40px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);padding:28px 28px 24px;text-align:left}
+  .eq-x{position:absolute;top:14px;right:14px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+  .eq-x:hover{background:var(--ivory);color:var(--ink)}
+  .eq-box .eyebrow{margin-bottom:8px}
+  .eq-box h2{font-size:28px;margin:0 32px 6px 0}
+  .eq-box .eq-sub{color:var(--muted);font-size:14.5px;margin:0 0 20px}
+  .eq-campos{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+  .eq-campos label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--ink-2);min-width:0}
+  .eq-campos input{width:100%;min-width:0;font:15px/1.4 var(--sans);color:var(--ink);background:#fff;border:1px solid var(--line-2);border-radius:10px;padding:11px 13px}
+  .eq-campos input::placeholder{color:var(--faint)}
+  .eq-campos input:focus{outline:none;border-color:#CFCDC2;box-shadow:0 0 0 3px rgba(217,119,87,.10)}
+  .eq-campos input[aria-invalid=true]{border-color:var(--accent-ink)}
+  .eq-mel{position:absolute;left:-9999px}
+  .eq-erro{font-size:13px;color:var(--accent-ink);margin:14px 0 0}
+  .eq-erro a{text-decoration:underline}
+  .eq-enviar{width:100%;margin-top:18px;border:0;border-radius:10px;background:var(--ink);color:#fff;font:500 15px/1.4 var(--sans);padding:13px 18px;cursor:pointer;transition:background .15s}
+  .eq-enviar:hover{background:var(--accent)}
+  .eq-enviar:disabled{opacity:.6;cursor:wait}
+  .eq-ok{display:none;text-align:center;padding:12px 4px 8px}
+  .eq.feito .eq-form,.eq.feito .eq-sub{display:none}
+  .eq.feito .eq-ok{display:block}
+  .eq-ok i{width:52px;height:52px;margin:0 auto 14px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center}
+  .eq-ok h3{font-family:var(--serif);font-weight:400;font-size:24px;letter-spacing:-.01em;margin-bottom:8px}
+  .eq-ok p{color:var(--muted);font-size:14.5px;max-width:380px;margin:0 auto 20px}
+  @media (max-width:520px){.eq{padding:0;align-items:flex-end}.eq-box{max-height:92svh;border-radius:var(--r-lg) var(--r-lg) 0 0;padding:24px 18px 20px}.eq-campos{grid-template-columns:1fr}}
+
+  /* reveal */
+  .rv{opacity:0;transform:translateY(10px);transition:opacity .6s ease, transform .6s ease}
+  .rv.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+
+  /* ---------- Responsivo ---------- */
+  @media (max-width:900px){
+    .hero-grid{grid-template-columns:1fr;gap:28px;max-width:640px;text-align:center}
+    .hero-left .pill{align-self:center}
+    .talk{align-self:center}
+    .hero-left{display:flex;flex-direction:column}
+    .hero h1{align-items:center;margin:0 auto 14px}
+    .hero .lead{margin:0 auto}
+    .side{max-width:460px;width:100%;margin:0 auto}
+    .vsteps{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+    .vsteps li::before{display:none}
+  }
+  @media (max-width:980px){
+    .stats-grid{grid-template-columns:repeat(3,1fr)}
+    .stat:nth-child(4){border-left:0}
+    .stat:nth-child(n+4){border-top:1px solid var(--line)}
+    .steps,.grid-4{grid-template-columns:1fr 1fr}
+    .marcio,.protect{grid-template-columns:1fr;gap:36px}
+    .portrait{aspect-ratio:16/10;max-height:360px}
+  }
+  @media (max-width:680px){
+    body{font-size:14.5px}
+    .hide-sm{display:none !important}
+    section{padding:72px 0}
+    .hero{padding:0 0 64px}
+    .hero-main{min-height:0;padding:24px 0 8px}
+    .scroll-hint{display:none}
+    .composer{margin-top:28px}
+    .hero .lead{font-size:13.5px;line-height:1.55;max-width:360px}
+    .box textarea{min-height:84px;font-size:15px}
+    .recent-grid,.grid-3,.compare,.plans,.steps,.grid-4,.plist{grid-template-columns:1fr}
+    .stats-grid{grid-template-columns:1fr 1fr}
+    .stat{border-left:0 !important;border-top:1px solid var(--line)}
+    .stat:nth-child(-n+2){border-top:0}
+    .stat:nth-child(even){border-left:1px solid var(--line) !important}
+    .stat:last-child{grid-column:1/-1;border-left:0 !important}
+    .meta .muted{display:none}
+    .meta{font-size:12.5px;line-height:1.45;justify-content:center;text-align:center}
+    .meta .mav{display:none}
+    .wa span{display:none}
+    .wa{padding:12px}
+  }
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="wrap nav">
+    <a class="brand" href="https://profissionaissa.com.br/" aria-label="PSA Auto Curadoria">
+      <img class="logo" src="/logo-auto-curadoria.svg" alt="PSA Auto Curadoria" width="159" height="22">
+    </a>
+    <div class="nav-right">
+      <a class="btn btn-ghost" href="#protecao" aria-label="Contratação protegida">
+        <svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" /><path d="M9 12l2 2 4-4" /></svg>
+        <span class="hide-sm">Contratação protegida</span>
+      </a>
+      <a class="btn btn-dark" href="/ferramenta">Entrar</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<div class="hero">
+  <div class="wrap">
+   <div class="hero-main">
+   <div class="hero-grid">
+   <div class="hero-left">
+    <h1>
+      <span>Contrate o <em class="hl">palestrante ideal</em> para o seu evento</span>
+      <span>em uma conversa.</span>
+    </h1>
+    <p class="lead">Descreva seu público, objetivo e orçamento por texto ou áudio, como faria com um especialista. A SuperInteligência da PSA cruza dados de mais de 80 mil nomes e recomenda as melhores opções, já explicando as motivações de cada escolha com base nas suas necessidades.</p>
+
+    <div class="composer" id="composer" role="group" aria-label="Comece a conversa com o Márcio">
+      <div class="box">
+        <div class="files" id="files" aria-live="polite"></div>
+        <textarea id="prompt" rows="4" placeholder="Como posso te chamar?" aria-label="Como posso te chamar?"></textarea>
+        <div class="box-row">
+          <input type="file" id="fileInput" multiple hidden accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt">
+          <button type="button" class="ib attach" id="attachBtn" aria-label="Anexar documento ou imagem" title="Anexar documento ou imagem">
+            <svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+          <span class="hint hide-sm">Digite, grave um áudio ou anexe arquivos</span>
+          <span class="grow"></span>
+          <button type="button" class="ib" aria-label="Gravar áudio">
+            <svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+          </button>
+          <button type="button" class="send" id="sendBtn" aria-label="Iniciar curadoria">
+            <svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="meta">
+        <span class="who"><i class="mav" data-marcio-bg aria-hidden="true"></i><span><b style="font-weight:500">Márcio Spagnolo</b> · SuperInteligência baseada na avaliação real de <span class="nw">+200 eventos/mês</span></span></span>
+      </div>
+    </div>
+    <a class="talk" href="/api/whats">
+      <svg viewbox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.3z" /></svg>
+      Prefiro falar com a equipe
+      <span class="arr" aria-hidden="true">→</span>
+    </a>
+
+   </div>
+   <aside class="side" aria-label="Seu briefing">
+    <div class="briefing">
+      <div class="briefing-top"><b>Seu briefing</b><span class="bcount"><b id="bn">0</b> de 8</span></div>
+      <p class="bsub">Vai se preenchendo enquanto você conversa com o Márcio.</p>
+      <ol class="vsteps"><li><i></i>Nome</li><li><i></i>E-mail</li><li><i></i>WhatsApp</li><li><i></i>Evento</li><li><i></i>Objetivo</li><li><i></i>Tema</li><li><i></i>Público</li><li><i></i>Palestrante</li></ol>
+    </div>
+    <div class="names">
+      <div class="avatars" aria-hidden="true"><i>?</i><i>?</i><i>?</i><i>?</i><i>?</i></div>
+      <div><b>Os 5 palestrantes com mais alinhamento à sua necessidade aparecem na conversa</b><span>Escolhidos com base no seu público, necessidade e orçamento.</span></div>
+    </div>
+   </aside>
+   </div>
+    <a class="scroll-hint" href="#como-curto" aria-label="Rolar para ver mais"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg></a>
+   </div>
+   <div class="hero-chat" id="heroChat"></div>
+
+    <div class="recent" id="como-curto">
+      <div class="recent-head"><span>Como funciona</span><a href="#como">Ver em detalhe</a></div>
+      <div class="recent-grid">
+        <a class="rcard" href="#como">
+          <div class="rthumb t1"><div class="paper"><b>Conte o evento</b>Digitando ou por áudio, sem formulário.<div class="ln"></div><div class="ln" style="width:70%"></div></div></div>
+          <div class="rfoot"><span>1 · Conte o evento</span><span>1 min</span></div>
+        </a>
+        <a class="rcard" href="#como">
+          <div class="rthumb t2"><div class="paper"><b>Confira o resumo</b>O Márcio mostra o que entendeu antes de montar.<div class="ln"></div><div class="ln" style="width:55%"></div></div></div>
+          <div class="rfoot"><span>2 · Confira o resumo</span><span>conferência</span></div>
+        </a>
+        <a class="rcard" href="#como">
+          <div class="rthumb t3"><div class="paper"><b>Receba 5 nomes</b>Com o porquê de cada um.<div class="mini-names"><i></i><i></i><i></i><i></i><i></i></div></div></div>
+          <div class="rfoot"><span>3 · Receba 5 nomes</span><span>minutos</span></div>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="wrap">
+    <div class="stats-grid rv">
+      <div class="stat"><small>De mercado</small><strong>15 anos</strong><span>de curadoria na SuperInteligência</span></div>
+      <div class="stat"><small>Palestrantes</small><strong>80 mil+</strong><span>cadastrados na PSA</span></div>
+      <div class="stat"><small>Empresas</small><strong>12 mil+</strong><span>clientes atendidos</span></div>
+      <div class="stat"><small>Eventos</small><strong>200+</strong><span>realizados por mês</span></div>
+      <div class="stat"><small>Agenda em até</small><strong>24 horas</strong><span>disponibilidade e investimento</span></div>
+    </div>
+  </div>
+</div>
+
+<section class="alt" id="marcio">
+  <div class="wrap marcio">
+    <div class="portrait rv">
+      <span class="mono">MS</span>
+      <img class="photo" data-marcio-src alt="Márcio Spagnolo, supercurador e CEO da PSA" loading="lazy" onerror="this.remove()">
+      <div class="cap"><i class="dot-online"></i><span><b style="font-weight:500">Márcio Spagnolo</b> · Supercurador e CEO da PSA</span></div>
+    </div>
+    <div class="rv">
+      <div class="eyebrow">Quem faz a sua curadoria</div>
+      <h2>Márcio Spagnolo, o supercurador da PSA.</h2>
+      <p class="big">Somos uma IA, mas com 15 anos de curadoria por trás: é o tempo que o Márcio escolhe palestrantes para empresas e conhece o palco por dentro. Quem entrega, para qual público e em qual momento.</p>
+      <p class="big" style="margin-top:12px">A SuperInteligência foi treinada com o jeito dele de fazer curadoria e com o histórico real de contratações da PSA. Veja quem é o Márcio:</p>
+      <div class="social">
+        <a class="btn btn-ghost" href="https://www.linkedin.com/in/marciospagnolo" target="_blank" rel="noopener"><svg class="icon" viewbox="0 0 24 24" fill="#0A66C2" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.230.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" /></svg>LinkedIn do Márcio</a>
+        <a class="btn btn-ghost" href="https://www.instagram.com/marciospagnolo" target="_blank" rel="noopener"><svg class="icon" viewbox="0 0 24 24" fill="none" stroke="url(#igCor)" stroke-width="1.8" aria-hidden="true"><defs><lineargradient id="igCor" gradientunits="userSpaceOnUse" x1="3" y1="21" x2="21" y2="3"><stop offset="0" stop-color="#FEDA75" /><stop offset=".3" stop-color="#FA7E1E" /><stop offset=".6" stop-color="#D62976" /><stop offset="1" stop-color="#4F5BD5" /></lineargradient></defs><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="url(#igCor)" stroke="none" /></svg>Instagram do Márcio</a>
+      </div>
+      <div class="badges">
+        <span><svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12l5 5 9-10" /></svg>15 anos de palestras e curadorias</span>
+        <span><svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12l5 5 9-10" /></svg>CEO da PSA</span>
+        <span><svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12l5 5 9-10" /></svg>Disponível 24h</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="como">
+  <div class="wrap">
+    <div class="head rv">
+      <div class="eyebrow">Como funciona</div>
+      <h2>Do briefing ao palco, numa conversa só.</h2>
+    </div>
+    <div class="steps">
+      <div class="step rv"><div class="n">1</div><h3>Conte o evento</h3><p>O Márcio pergunta só o que muda a indicação: o que o evento precisa provocar, tema e público.</p></div>
+      <div class="step rv"><div class="n">2</div><h3>Receba seus 5 nomes</h3><p>Em poucos minutos, cada um com a defesa da indicação. Não gostou de algum? Troque.</p></div>
+      <div class="step rv"><div class="n">3</div><h3>A PSA consulta a agenda</h3><p>Falamos com os palestrantes e, em até 24h, você recebe disponibilidade e investimento total no WhatsApp.</p></div>
+      <div class="step rv"><div class="n">4</div><h3>Contrate com segurança</h3><p>Contrato, agenda e logística com a PSA, do “quero contratar” até o dia do evento.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="protecao">
+  <div class="wrap protect">
+    <div class="rv">
+      <div class="eyebrow">Contratação protegida PSA</div>
+      <h2>Você escolhe. A PSA cuida do resto.</h2>
+      <p class="sub">Todo palestrante da sua curadoria é contratado pela PSA. Assim você tem contrato, agenda e logística garantidos, e um valor total claro, sem negociação por fora.</p>
+    </div>
+    <div class="plist rv">
+      <div><b>Ilimitadas</b><p>Curadorias e consultas de agenda, sem custo por pedido.</p></div>
+      <div><b>Valor fechado</b><p>Um investimento total por palestrante, sem surpresa.</p></div>
+      <div><b>Contrato</b><p>Com o palestrante e com a sua empresa, assinado online.</p></div>
+      <div><b>Logística</b><p>No presencial, a PSA organiza a viagem do palestrante, se você quiser.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="logistica">
+  <div class="wrap">
+    <div class="head rv">
+      <div class="eyebrow">Logística</div>
+      <h2>E a viagem do palestrante?</h2>
+      <p class="sub">Depende do formato, e você fica sabendo antes de decidir: a resposta de agenda já diz se a viagem está inclusa no valor ou é à parte.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card rv">
+        <span class="tag">Evento online</span>
+        <h3>Sem logística</h3>
+        <p>Você paga só o investimento do palestrante. A PSA cuida do link, do teste técnico e do horário com ele.</p>
+      </div>
+      <div class="card rv">
+        <span class="tag accent">Presencial · opção 1</span>
+        <h3>A PSA organiza</h3>
+        <p>Compramos aéreo, hotel e transfer do palestrante e alinhamos horários com ele. Você recebe o valor da viagem junto com a proposta.</p>
+      </div>
+      <div class="card rv">
+        <span class="tag">Presencial · opção 2</span>
+        <h3>Sua empresa organiza</h3>
+        <p>Vocês compram direto, e a PSA passa ao palestrante e a vocês os horários, o local e o que ele precisa.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="comparativo">
+  <div class="wrap">
+    <div class="head center rv">
+      <div class="eyebrow">Comparativo</div>
+      <h2>Você conduz ou a PSA conduz?</h2>
+      <p class="sub">As duas entregam curadoria PSA. Muda o tempo e o quanto você quer participar.</p>
+    </div>
+    <div class="compare">
+      <div class="card cmp feat rv">
+        <div><span class="tag accent">Mais rápido</span></div>
+        <span class="kicker">Você conduz</span>
+        <h3>Auto Curadoria Completa</h3>
+        <p>Converse com o Márcio, versão SuperInteligência, e receba os nomes em poucos minutos, quantas vezes precisar.</p>
+        <dl class="rows">
+          <div><dt>Início</dt><dd>Agora, numa conversa</dd></div>
+          <div><dt>Indicações</dt><dd>5 nomes em poucos minutos</dd></div>
+          <div><dt>Agenda</dt><dd>Em até 24h</dd></div>
+          <div><dt>Ideal para</dt><dd>Quem contrata palestra com frequência</dd></div>
+        </dl>
+        <div class="incl">
+          <span class="incl-t">Incluso na Auto Curadoria</span>
+          <ul class="checks">
+            <li><i><svg viewbox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></i><span><b>Curadorias ilimitadas</b>Uma curadoria para cada evento, área ou cliente, quantas vezes precisar.</span></li>
+            <li><i><svg viewbox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></i><span><b>Por que esse nome</b>Cada indicação vem com 3 motivos ligados ao seu evento.</span></li>
+            <li><i><svg viewbox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></i><span><b>Conheça o palestrante</b>A trajetória completa de cada nome, antes de decidir.</span></li>
+            <li><i><svg viewbox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></i><span><b>Avaliações</b>O que outros clientes acharam da palestra.</span></li>
+            <li><i><svg viewbox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></i><span><b>Agenda</b>Pergunte direto se o palestrante está livre na sua data.</span></li>
+            <li><i><svg viewbox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></i><span><b>Já tem um nome?</b>A gente confere se ele faz sentido para o seu evento e quanto custa.</span></li>
+            <li><i><svg viewbox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></i><span><b>Oráculo PSA</b>Nossa base com os valores que cada palestrante costuma cobrar.</span></li>
+            <li><i><svg viewbox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></i><span><b>Palestras gratuitas</b>Palestrantes que aceitam falar sem cobrar cachê.</span></li>
+            <li><i><svg viewbox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></i><span><b>Sua equipe</b>Mais de uma pessoa usando a mesma conta.</span></li>
+          </ul>
+        </div>
+        <a class="btn btn-accent btn-lg js-start" href="#top">Começar a conversa →</a>
+      </div>
+      <div class="card cmp rv">
+        <div><span class="tag">Atendimento consultivo</span></div>
+        <span class="kicker">A PSA conduz</span>
+        <h3>Curadoria com o time</h3>
+        <p>Ponta a ponta, com um consultor da PSA.</p>
+        <dl class="rows">
+          <div><dt>Início</dt><dd>Após contato com o time</dd></div>
+          <div><dt>Briefing</dt><dd>Reunião com especialista</dd></div>
+          <div><dt>Indicações</dt><dd>Apresentadas pelo consultor</dd></div>
+          <div><dt>Ideal para</dt><dd>Eventos com vários palestrantes</dd></div>
+        </dl>
+        <a class="btn btn-ghost btn-lg" data-equipe href="/api/whats">Falar com a equipe</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="duvidas">
+  <div class="wrap">
+    <div class="head center rv">
+      <div class="eyebrow">Dúvidas</div>
+      <h2>Antes de começar.</h2>
+    </div>
+    <div class="faq rv">
+      <details open>
+        <summary>Quem é o Márcio?<span class="pm"><svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></summary>
+        <p>O Márcio Spagnolo é o supercurador da PSA: há 15 anos escolhe palestrantes para empresas. Aqui você conversa com a versão SuperInteligência dele, treinada no jeito dele de fazer curadoria.</p>
+      </details>
+      <details>
+        <summary>Como eu conto o meu evento?<span class="pm"><svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></summary>
+        <p>Do jeito que for mais fácil para você: escrevendo, mandando um áudio ou enviando um arquivo, como o briefing ou a apresentação do evento. O que faltar, o Márcio pergunta.</p>
+      </details>
+      <details>
+        <summary>Onde eu uso a Auto Curadoria?<span class="pm"><svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></summary>
+        <p>Aqui no site ou pelo WhatsApp. A conversa e a curadoria são as mesmas nos dois.</p>
+      </details>
+      <details>
+        <summary>E se eu não gostar dos nomes?<span class="pm"><svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></summary>
+        <p>É só pedir outros. Você mantém os que curtiu e o Márcio busca novas opções para o resto.</p>
+      </details>
+      <details>
+        <summary>Quanto custa o palestrante?<span class="pm"><svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></summary>
+        <p>O investimento total de cada palestrante vem na resposta de agenda, antes de você decidir. No presencial, a viagem dele é à parte quando não está inclusa, e a PSA pode organizar.</p>
+      </details>
+      <details>
+        <summary>Posso falar direto com o palestrante?<span class="pm"><svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></summary>
+        <p>A contratação dos nomes da curadoria é sempre pela PSA, que acompanha tudo do começo ao fim. É o que garante contrato, agenda, logística e o valor fechado.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="alt final">
+  <div class="wrap rv">
+    <h2>Contrate o seu palestrante numa conversa.</h2>
+    <p class="sub">Conte o seu evento para o Márcio, receba 5 palestrantes com o porquê de cada indicação e deixe a contratação com a PSA: contrato, agenda e logística, do “quero contratar” até o dia da palestra.</p>
+    <div class="actions">
+      <a class="btn btn-accent btn-lg js-start" href="#top">Começar a conversa →</a>
+      <a class="btn btn-ghost btn-lg" data-equipe href="/api/whats">Falar com a equipe</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 PSA Palestras · Auto Curadoria</span>
+    <span><a href="#top">Voltar ao topo ↑</a></span>
+  </div>
+</footer>
+
+<div class="eq" id="equipe" role="dialog" aria-modal="true" aria-labelledby="eqTitulo" hidden>
+  <div class="eq-box">
+    <button type="button" class="eq-x" data-eq-fechar aria-label="Fechar"><svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+    <div class="eq-form">
+      <div class="eyebrow">Atendimento consultivo</div>
+      <h2 id="eqTitulo">Fale com a equipe da PSA</h2>
+      <p class="eq-sub">Deixe seus dados e um curador da PSA fala com você pelo WhatsApp.</p>
+      <form id="eqForm" novalidate>
+        <div class="eq-campos">
+          <label>Nome<input name="firstname" autocomplete="given-name" maxlength="80" required></label>
+          <label>Sobrenome<input name="lastname" autocomplete="family-name" maxlength="80" required></label>
+          <label>WhatsApp<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="(11) 99999-9999" required></label>
+          <label>E-mail<input name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" required></label>
+        </div>
+        <div class="eq-mel" aria-hidden="true"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></div>
+        <p class="eq-erro" role="alert" hidden></p>
+        <button class="eq-enviar" type="submit">Falar com a equipe</button>
+      </form>
+    </div>
+    <div class="eq-ok" role="status">
+      <i><svg width="24" height="24" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg></i>
+      <h3>Recebemos seus dados!</h3>
+      <p>Um curador da PSA vai entrar em contato com você em até 1 minuto.</p>
+      <button type="button" class="btn btn-ghost" data-eq-fechar>Fechar</button>
+    </div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('[data-marcio-bg]').forEach(function (e) { e.style.backgroundImage = 'url(/marcio-avatar.jpg)'; });
+  document.querySelectorAll('img[data-marcio-src]').forEach(function (e) { e.src = '/marcio-avatar.jpg'; });
+  // tipografia: nunca deixar palavra curta (A, o, e, de, da...) sozinha no fim da linha
+  (function(){
+    const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const t=n.parentElement&&n.parentElement.closest('script,style,textarea');return t?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
+    const re=/(^|[\s(\u201C"])([A-Za-zÀ-ÿ]{1,2}|[A-Za-zÀ-ÿ]{1,3}\.)\s+(?=\S)/g;
+    let n;while(n=w.nextNode()){const v=n.nodeValue;if(!/\S/.test(v))continue;const nv=v.replace(re,(m,a,b)=>a+b+'\u00A0');if(nv!==v)n.nodeValue=nv}
+  })();
+  // header com borda ao rolar
+  const hd=document.querySelector('header');
+  addEventListener('scroll',()=>hd.classList.toggle('scrolled',scrollY>8),{passive:true});
+
+  const ta=document.getElementById('prompt');
+  document.querySelectorAll('.js-start').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();scrollTo({top:0,behavior:'smooth'});if(!document.querySelector('.hero.chatting'))setTimeout(()=>ta.focus({preventScroll:true}),500);}));
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();window.__iniciarHero&&window.__iniciarHero();}});
+
+  // convite animado na caixa: digita, pisca uma vez em laranja, espera, apaga e recomeça.
+  // Para quando a pessoa clica ou escreve; volta se ela sair da caixa sem escrever.
+  (function(){
+    const box=ta.closest('.box'), TXT='Como posso te chamar?';
+    ta.placeholder=TXT;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let run=0, t=null, visible=false;
+    const wait=ms=>new Promise(r=>{t=setTimeout(r,ms);});
+    const flash=on=>{ta.classList.toggle('ph-flash',on);box.classList.toggle('ph-flash',on);};
+    async function loop(id){
+      while(id===run){
+        for(let i=1;i<=TXT.length;i++){if(id!==run)return;ta.placeholder=TXT.slice(0,i)+(i<TXT.length?'|':'');await wait(35+Math.random()*45);}
+        if(id!==run)return; flash(true); await wait(450); flash(false);
+        await wait(1500); if(id!==run)return;
+        for(let i=TXT.length;i>=0;i--){if(id!==run)return;ta.placeholder=TXT.slice(0,i);await wait(12);}
+        await wait(500);
+      }
+    }
+    function start(){if(!visible||ta.value||document.activeElement===ta||document.querySelector('.hero.chatting'))return;stop(false);loop(++run);}
+    function stop(full=true){run++;clearTimeout(t);flash(false);if(full)ta.placeholder=TXT;}
+    ta.addEventListener('focus',()=>stop());
+    ta.addEventListener('input',()=>stop());
+    ta.addEventListener('blur',()=>{if(!ta.value)setTimeout(start,600);});
+    new IntersectionObserver(es=>es.forEach(e=>{visible=e.isIntersecting;visible?start():stop();}),{threshold:.3}).observe(box);
+  })();
+
+  // ao enviar a primeira mensagem, a hero vira a tela da conversa (o resto da página segue abaixo)
+  (function(){
+    // a caixa não é um <form>: o GTM contaria o início da conversa como envio de formulário
+    const hero=document.querySelector('.hero'), slot=document.getElementById('heroChat');
+    const iniciar=()=>{
+      const text=ta.value.trim();
+      if(!text){ta.focus();return;}
+      // a Auto Curadoria real (chat do Márcio, sem login); o que a pessoa escreveu vira o relato do evento
+      const fr=document.createElement('iframe'), ORIGEM=location.origin;
+      fr.src=ORIGEM+'/auto-curadoria-gratis?embed=1&pele=lp&form=psa'+location.search.replace(/^\?/,'&'); fr.title='Conversa com o Márcio'; fr.allow='microphone; autoplay';
+      const go=e=>{if(e.source!==fr.contentWindow||e.origin!==ORIGEM||!e.data||!e.data.acPronto)return;removeEventListener('message',go);if(!e.data.retomada)fr.contentWindow.postMessage({acTexto:text,acNome:true},ORIGEM);};
+      addEventListener('message',go);
+      slot.innerHTML=''; slot.append(fr); hero.classList.add('chatting');
+      new IntersectionObserver(es=>es.forEach(x=>document.body.classList.toggle('chat-on',x.intersectionRatio>.35)),{threshold:[0,.35,.6,1]}).observe(slot);
+      scrollTo({top:0});
+    };
+    window.__iniciarHero=iniciar;
+    document.getElementById('sendBtn').addEventListener('click',iniciar);
+  })();
+
+  // GTM: o formulário do chat (dentro do iframe da Vercel) foi enviado de verdade; o chat avisa por postMessage
+  window.dataLayer=window.dataLayer||[];
+  addEventListener('message',e=>{
+    if(e.origin!==location.origin||!e.data||!e.data.acFormEnviado)return;
+    dataLayer.push({event:'auto_curadoria_formulario_enviado',form_id:String(e.data.formId||''),form_nome:'B2B | Autocuradoria Chat'});
+  });
+
+  // anexos: documentos e imagens (por enquanto só no navegador; depois seguem com a conversa)
+  (function(){
+    const input=document.getElementById('fileInput'), list=document.getElementById('files'), box=document.querySelector('.composer .box');
+    const MAX=10*1024*1024; let picked=[];
+    window.__heroFiles=()=>picked.slice();
+    const fmt=b=>b<1024*1024?Math.max(1,Math.round(b/1024))+' KB':(b/1024/1024).toFixed(1).replace('.',',')+' MB';
+    const ext=n=>(n.split('.').pop()||'').slice(0,4).toUpperCase();
+    function render(){
+      list.innerHTML='';
+      picked.forEach((f,i)=>{
+        const el=document.createElement('div'); el.className='file';
+        const th=document.createElement('span'); th.className='th';
+        if(f.type.startsWith('image/')){th.style.backgroundImage='url('+(f._url||(f._url=URL.createObjectURL(f)))+')';}
+        else th.textContent=ext(f.name);
+        const nm=document.createElement('span'); nm.className='nm';
+        const b=document.createElement('b'); b.textContent=f.name;
+        const sm=document.createElement('small'); sm.textContent=(f.type.startsWith('image/')?'Imagem':'Documento')+' · '+fmt(f.size);
+        nm.append(b,sm);
+        const rm=document.createElement('button'); rm.type='button'; rm.className='rm'; rm.setAttribute('aria-label','Remover '+f.name);
+        rm.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+        rm.onclick=()=>{if(f._url)URL.revokeObjectURL(f._url);picked.splice(i,1);render();};
+        el.append(th,nm,rm); list.append(el);
+      });
+    }
+    function add(files){
+      [...files].forEach(f=>{
+        if(f.size>MAX){alert('“'+f.name+'” tem mais de 10 MB.');return;}
+        if(!picked.some(p=>p.name===f.name&&p.size===f.size)) picked.push(f);
+      });
+      render();
+    }
+    document.getElementById('attachBtn').addEventListener('click',()=>input.click());
+    input.addEventListener('change',()=>{add(input.files);input.value='';});
+    ['dragenter','dragover'].forEach(t=>box.addEventListener(t,e=>{e.preventDefault();box.classList.add('drag');}));
+    ['dragleave','drop'].forEach(t=>box.addEventListener(t,e=>{e.preventDefault();box.classList.remove('drag');}));
+    box.addEventListener('drop',e=>add(e.dataTransfer.files));
+  })();
+
+
+  // briefing: demonstração da linha do tempo sendo preenchida
+  (function(){
+    const box=document.querySelector('.briefing'); if(!box) return;
+    const steps=[...box.querySelectorAll('.vsteps li')];
+    const num=document.getElementById('bn'), total=steps.length;
+    const avs=[...document.querySelectorAll('.avatars i')];
+    let n=0, timer=null;
+    function render(){
+      steps.forEach((d,i)=>{d.classList.toggle('done',i<n);d.classList.toggle('now',i===n&&n<total);});
+      num.textContent=n;
+      avs.forEach((a,i)=>{clearTimeout(a._t); if(n===total){a._t=setTimeout(()=>a.classList.add('on'),250+i*160);} else a.classList.remove('on');});
+    }
+    function tick(){
+      if(n<total){n++;render();timer=setTimeout(tick,n===total?2600:900);}
+      else{n=0;render();timer=setTimeout(tick,1200);}
+    }
+    render();
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){n=3;render();return;}
+    new IntersectionObserver(es=>es.forEach(e=>{
+      if(e.isIntersecting&&!timer){timer=setTimeout(tick,600);}
+      else if(!e.isIntersecting&&timer){clearTimeout(timer);timer=null;}
+    }),{threshold:.4}).observe(box);
+  })();
+
+  // "Prefiro falar com a equipe": o envio abre o negócio pela /api/whats
+  (function(){
+    const m=document.getElementById('equipe'), form=document.getElementById('eqForm'), erro=form.querySelector('.eq-erro'), botao=form.querySelector('.eq-enviar');
+    let antes=null;
+    function abrir(e){
+      e.preventDefault(); antes=document.activeElement;
+      m.hidden=false; m.classList.add('on'); document.documentElement.style.overflow='hidden';
+      setTimeout(()=>(m.classList.contains('feito')?m.querySelector('.eq-ok .btn'):form.elements.firstname).focus({preventScroll:true}),60);
+    }
+    function fechar(){m.classList.remove('on');m.hidden=true;document.documentElement.style.overflow='';if(antes&&antes.focus)antes.focus({preventScroll:true});}
+    document.querySelectorAll('.talk,[data-equipe]').forEach(a=>a.addEventListener('click',abrir));
+    m.querySelectorAll('[data-eq-fechar]').forEach(b=>b.addEventListener('click',fechar));
+    m.addEventListener('click',e=>{if(e.target===m)fechar();});
+    addEventListener('keydown',e=>{if(e.key==='Escape'&&m.classList.contains('on'))fechar();});
+
+    // número do Brasil ganha +55; quem digita o + (outro país) fica como escreveu
+    function telefone(v){
+      const d=v.replace(/\D/g,'');
+      if(v.trim().startsWith('+')) return d.length>=8&&d.length<=15?'+'+d:'';
+      const br=d.length>11&&d.startsWith('55')?d.slice(2):d.replace(/^0/,'');
+      return /^[1-9][1-9]\d{8,9}$/.test(br)?'+55'+br:'';
+    }
+    function mostrarErro(texto,campo){
+      erro.textContent=texto; erro.hidden=false;
+      if(campo){campo.setAttribute('aria-invalid','true');campo.focus();}
+    }
+    form.addEventListener('input',e=>{e.target.removeAttribute('aria-invalid');erro.hidden=true;});
+    form.addEventListener('submit',async e=>{
+      e.preventDefault(); if(botao.disabled)return;
+      const c=form.elements, d={};
+      ['firstname','lastname','phone','email','site'].forEach(k=>{d[k]=c[k].value.trim();});
+      if(!d.firstname)return mostrarErro('Qual é o seu nome?',c.firstname);
+      if(!d.lastname)return mostrarErro('Qual é o seu sobrenome?',c.lastname);
+      d.phone=telefone(d.phone);
+      if(!d.phone)return mostrarErro('Confira o WhatsApp: precisa do DDD e do número.',c.phone);
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))return mostrarErro('Confira o e-mail: parece incompleto.',c.email);
+      const q=new URLSearchParams(location.search);
+      ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(k=>{if(q.get(k))d[k]=q.get(k);});
+      const rotulo=botao.textContent; botao.disabled=true; botao.textContent='Enviando…';
+      try{
+        const r=await fetch('/api/whats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),keepalive:true});
+        const j=await r.json(); if(!r.ok||!j.ok)throw new Error(r.status);
+        dataLayer.push({event:'equipe_formulario_enviado',form_id:'autocuradoria-equipe',form_nome:'Fale com a equipe'});
+        m.classList.add('feito'); m.querySelector('.eq-ok .btn').focus({preventScroll:true});
+      }catch(x){
+        mostrarErro('Não consegui enviar agora. Tente de novo ou ');
+        const a=document.createElement('a'); a.href='/api/whats'; a.target='_blank'; a.rel='noopener'; a.textContent='fale com a gente pelo WhatsApp'; erro.append(a,'.');
+      }finally{botao.disabled=false;botao.textContent=rotulo;}
+    });
+  })();
+
+  // reveal suave
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.12});
+  document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
