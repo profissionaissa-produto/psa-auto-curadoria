@@ -144,6 +144,11 @@
   .ib{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:var(--muted);cursor:pointer}
   .ib:hover{background:var(--ivory);color:var(--ink)}
   .ib.attach{border:1px solid var(--line)}
+  .ib.gravando{background:var(--accent);color:#fff;animation:pulsa 1.4s ease-in-out infinite}
+  @keyframes pulsa{50%{box-shadow:0 0 0 6px rgba(217,119,87,.18)}}
+  .ib:disabled,.send:disabled{opacity:.5;cursor:default}
+  .aviso{margin:6px 2px 0;font-size:13px;line-height:1.4;color:var(--accent-ink)}
+  .aviso:empty{display:none}
   .send{margin-left:4px;background:var(--accent);color:#fff;width:32px;height:32px;border-radius:8px;border:0;display:inline-grid;place-items:center;cursor:pointer;transition:background .15s}
   .send:hover{background:var(--accent-ink)}
   .box-row .grow{flex:1}
@@ -429,19 +434,20 @@
         <div class="files" id="files" aria-live="polite"></div>
         <textarea id="prompt" rows="4" placeholder="Como posso te chamar?" aria-label="Como posso te chamar?"></textarea>
         <div class="box-row">
-          <input type="file" id="fileInput" multiple hidden accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt">
+          <input type="file" id="fileInput" multiple hidden accept=".pdf,.docx,.pptx,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp">
           <button type="button" class="ib attach" id="attachBtn" aria-label="Anexar documento ou imagem" title="Anexar documento ou imagem">
             <svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
           </button>
           <span class="hint hide-sm">Digite, grave um áudio ou anexe arquivos</span>
           <span class="grow"></span>
-          <button type="button" class="ib" aria-label="Gravar áudio">
+          <button type="button" class="ib" id="micBtn" aria-label="Gravar áudio" title="Gravar áudio">
             <svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
           </button>
           <button type="button" class="send" id="sendBtn" aria-label="Iniciar curadoria">
             <svg class="icon" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
           </button>
         </div>
+        <p class="aviso" id="aviso" role="status"></p>
       </div>
       <div class="meta">
         <span class="who"><i class="mav" data-marcio-bg aria-hidden="true"></i><span><b style="font-weight:500">Márcio Spagnolo</b> · SuperInteligência baseada na avaliação real de <span class="nw">+200 eventos/mês</span></span></span>
@@ -766,20 +772,30 @@
   (function(){
     // a caixa não é um <form>: o GTM contaria o início da conversa como envio de formulário
     const hero=document.querySelector('.hero'), slot=document.getElementById('heroChat');
-    const iniciar=()=>{
-      const text=ta.value.trim();
-      if(!text){ta.focus();return;}
+    const enviar=document.getElementById('sendBtn');
+    const iniciar=async()=>{
+      if(enviar.disabled||window.__heroAudio()) return;
+      const text=ta.value.trim(), arquivos=window.__heroFiles();
+      if(!text&&!arquivos.length){ta.focus();return;}
+      let anexo='';
+      if(arquivos.length){
+        enviar.disabled=true; window.__heroAviso(arquivos.length>1?'Lendo os arquivos…':'Lendo o arquivo…');
+        try{const {lerAnexo}=await import('/leitor-anexo.js'); anexo=(await Promise.all(arquivos.map(lerAnexo))).join('\n\n');}
+        catch(e){window.__heroAviso(/“/.test(e.message)?e.message:'Não consegui ler o arquivo. Tente de novo.');return;}
+        finally{enviar.disabled=false;}
+        window.__heroAviso('');
+      }
       // a Auto Curadoria real (chat do Márcio, sem login); o que a pessoa escreveu vira o relato do evento
       const fr=document.createElement('iframe'), ORIGEM=location.origin;
       fr.src=ORIGEM+'/auto-curadoria-gratis?embed=1&pele=lp&form=psa'+location.search.replace(/^\?/,'&'); fr.title='Conversa com o Márcio'; fr.allow='microphone; autoplay';
-      const go=e=>{if(e.source!==fr.contentWindow||e.origin!==ORIGEM||!e.data||!e.data.acPronto)return;removeEventListener('message',go);if(!e.data.retomada)fr.contentWindow.postMessage({acTexto:text,acNome:true},ORIGEM);};
+      const go=e=>{if(e.source!==fr.contentWindow||e.origin!==ORIGEM||!e.data||!e.data.acPronto)return;removeEventListener('message',go);if(!e.data.retomada)fr.contentWindow.postMessage({acTexto:text,acNome:true,acAnexo:anexo,acArquivos:arquivos.map(f=>f.name).join(', ')},ORIGEM);};
       addEventListener('message',go);
       slot.innerHTML=''; slot.append(fr); hero.classList.add('chatting');
       new IntersectionObserver(es=>es.forEach(x=>document.body.classList.toggle('chat-on',x.intersectionRatio>.35)),{threshold:[0,.35,.6,1]}).observe(slot);
       scrollTo({top:0});
     };
     window.__iniciarHero=iniciar;
-    document.getElementById('sendBtn').addEventListener('click',iniciar);
+    enviar.addEventListener('click',iniciar);
   })();
 
   // GTM: o formulário do chat (dentro do iframe da Vercel) foi enviado de verdade; o chat avisa por postMessage
@@ -789,10 +805,61 @@
     dataLayer.push({event:'auto_curadoria_formulario_enviado',form_id:String(e.data.formId||''),form_nome:'B2B | Autocuradoria Chat'});
   });
 
-  // anexos: documentos e imagens (por enquanto só no navegador; depois seguem com a conversa)
+  window.__heroAviso=t=>{document.getElementById('aviso').textContent=t;};
+
+  // áudio: grava, transcreve no mesmo serviço do chat e põe o texto na caixa, para a pessoa conferir antes de enviar
+  (function(){
+    const URL_TEXTO='https://psa-ia-board.vercel.app/api/auto-curadoria/transcrever', MAX_SEG=120;
+    const btn=document.getElementById('micBtn'), aviso=window.__heroAviso; let rec=null;
+    const rotulo=t=>{btn.setAttribute('aria-label',t);btn.title=t;};
+    // gravando: o botão de enviar encerra a gravação em vez de mandar a caixa pela metade
+    window.__heroAudio=()=>{if(rec){rec.stop();return true;}return btn.disabled;};
+    btn.addEventListener('click',async()=>{
+      if(rec){rec.stop();return;}
+      if(!navigator.mediaDevices||!window.MediaRecorder){aviso('Este navegador não grava áudio. Escreva a sua mensagem.');return;}
+      btn.disabled=true;
+      let fluxo; try{fluxo=await navigator.mediaDevices.getUserMedia({audio:true});}
+      catch(e){aviso('Não consegui usar o microfone. Libere o acesso no cadeado da barra de endereço.');return;}
+      finally{btn.disabled=false;}
+      const tipo=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
+      const r=rec=new MediaRecorder(fluxo,tipo?{mimeType:tipo}:{}), pedacos=[], inicio=Date.now();
+      let pico=-1, voz=0, ctx;
+      try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
+      const an=ctx&&ctx.createAnalyser(), niveis=an&&new Uint8Array(an.frequencyBinCount);
+      if(an) ctx.createMediaStreamSource(fluxo).connect(an);
+      const relogio=setInterval(()=>{
+        const s=Math.floor((Date.now()-inicio)/1000);
+        aviso('Gravando '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'. Toque no microfone para terminar.');
+        if(an){an.getByteFrequencyData(niveis);const m=Math.max(...niveis.subarray(2,120));pico=Math.max(pico,m);if(m>90)voz++;}
+        if(s>=MAX_SEG&&r.state!=='inactive') r.stop();
+      },100);
+      r.ondataavailable=e=>{if(e.data.size)pedacos.push(e.data);};
+      r.onstop=async()=>{
+        rec=null; clearInterval(relogio); fluxo.getTracks().forEach(t=>t.stop()); if(ctx) ctx.close();
+        btn.classList.remove('gravando'); rotulo('Gravar áudio');
+        // silêncio ou microfone mudo: a transcrição inventa frase, então nem envia
+        if(Date.now()-inicio<800||!pedacos.length||(pico>=0&&(pico<70||voz<3))){aviso('Não captei a sua voz. Confira o microfone e fale de novo, ou escreva.');return;}
+        btn.disabled=true; aviso('Entendendo o que você disse…');
+        try{
+          const mime=r.mimeType||tipo||'audio/webm';
+          const audio=await new Promise((ok,falha)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).replace(/^data:[^,]*,/,''));f.onerror=falha;f.readAsDataURL(new Blob(pedacos,{type:mime}));});
+          const x=await fetch(URL_TEXTO,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({audio,mime,pergunta:'Como posso te chamar?'})});
+          const j=await x.json(), texto=String(j.texto||'').trim();
+          if(!x.ok||!j.ok||!texto) throw new Error('sem texto');
+          ta.value=(ta.value.trim()+' '+texto).trim(); ta.dispatchEvent(new Event('input',{bubbles:true})); ta.focus();
+          aviso('Confira o texto e envie.');
+        }catch(e){aviso('Não consegui entender o áudio. Tente de novo ou escreva.');}
+        finally{btn.disabled=false;}
+      };
+      r.start(250); btn.classList.add('gravando'); rotulo('Terminar a gravação');
+    });
+    ta.addEventListener('keydown',()=>{if(!rec)aviso('');});
+  })();
+
+  // anexos: a leitura acontece no envio (leitor-anexo.js e /api/anexo) e o texto segue com a conversa
   (function(){
     const input=document.getElementById('fileInput'), list=document.getElementById('files'), box=document.querySelector('.composer .box');
-    const MAX=10*1024*1024; let picked=[];
+    const MAX=3; let picked=[];
     window.__heroFiles=()=>picked.slice();
     const fmt=b=>b<1024*1024?Math.max(1,Math.round(b/1024))+' KB':(b/1024/1024).toFixed(1).replace('.',',')+' MB';
     const ext=n=>(n.split('.').pop()||'').slice(0,4).toUpperCase();
@@ -809,22 +876,24 @@
         nm.append(b,sm);
         const rm=document.createElement('button'); rm.type='button'; rm.className='rm'; rm.setAttribute('aria-label','Remover '+f.name);
         rm.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-        rm.onclick=()=>{if(f._url)URL.revokeObjectURL(f._url);picked.splice(i,1);render();};
+        rm.onclick=()=>{if(f._url)URL.revokeObjectURL(f._url);picked.splice(i,1);window.__heroAviso('');render();};
         el.append(th,nm,rm); list.append(el);
       });
     }
-    function add(files){
+    async function add(files){
+      const {recusa}=await import('/leitor-anexo.js'); window.__heroAviso('');
       [...files].forEach(f=>{
-        if(f.size>MAX){alert('“'+f.name+'” tem mais de 10 MB.');return;}
+        const motivo=recusa(f)||(picked.length>=MAX?'Dá para mandar até '+MAX+' arquivos.':'');
+        if(motivo){window.__heroAviso(motivo);return;}
         if(!picked.some(p=>p.name===f.name&&p.size===f.size)) picked.push(f);
       });
       render();
     }
     document.getElementById('attachBtn').addEventListener('click',()=>input.click());
-    input.addEventListener('change',()=>{add(input.files);input.value='';});
+    input.addEventListener('change',()=>{add([...input.files]);input.value='';});
     ['dragenter','dragover'].forEach(t=>box.addEventListener(t,e=>{e.preventDefault();box.classList.add('drag');}));
     ['dragleave','drop'].forEach(t=>box.addEventListener(t,e=>{e.preventDefault();box.classList.remove('drag');}));
-    box.addEventListener('drop',e=>add(e.dataTransfer.files));
+    box.addEventListener('drop',e=>add([...e.dataTransfer.files]));
   })();
 
 

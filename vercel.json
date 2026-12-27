@@ -24,6 +24,7 @@
     { "path": "/api/disponibilidade-aviso?cron=respostas", "schedule": "*/5 * * * *" }
   ],
   "functions": {
+    "api/anexo.js": { "maxDuration": 60 },
     "api/curar.js": { "maxDuration": 60 },
     "api/previa.js": { "maxDuration": 60 },
     "api/resultado.js": { "maxDuration": 60 },
