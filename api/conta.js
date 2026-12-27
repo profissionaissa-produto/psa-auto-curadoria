@@ -93,7 +93,10 @@ export default async function handler(req, res) {
         const chave = String(process.env.AC_B2B_CHAVE || '');
         if (chave && String(req.headers['x-ac-b2b-chave'] || '') === chave) {
           const por = String(b.por || '').trim().slice(0, 120);
-          return res.status(200).json(await avisosIndicacao({ nome: por, email: por }, b, true));
+          const j = await avisosIndicacao({ nome: por, email: por }, b, true);
+          // a central não conhece "nao-enviado": para ela é "falhou", e o aviso continua na lista
+          for (const r of j.res || []) if (r.status === 'nao-enviado') r.status = 'falhou';
+          return res.status(200).json(j);
         }
         const s = await lerSessao(b.sessao);
         return res.status(200).json(await avisosIndicacao(s, b, !!s && !s.suporte && ehSuper(s.realEmail || s.email)));

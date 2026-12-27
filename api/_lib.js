@@ -1815,6 +1815,21 @@ function _normalizePhone(v) {
   return `+${s}`;
 }
 
+async function pedirAoCrm(rota, corpo) {
+  const resp = await fetch(`${CRM}/api/v1/autocuradoria/${rota}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.CRM_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo),
+    signal: AbortSignal.timeout(30000),
+  });
+  const j = await resp.json().catch(() => ({}));
+  if (!resp.ok || !j.ok) throw new Error(`CRM ${resp.status}: ${j.message || ''}`);
+  return j;
+}
+
+// aviso de indicação ao palestrante: { enviado, motivo, telefone }
+export const avisarPeloCrm = (aviso) => pedirAoCrm('avisos', aviso);
+
 // Com AC_PELO_CRM: o pedido vai numa chamada só e volta no mesmo formato do disparo abaixo.
 async function consultarPeloCrm(negocioId, indicacoes, ev) {
   const r = { disparados: [], semContato: [], semTelefone: [], jaDisparado: [], falhas: [], naoEnviados: [] };
@@ -1822,19 +1837,12 @@ async function consultarPeloCrm(negocioId, indicacoes, ev) {
   const { pesq_obs: obs, pesq_cliente_empresa: cliente, ...evento } =
     Object.fromEntries(Object.entries(ev).map(([k, v]) => [k, String(v).slice(0, 4000)]));
   try {
-    const resp = await fetch(`${CRM}/api/v1/autocuradoria/consultas`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.CRM_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        negocioId: String(negocioId),
-        evento: { ...evento, pesq_cliente: cliente },
-        obs,
-        palestrantes: indicacoes.map((i) => ({ contatoId: String(i.id_contato || '').trim(), nome: i.nome })),
-      }),
-      signal: AbortSignal.timeout(30000),
+    const j = await pedirAoCrm('consultas', {
+      negocioId: String(negocioId),
+      evento: { ...evento, pesq_cliente: cliente },
+      obs,
+      palestrantes: indicacoes.map((i) => ({ contatoId: String(i.id_contato || '').trim(), nome: i.nome })),
     });
-    const j = await resp.json().catch(() => ({}));
-    if (!resp.ok || !j.ok) throw new Error(`CRM ${resp.status}: ${j.message || ''}`);
     const comMotivo = (l) => (l || []).map((x) => (x.motivo ? `${x.nome} (${x.motivo})` : x.nome));
     r.disparados = j.enviados || [];
     r.jaDisparado = j.jaConsultados || [];

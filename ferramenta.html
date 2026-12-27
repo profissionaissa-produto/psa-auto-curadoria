@@ -1392,7 +1392,7 @@ html.tema-lp .ev-card h4,html.tema-lp .ev-funil-et span,html.tema-lp .ev-funil-c
 
       <!-- Avisos de indicação (só equipe PSA, Renato 22/12/2026): a Gabriela escolhe para quem vai o WhatsApp -->
       <div id="painelAvisos" style="display:none;margin-top:var(--s-5)">
-        <p class="sub" style="margin:0 0 14px;font-size:13px">Palestrantes que apareceram para uma empresa na curadoria grátis. Nada sai sozinho: o aviso só vai, pelo WhatsApp da Gabriela Miranda, para quem você escolher.</p>
+        <p class="sub" style="margin:0 0 14px;font-size:13px">Palestrantes que apareceram para uma empresa na curadoria grátis. Nada sai sozinho: o aviso só vai para quem você escolher.</p>
         <div class="rel-filtros">
           <select id="aviFiltro" aria-label="Lista"><option value="pend" selected>Para decidir</option><option value="feitos">Já decididos</option></select>
           <span class="sub" id="aviContagem" style="font-size:12px"></span>
@@ -2944,12 +2944,13 @@ function pintarAvisos() {
   const pend = $('#aviFiltro').value === 'pend';
   const lista = pend ? j.pendentes : j.feitos;
   $('#aviContagem').textContent = `${lista.length} ${lista.length === 1 ? 'palestrante' : 'palestrantes'}`;
-  const nomeStatus = { enviado: 'Aviso enviado', fila: 'Enviado (espera a consulta em andamento)', descartado: 'Não enviado' };
+  const nomeStatus = { enviado: 'Aviso enviado', avisado: 'Avisado pelo WhatsApp da equipe', fila: 'Enviado (espera a consulta em andamento)', descartado: 'Não enviado' };
   $('#aviLista').innerHTML = !lista.length ? `<p class="sub">${pend ? 'Nenhum aviso para decidir.' : 'Nada decidido ainda.'}</p>` : lista.map((a) => `
     <div class="req-item${pend ? '' : ' fin'}" data-id="${escHTML(a.id)}">
       <h4>${escHTML(a.nome)}${a.teste ? ' <span class="req-tag">teste: vai para o Renato</span>' : ''}</h4>
       <p class="req-quem">Apresentado à <b>${escHTML(a.empresa)}</b>${a.cliente ? ` (${escHTML(a.cliente)})` : ''} · evento ${escHTML(a.evento)} · ${reqData(a.em)}</p>
-      ${pend ? `<div class="req-acoes"><button type="button" class="fin" data-op="enviar">Enviar aviso</button><button type="button" data-op="descartar">Não enviar</button></div>`
+      ${pend && a.motivo ? `<p class="req-resp"><b>O aviso não saiu:</b> ${escHTML(a.motivo)}${a.whats ? ' Mande pelo seu WhatsApp, com o texto pronto, e depois marque como avisado.' : ''}</p>` : ''}
+      ${pend ? `<div class="req-acoes">${a.motivo && a.whats ? '<button type="button" class="fin" data-whats>Abrir no WhatsApp</button><button type="button" data-op="avisado">Já avisei</button>' : ''}<button type="button" ${a.motivo ? '' : 'class="fin" '}data-op="enviar">${a.motivo ? 'Tentar de novo' : 'Enviar aviso'}</button><button type="button" data-op="descartar">Não enviar</button></div>`
         : `<p class="req-resp"><b>${escHTML(nomeStatus[a.status] || a.status)}</b> · ${escHTML(a.por || '')} · ${reqData(a.decididoEm)}</p>`}
     </div>`).join('');
 }
@@ -2961,6 +2962,12 @@ $('#aviTeste').addEventListener('click', async () => {
   $('#aviFiltro').value = 'pend'; await carregarAvisos();
 });
 $('#aviLista').addEventListener('click', async (ev) => {
+  const w = ev.target.closest('button[data-whats]');
+  if (w) {
+    const a = aviDados.pendentes.find((x) => x.id === w.closest('[data-id]').dataset.id);
+    if (a && a.whats) window.open(a.whats, '_blank', 'noopener');
+    return;
+  }
   const b = ev.target.closest('button[data-op]'); if (!b) return;
   const id = b.closest('[data-id]').dataset.id;
   b.closest('.req-acoes').querySelectorAll('button').forEach((x) => { x.disabled = true; });
