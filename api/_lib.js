@@ -447,6 +447,20 @@ export async function analisarPeloSAL(dealId) {
     return j;
   } catch (e) { console.error('SAL_ANALISE falhou:', dealId, e.message); return null; }
 }
+// Os e-mails da ferramenta sem o HubSpot (só com AC_PELO_CRM): o SAL monta o texto e manda.
+// Nunca lança; devolve se saiu. O log não leva o destinatário nem o link.
+const EMAIL_URL = process.env.EMAIL_URL || DIST_URL.replace(/\/api\/dist-recomenda$/, '/api/auto-curadoria/email');
+export async function emailPeloSAL(pedido) {
+  const segredo = await distSecret();
+  if (!segredo) { console.error('EMAIL_SAL: DIST_SECRET ausente'); return false; }
+  try {
+    const r = await fetch(EMAIL_URL, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${segredo}` }, body: JSON.stringify(pedido), signal: AbortSignal.timeout(25000) });
+    if (r.ok) return true;
+    const j = await r.json().catch(() => ({}));
+    console.error('EMAIL_SAL', pedido.tipo, r.status, String(j.error || '').slice(0, 200));
+  } catch (e) { console.error('EMAIL_SAL falhou:', pedido.tipo, e.message); }
+  return false;
+}
 // Pedido de cotação acima da faixa (Renato, 14/12/2026): NÃO abre mais negócio no Funil de Vendas B2B.
 // Só vai para o B2B quando fechar (moverFechamentoParaB2B). Aqui vira nota no próprio negócio da
 // curadoria; o aviso para a equipe sai pelo evento fora_faixa (aba Eventos + proprietário).

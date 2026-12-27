@@ -20,7 +20,8 @@
   "crons": [
     { "path": "/api/conta?cron=acessos", "schedule": "0 12 * * *" },
     { "path": "/api/negocio-chat?cron=parados", "schedule": "*/5 * * * *" },
-    { "path": "/api/whats?cron=analise", "schedule": "*/15 * * * *" }
+    { "path": "/api/whats?cron=analise", "schedule": "*/15 * * * *" },
+    { "path": "/api/disponibilidade-aviso?cron=respostas", "schedule": "*/5 * * * *" }
   ],
   "functions": {
     "api/curar.js": { "maxDuration": 60 },
@@ -32,6 +33,7 @@
     "api/conta.js": { "maxDuration": 120 },
     "api/palestrantes.js": { "maxDuration": 60 },
     "api/depoimentos.js": { "maxDuration": 60 },
+    "api/disponibilidade-aviso.js": { "maxDuration": 300 },
     "api/melhorias.js": { "maxDuration": 300 },
     "api/wa.js": { "maxDuration": 300 }
   }
