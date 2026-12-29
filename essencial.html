@@ -2308,6 +2308,11 @@ html.embed .chat{height:min(640px,96vh)}
   addEventListener('scroll', ajusta, { passive: true }); ajusta();
 })();
 </script>
-<script id="hs-script-loader" async defer src="https://js.hs-scripts.com/49656171.js"></script>
+<script>
+  // o HubSpot sai do ar em 10/01/2027
+  if (Date.now() < Date.parse('2027-01-10T00:00:00-03:00')) {
+    var hsl = document.createElement('script'); hsl.id = 'hs-script-loader'; hsl.async = true; hsl.src = 'https://js.hs-scripts.com/49656171.js'; document.head.appendChild(hsl);
+  }
+</script>
 </body>
 </html>

@@ -1336,7 +1336,7 @@ html.tema-lp .ev-card h4,html.tema-lp .ev-funil-et span,html.tema-lp .ev-funil-c
             <div><label for="ceTipo">Tipo de acesso</label><select id="ceTipo"><option value="pago">Pago: 1 ano</option><option value="teste">Teste grátis</option></select></div>
             <div><label for="ceQtd">Acessos (usuários)</label><input id="ceQtd" type="number" min="1" max="100" value="1"></div>
           </div>
-          <p class="sub" style="font-size:13px;margin-top:var(--s-3)">Cria no HubSpot o contato, a empresa e o negócio em Pago na pipeline Auto Curadoria, e manda ao administrador o e-mail para criar a senha.</p>
+          <p class="sub" style="font-size:13px;margin-top:var(--s-3)">Cria no CRM o contato, a empresa e o negócio em Pago na pipeline Auto Curadoria, e manda ao administrador o e-mail para criar a senha.</p>
           <p class="erro" id="eCadEmp"></p>
           <div class="acoes">
             <button type="button" class="btn btn--primary" id="btnCadEmpSalvar">Cadastrar e enviar acesso →</button>
@@ -1373,7 +1373,7 @@ html.tema-lp .ev-card h4,html.tema-lp .ev-funil-et span,html.tema-lp .ev-funil-c
             <div><label for="reqPrazo">Prazo desejado</label><input type="date" id="reqPrazo"></div>
           </div>
           <div style="margin-bottom:12px"><label for="reqDesc">O que precisa *</label><textarea id="reqDesc" maxlength="4000" placeholder="Conte o problema ou a ideia, onde acontece, para qual empresa ou cliente e o resultado esperado."></textarea></div>
-          <div style="margin-bottom:12px"><label for="reqLink">Link ou print (opcional: curadoria, negócio no HubSpot, imagem)</label><input id="reqLink" type="url" placeholder="https://  (ou cole um print aqui com Ctrl+V)">
+          <div style="margin-bottom:12px"><label for="reqLink">Link ou print (opcional: curadoria, negócio, imagem)</label><input id="reqLink" type="url" placeholder="https://  (ou cole um print aqui com Ctrl+V)">
             <div class="req-cola" id="reqCola" tabindex="0">Cole um print com <b>Ctrl+V</b>, arraste uma imagem ou <u>clique para escolher</u> (até 4)</div>
             <input type="file" id="reqArq" accept="image/*" multiple hidden>
             <div class="req-prev" id="reqPrev"></div></div>
@@ -1873,6 +1873,11 @@ function rastro(tipo, extra = {}) {
     fetch('/api/rastro', { method: 'POST', headers: { 'content-type': 'application/json' }, body: corpo, keepalive: true }).catch(() => {});
   } catch (e) {}
 }
+// Mesma regra do linkDoNegocio (api/_lib.js): o HubSpot sai do ar em 10/01/2027.
+const FIM_DO_HUBSPOT = Date.parse('2027-01-10T00:00:00-03:00');
+const linkNegocio = (id) => (Number(id) >= 90_000_000_000 || Date.now() >= FIM_DO_HUBSPOT
+  ? `https://crm.profissionaissa.com.br/#negocio/${encodeURIComponent(id)}`
+  : `https://app.hubspot.com/contacts/49656171/record/0-3/${encodeURIComponent(id)}`);
 // HubSpot: liga a visita ao contato pelo e-mail (código de rastreamento do portal)
 function hsIdentifica(email) { try { if (email) { (window._hsq = window._hsq || []).push(['identify', { email }]); window._hsq.push(['trackPageView']); } } catch (e) {} }
 setTimeout(() => rastro('visita'), 0);
@@ -2975,7 +2980,7 @@ $('#aviLista').addEventListener('click', async (ev) => {
   try { j = await aviPost({ op: b.dataset.op, ids: [id] }); } catch (e) { j = { ok: false }; }
   const r = j.res && j.res[0];
   if (!j.ok || !r || r.status === 'falhou') alert((j && j.erro) || 'Não conseguimos enviar. Tente de novo.');
-  else if (r.status === 'sem-telefone') alert('Esse palestrante não tem celular no HubSpot. Cadastre o telefone no contato e tente de novo.');
+  else if (r.status === 'sem-telefone') alert('Esse palestrante não tem celular no cadastro. Cadastre o telefone no contato e tente de novo.');
   await carregarAvisos();
 });
 
@@ -3275,7 +3280,7 @@ async function carregarGratuitas(aviso) {
         <p class="gr__tit">${escHTML(titulo)}${dataEv ? `<span class="gr__data">${escHTML(dataEv)}</span>` : ''}</p>
         ${p.empresa ? `<div class="gr__meta" style="margin-top:2px;color:var(--psa-orange-hi)">${escHTML(p.empresa)}</div>` : ''}
         ${p.titulo_da_oportunidade ? `<div class="gr__sub">${escHTML(p.titulo_da_oportunidade)}</div>` : ''}
-        <div class="gr__meta">${escHTML(meta)}${j.todas ? ` · <a href="https://app.hubspot.com/contacts/49656171/record/0-3/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" style="color:var(--fg-2)">abrir no HubSpot ↗</a>` : ''}</div>
+        <div class="gr__meta">${escHTML(meta)}${j.todas ? ` · <a href="${linkNegocio(p.id)}" target="_blank" rel="noopener" style="color:var(--fg-2)">abrir o negócio ↗</a>` : ''}</div>
       </div><span class="gr__etapa"></span></div><div class="gr__aviso" style="display:none"></div>`;
     // status: etapa + aviso de quem ainda está sem resposta (não dá para fechar assim)
     const pintarStatus = () => {
@@ -3531,7 +3536,7 @@ function pintarAtividade() {
           <i title="${ATV_NIVEL[p.nivel] || ''}"></i>
           <div><p><span class="atv-nivel">${ATV_NIVEL[p.nivel] || ''}</span>${escHTML(p.texto)}</p><small>→ ${escHTML(p.acao)}${p.resolvido ? ` · resolvido por ${escHTML(p.resolvido.quem)} em ${ATV_DATA(p.resolvido.em)}` : ''}</small></div>
           <div class="atv-bts">
-            ${p.negocioId ? `<a class="atv-bt" href="https://app.hubspot.com/contacts/49656171/record/0-3/${encodeURIComponent(p.negocioId)}" target="_blank" rel="noopener">Negócio</a>` : ''}
+            ${p.negocioId ? `<a class="atv-bt" href="${linkNegocio(p.negocioId)}" target="_blank" rel="noopener">Negócio</a>` : ''}
             ${p.nivel === 'info' ? '' : `<button type="button" class="atv-bt atv-res${p.resolvido ? ' ok' : ''}">${p.resolvido ? 'Reabrir' : 'Resolvido'}</button>`}
           </div>
         </div>`).join('')}</div>` : (e.ativa ? '<p class="atv-vazio">Nada para atuar agora.</p>' : '')}
@@ -3757,7 +3762,7 @@ function pintarEventos() {
     const dono = e.dono ? `<span class="ev-dono"><i>${escHTML(nomeDono(e.dono).charAt(0))}</i>${escHTML(nomeDono(e.dono))}</span>` : '<span class="ev-dono ev-dono--sem"><i>?</i>Sem proprietário</span>';
     html += `<div class="ev-item"><time>${hora(e.em)}</time><div><div class="ev-tit"><span class="ev-tag" style="--c:${EV_COR[e.tipo]}">${escHTML(rotEvento(e))}</span><b>${escHTML(tit)}</b></div>`
       + `<div class="ev-meta"><span>${escHTML(e.empresa)}</span>${dono}${e.quem ? `<span>por ${escHTML(e.quem)}</span>` : ''}</div>${det}</div>`
-      + `<div class="ev-acoes">${e.curadoriaId ? `<a class="ev-lk-cur" href="?id=${encodeURIComponent(e.curadoriaId)}" target="_blank" rel="noopener">Curadoria</a>` : ''}${e.dealId ? `<a class="ev-lk-hs" href="https://app.hubspot.com/contacts/49656171/record/0-3/${encodeURIComponent(e.dealId)}" target="_blank" rel="noopener">HubSpot</a>` : ''}</div></div>`;
+      + `<div class="ev-acoes">${e.curadoriaId ? `<a class="ev-lk-cur" href="?id=${encodeURIComponent(e.curadoriaId)}" target="_blank" rel="noopener">Curadoria</a>` : ''}${e.dealId ? `<a class="ev-lk-hs" href="${linkNegocio(e.dealId)}" target="_blank" rel="noopener">Negócio</a>` : ''}</div></div>`;
   }
   $('#evLista').innerHTML = html || '<p class="ev-vazio">Nenhum evento com esses filtros.</p>';
   if (lista.length > 500) $('#evLista').insertAdjacentHTML('beforeend', `<p class="ev-vazio">Mostrando os 500 mais recentes de ${lista.length}. Use os filtros para ver os outros.</p>`);
@@ -3895,9 +3900,9 @@ async function carregarEmpresas(forcar = false, silencioso = false) {
         ${e.pago ? `<div class="emp__tags"><span class="emp__tag emp__tag--${e.produto === 'essencial' ? 'essencial' : 'completa'}">${e.produto === 'essencial' ? 'Essencial' : 'Completa'}</span><span class="emp__tag emp__tag--${e.teste ? 'gratuito' : 'pago'}">${e.teste ? 'Gratuito' : 'Pago'}</span></div>` : ''}
         ${datas ? `<div class="emp__info emp__datas">${escHTML(datas)}</div>` : ''}
         ${admins ? `<div class="emp__info" title="${escHTML(admins)}">${escHTML(admins)}</div>` : '<span class="emp__off">ninguém entrou ainda</span>'}
-        <div class="emp__info emp__dono-fixo" title="Vem do proprietário da empresa no HubSpot">Proprietário: ${escHTML(e.dono ? nomeResp(e.dono) : '—')}</div>
+        <div class="emp__info emp__dono-fixo" title="Vem do proprietário da empresa no CRM">Proprietário: ${escHTML(e.dono ? nomeResp(e.dono) : '—')}</div>
         ${e.pago && e.dealId ? `<div class="emp__acoes"><button type="button" class="emp__prod">Mudar para ${e.produto === 'essencial' ? 'Completa' : 'Essencial'}</button><button type="button" class="emp__fechar">Encerrar acesso</button></div>` : ''}
-        ${!e.pago && !e.ativa ? `<div class="emp__acoes"><button type="button" class="emp__fechar emp__apagar" title="Apaga os usuários desta empresa no painel. Não mexe no HubSpot.">Apagar</button></div>` : ''}
+        ${!e.pago && !e.ativa ? `<div class="emp__acoes"><button type="button" class="emp__fechar emp__apagar" title="Apaga os usuários desta empresa no painel. Não mexe no CRM.">Apagar</button></div>` : ''}
       </div>
       <div><span class="emp__rot">Usuários</span><span class="emp__num emp__usu"></span></div>
       <div title="Pedidos de disponibilidade aguardando resposta, por usuário"><span class="emp__rot">Disponibilidade</span><span class="emp__num emp__disp"></span></div>
@@ -3970,7 +3975,7 @@ async function carregarEmpresas(forcar = false, silencioso = false) {
       finally { bProd.disabled = false; }
     });
     if (bFechar) bFechar.addEventListener('click', async () => {
-      if (!confirm(`Encerrar o acesso de ${nomeCurto}? O negócio sai de Pago e a empresa não monta novas curadorias (continua vendo as que já fez). Para reabrir, volte o negócio para Pago no HubSpot.`)) return;
+      if (!confirm(`Encerrar o acesso de ${nomeCurto}? O negócio sai de Pago e a empresa não monta novas curadorias (continua vendo as que já fez). Para reabrir, volte o negócio para Pago no CRM.`)) return;
       bFechar.disabled = true;
       try {
         const r = await postJSON('/api/conta', { acao: 'empresa-encerrar', sessao: sessaoAtual, dealId: e.dealId, doc: e.doc });
@@ -3984,7 +3989,7 @@ async function carregarEmpresas(forcar = false, silencioso = false) {
 
     // super admin: apagar empresa sem assinatura e sem curadoria (contas de teste)
     if (bApagar) bApagar.addEventListener('click', async () => {
-      if (!confirm(`Apagar ${nomeCurto} (${(e.admins || []).join(', ') || 'sem admin'})? Os usuários perdem o acesso e a linha some do painel. Não dá para desfazer.${e.curadorias ? ` As ${e.curadorias} curadoria(s) continuam no HubSpot, mas ninguém mais as vê pelo painel.` : ''} O HubSpot não é alterado.`)) return;
+      if (!confirm(`Apagar ${nomeCurto} (${(e.admins || []).join(', ') || 'sem admin'})? Os usuários perdem o acesso e a linha some do painel. Não dá para desfazer.${e.curadorias ? ` As ${e.curadorias} curadoria(s) continuam no CRM, mas ninguém mais as vê pelo painel.` : ''} O HubSpot não é alterado.`)) return;
       bApagar.disabled = true;
       try {
         const r = await postJSON('/api/conta', { acao: 'empresa-apagar', sessao: sessaoAtual, doc: e.doc });
@@ -5902,7 +5907,7 @@ function htmlNomes(d) {
       </div>
     </div>
     <p class="leitura">${esc(r.leitura)}</p>
-    ${(d.interno && d.interno.negocio) ? `<div class="ind__psa"><span class="ind__psa-rot">Só PSA</span><a href="${esc(d.interno.negocio)}" target="_blank" rel="noopener">Negócio no HubSpot</a></div>` : ''}
+    ${(d.interno && d.interno.negocio) ? `<div class="ind__psa"><span class="ind__psa-rot">Só PSA</span><a href="${esc(d.interno.negocio)}" target="_blank" rel="noopener">Abrir o negócio</a></div>` : ''}
     ${r.indicacoes.length ? htmlJornada(jornadaDeD(d), true) : ''}
     ${r.incompleto ? `<p class="aviso">Adiantamos ${r.indicacoes.length} nome${r.indicacoes.length > 1 ? 's' : ''} de alta aderência. Um curador vai completar sua indicação e te avisar — sem custo extra.</p>` : ''}
     <p class="aviso" id="avisoLimiteDisp" style="display:none"></p>
@@ -6680,7 +6685,7 @@ function renderCompleto(d) {
 <!--rastro-->
 <script>
 /* (QA 3, 08/12/2026) dentro da LP (?vista=mesa) a LP já carrega o HubSpot */
-if (new URL(location.href).searchParams.get('vista') !== 'mesa') {
+if (new URL(location.href).searchParams.get('vista') !== 'mesa' && Date.now() < Date.parse('2027-01-10T00:00:00-03:00')) {
   var hs = document.createElement('script'); hs.id = 'hs-script-loader'; hs.async = true; hs.defer = true;
   hs.src = 'https://js.hs-scripts.com/49656171.js'; document.head.appendChild(hs);
 }

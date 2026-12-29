@@ -349,7 +349,7 @@ Token principal: ${fmt(t.principal)}
 Token extra: ${fmt(t.extra)}
 Falta o escopo crm.objects.custom.write em um deles.`;
     }
-    return { ok: false, erro: 'Sem permissão para gravar a resposta no HubSpot.' + detalhe };
+    return { ok: false, erro: 'Sem permissão para gravar a resposta no CRM.' + detalhe };
   }
   // com aprovado -> Palestrante selecionado. Fechar é decisão da empresa (botão Finalizar),
   // porque pode haver mais de um palestrante escolhido.
@@ -437,7 +437,7 @@ export async function liberarGratuitas(sess, b) {
   if (!sess || !ehSuper(sess.realEmail || sess.email) || sess.suporte) return { ok: false, erro: 'Acesso restrito.' };
   let doc = normalizaDocumento(b.doc)?.valor || '';
   if (!doc && b.dealId) doc = await documentoDoNegocio(String(b.dealId).replace(/\D/g, ''));
-  if (!doc) return { ok: false, erro: 'Não achamos o CPF/CNPJ dessa empresa no HubSpot (contato ou empresa do negócio).' };
+  if (!doc) return { ok: false, erro: 'Não achamos o CPF/CNPJ dessa empresa no CRM (contato ou empresa do negócio).' };
   if (b.liberar) await redis().set(kGratOn(doc), '1'); else await redis().del(kGratOn(doc));
   return { ok: true, doc, gratuitas: !!b.liberar };
 }
@@ -447,7 +447,7 @@ export async function liberarOraculo(sess, b) {
   if (!sess || !ehSuper(sess.realEmail || sess.email) || sess.suporte) return { ok: false, erro: 'Acesso restrito.' };
   let doc = normalizaDocumento(b.doc)?.valor || '';
   if (!doc && b.dealId) doc = await documentoDoNegocio(String(b.dealId).replace(/\D/g, ''));
-  if (!doc) return { ok: false, erro: 'Não achamos o CPF/CNPJ dessa empresa no HubSpot (contato ou empresa do negócio).' };
+  if (!doc) return { ok: false, erro: 'Não achamos o CPF/CNPJ dessa empresa no CRM (contato ou empresa do negócio).' };
   if (b.liberar) await redis().set(kOraculo(doc), '1'); else await redis().del(kOraculo(doc));
   return { ok: true, doc, oraculo: !!b.liberar };
 }
@@ -475,7 +475,7 @@ export async function definirLimiteDisp(sess, b) {
   if (!Number.isInteger(n) || n < 1 || n > 100) return { ok: false, erro: 'Informe um número inteiro de 1 a 100.' };
   let doc = normalizaDocumento(b.doc)?.valor || '';
   if (!doc && b.dealId) doc = await documentoDoNegocio(String(b.dealId).replace(/\D/g, ''));
-  if (!doc) return { ok: false, erro: 'Não achamos o CPF/CNPJ dessa empresa no HubSpot (contato ou empresa do negócio).' };
+  if (!doc) return { ok: false, erro: 'Não achamos o CPF/CNPJ dessa empresa no CRM (contato ou empresa do negócio).' };
   await gravarLimiteDisp(doc, n);
   return { ok: true, doc, limiteDisp: n };
 }
@@ -742,7 +742,7 @@ export async function sincronizarDonos(sess, b = {}) {
 export async function definirDonoEmpresa(sess, b) {
   if (!sess || !ehSuper(sess.realEmail || sess.email) || sess.suporte) return { ok: false, erro: 'Acesso restrito.' };
   // (Renato, 18/12/2026) o proprietário da empresa vem sempre do HubSpot: não se altera pela ferramenta
-  return { ok: false, erro: 'O proprietário da empresa vem do HubSpot. Para trocar, mude o proprietário da empresa no HubSpot.' };
+  return { ok: false, erro: 'O proprietário da empresa vem do CRM. Para trocar, mude o proprietário da empresa no CRM.' };
 }
 // Avisos de EMPRESA NOVA para a equipe PSA (Renato, 01/12/2026: Katyeli e Maria Eduarda
 // pediram notificação). Lista no Redis (últimos 200) + "visto até" por pessoa da equipe.
@@ -833,7 +833,7 @@ export async function entrarComoSuporte(sess, b) {
   if (!sess || !ehSuper(sess.realEmail || sess.email)) return { ok: false, erro: 'Acesso restrito.' };
   let doc = normalizaDocumento(b.doc)?.valor || '';
   if (!doc && b.dealId) doc = await documentoDoNegocio(String(b.dealId).replace(/\D/g, ''));
-  if (!doc) return { ok: false, erro: 'Não achamos o CPF/CNPJ dessa empresa no HubSpot (contato ou empresa do negócio).' };
+  if (!doc) return { ok: false, erro: 'Não achamos o CPF/CNPJ dessa empresa no CRM (contato ou empresa do negócio).' };
   const t = token();
   await redis().set(kSessao(t), JSON.stringify({ suporte: true, doc, realEmail: normEmail(sess.realEmail || sess.email), realNome: sess.realNome || sess.nome || '' }), 'EX', SUPORTE_S);
   return { ok: true, sessao: t, doc };

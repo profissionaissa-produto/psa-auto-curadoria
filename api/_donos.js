@@ -71,11 +71,11 @@ export async function donosHubSpot(dealIds) {
 
 // grava o dono na empresa do HubSpot do negócio. Devolve { ok, empresaId } ou { ok:false, erro }
 export async function gravarDonoHubSpot(dealId, email) {
-  if (!dealId) return { ok: false, erro: 'Empresa sem negócio no HubSpot.' };
+  if (!dealId) return { ok: false, erro: 'Empresa sem negócio no CRM.' };
   const cid = (await empresasDosNegocios([dealId]))[String(dealId)];
-  if (!cid) return { ok: false, erro: 'O negócio da assinatura não tem empresa associada no HubSpot.' };
+  if (!cid) return { ok: false, erro: 'O negócio da assinatura não tem empresa associada no CRM.' };
   const oid = email ? await ownerIdPorEmail(email) : '';
-  if (email && !oid) return { ok: false, erro: 'Essa pessoa não é usuária do HubSpot.' };
+  if (email && !oid) return { ok: false, erro: 'Essa pessoa não é usuária do CRM.' };
   await hs(`/crm/v3/objects/companies/${cid}`, 'PATCH', { properties: { hubspot_owner_id: oid } });
   return { ok: true, empresaId: cid };
 }
