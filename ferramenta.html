@@ -2578,7 +2578,11 @@ $('#btnNovaBriefing').addEventListener('click', () => { orcamentoGratuito(false)
 // na pipeline "Demandas gratuitas" (sem IA Curadoria).
 $('#btnNovaGratuita').addEventListener('click', () => {
   formModo = 'gratuita'; formAlvo = null;
-  ['p1', 'p2', 'p3'].forEach((p) => $('#' + p).querySelectorAll('input, textarea').forEach((el) => { el.value = ''; }));
+  $('#publicoAlvoChips').querySelectorAll('.chip-on').forEach((b) => b.click());   // senão o chip fica aceso com o campo vazio
+  // radio e checkbox só desmarcam: apagar o value deles quebrava o dataTipo e o passo 2 não avançava (Leandro, 29/12/2026)
+  ['p1', 'p2', 'p3'].forEach((p) => $('#' + p).querySelectorAll('input, textarea').forEach((el) => {
+    if (el.type === 'radio' || el.type === 'checkbox') el.checked = false; else el.value = '';
+  }));
   ['p1', 'p2', 'p3'].forEach((p) => $('#' + p).querySelectorAll('select').forEach((el) => { el.selectedIndex = 0; el.dispatchEvent(new Event('change')); }));
   ['e1', 'e2', 'e3'].forEach((e) => { const el = $('#' + e); if (el) el.textContent = ''; });
   $('#enviar').textContent = 'Criar palestra gratuita →'; $('#enviar').disabled = false;
