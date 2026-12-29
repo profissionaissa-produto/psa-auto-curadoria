@@ -84,7 +84,7 @@ async function stageLabels() {
 export default async function handler(req, res) {
   if (cors(req, res)) return;
   const aprovador = await autorizado(req);
-  if (!aprovador) return res.status(401).json({ erro: 'informe um e-mail válido @profissionaissa.com (usuário do HubSpot)' });
+  if (!aprovador) return res.status(401).json({ erro: 'informe um e-mail válido @profissionaissa.com (usuário do CRM)' });
 
   // aprovar aqui só liga o gatilho do HubSpot: no CRM nada sairia, e a tela diria que saiu
   if (peloCrm()) {

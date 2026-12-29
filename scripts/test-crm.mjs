@@ -68,7 +68,12 @@ await t('o palestrante com produto entra uma vez só no negócio', true, async (
 
 await t('o link do negócio segue o lugar onde ele mora', false, async () => {
   assert.match(linkDoNegocio('1798000000000001'), /^https:\/\/crm\.profissionaissa\.com\.br\/#negocio\/1798000000000001$/);
+  assert.match(linkDoNegocio('90000000001'), /^https:\/\/crm\.profissionaissa\.com\.br\/#negocio\/90000000001$/);
   assert.match(linkDoNegocio('69018072690'), /^https:\/\/app\.hubspot\.com\//);
+});
+
+await t('com a chave ligada, o negócio importado também abre no CRM', true, async () => {
+  assert.match(linkDoNegocio('69018072690'), /^https:\/\/crm\.profissionaissa\.com\.br\/#negocio\/69018072690$/);
 });
 
 console.log(`CRM: ${ok} checagens passaram`);

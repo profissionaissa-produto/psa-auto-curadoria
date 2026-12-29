@@ -35,8 +35,9 @@ const HS = 'https://api.hubapi.com';
 // nomes do HubSpot. Sem a variável, nada muda.
 const CRM = 'https://crm.profissionaissa.com.br';
 export const peloCrm = () => process.env.AC_PELO_CRM === '1';
-// O id do CRM tem 16 dígitos; o do HubSpot, no máximo 12.
-export const linkDoNegocio = (id) => (/^\d{15,}$/.test(String(id))
+// O negócio que nasce no CRM tem 11 dígitos, a partir de 90 bilhões (os primeiros têm 16). O importado
+// mantém o id do HubSpot: com a chave ligada, todos abrem no CRM.
+export const linkDoNegocio = (id) => (peloCrm() || Number(id) >= 90_000_000_000
   ? `${CRM}/#negocio/${id}`
   : `https://app.hubspot.com/contacts/49656171/record/0-3/${id}`);
 
@@ -576,7 +577,7 @@ export async function listarPalestrasGratuitas(soIds = null) {
       const a = await comToken((t) => hs(`/crm/v4/associations/deals/${OBJ_CANDIDATOS}/batch/read`, 'POST', { inputs: deals.slice(i, i + 100).map((d) => ({ id: d.id })) }, t || undefined));
       for (const r of a.results || []) porDeal[String(r.from.id)] = (r.to || []).map((t) => String(t.toObjectId));
     }
-  } catch (e) { erroCandidatos = /HubSpot 403/.test(e.message) ? 'sem permissão para ler os candidatos no HubSpot' : 'não consegui ler os candidatos'; erroDetalhe = e.message.slice(0, 300); console.error('GRATUITAS_ASSOC', e.message.slice(0, 300)); }
+  } catch (e) { erroCandidatos = /HubSpot 403/.test(e.message) ? 'sem permissão para ler os candidatos no CRM' : 'não consegui ler os candidatos'; erroDetalhe = e.message.slice(0, 300); console.error('GRATUITAS_ASSOC', e.message.slice(0, 300)); }
   const ids = [...new Set(Object.values(porDeal).flat())];
   const cand = {};
   try {
@@ -588,7 +589,7 @@ export async function listarPalestrasGratuitas(soIds = null) {
       for (const c of r.results || []) cand[c.id] = { id: c.id, ...c.properties };
     }
   } catch (e) {
-    erroCandidatos = erroCandidatos || (/HubSpot 403/.test(e.message) ? 'sem permissão para ler os candidatos no HubSpot' : 'não consegui ler os candidatos');
+    erroCandidatos = erroCandidatos || (/HubSpot 403/.test(e.message) ? 'sem permissão para ler os candidatos no CRM' : 'não consegui ler os candidatos');
     erroDetalhe = erroDetalhe || e.message.slice(0, 300); console.error('GRATUITAS_CAND', e.message.slice(0, 300));
   }
   const palestras = deals.map((d) => ({

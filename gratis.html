@@ -2809,7 +2809,7 @@ html.pele-lp .modal-box{border-top-color:var(--psa-orange)}
 </script>
 <script>
   // a página de entrada (?form=psa) não usa nada do HubSpot, nem o balão de chat, que cobria o botão no celular
-  if (new URLSearchParams(location.search).get('form') !== 'psa') {
+  if (new URLSearchParams(location.search).get('form') !== 'psa' && Date.now() < Date.parse('2027-01-10T00:00:00-03:00')) {
     var hsl = document.createElement('script'); hsl.id = 'hs-script-loader'; hsl.async = true; hsl.src = 'https://js.hs-scripts.com/49656171.js'; document.head.appendChild(hsl);
   }
 </script>
