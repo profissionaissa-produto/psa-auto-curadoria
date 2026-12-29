@@ -264,7 +264,8 @@ export async function atualizarSupers(forcar = false) {
 export const ehSuperFixo = (email) => SUPER.includes(normEmail(email));
 export const ehSuper = (email) => SUPER.includes(normEmail(email)) || _supersExtra.has(normEmail(email));
 const SUPORTE_S = 60 * 60 * 4;
-// Demandas gratuitas: por enquanto só o Renato (lista editável por env, separada por vírgula)
+// Demandas gratuitas: todo super admin, inclusive o liberado na aba Usuários PSA (Renato, 29/12/2026: o Leandro
+// ficava de fora), mais esta lista (editável por env, separada por vírgula)
 const GRATUITAS = listaEmails(process.env.DEMANDAS_GRATUITAS);
 export const podeGratuitas = (email) => GRATUITAS.includes(normEmail(email));
 // suporte PSA logado como ele mesmo vê a pipeline inteira; no modo suporte vê só a empresa visitada
@@ -882,7 +883,7 @@ export async function lerSessao(t) {
   const u = await lerUsuario(s.doc, s.email);
   if (!u || u.status !== 'ativo') return null;
   const sup = ehSuper(u.email);
-  return { doc: s.doc, email: u.email, nome: u.nome || '', celular: u.celular || '', papel: u.papel, superAdmin: sup, melhorias: sup && podeMelhorias(u.email), oraculo: sup || (await oraculoLiberado(s.doc).catch(() => false)), gratuitas: podeGratuitas(u.email) || (await gratuitasLiberadas(s.doc).catch(() => false)), produto: await produtoDaEmpresa(s.doc).catch(() => 'completa') };
+  return { doc: s.doc, email: u.email, nome: u.nome || '', celular: u.celular || '', papel: u.papel, superAdmin: sup, melhorias: sup && podeMelhorias(u.email), oraculo: sup || (await oraculoLiberado(s.doc).catch(() => false)), gratuitas: sup || podeGratuitas(u.email) || (await gratuitasLiberadas(s.doc).catch(() => false)), produto: await produtoDaEmpresa(s.doc).catch(() => 'completa') };
 }
 export const encerrarSessao = (t) => (t ? redis().del(kSessao(t)) : 0);
 
