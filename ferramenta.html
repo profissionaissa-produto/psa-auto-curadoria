@@ -1148,13 +1148,13 @@ html.tema-lp .ev-card h4,html.tema-lp .ev-funil-et span,html.tema-lp .ev-funil-c
       </div>
     </div>
 
-    <!-- primeiro acesso: convidado ou quem comprou? -->
+    <!-- primeiro acesso: convidado ou responsável? -->
     <div id="boxPrimeiroTipo" style="display:none">
       <button type="button" class="lnk-voltar lnk-gate" data-box="boxEscolha">← Voltar</button>
       <p class="sub">Qual é o seu caso?</p>
       <div class="op-grade">
         <button type="button" class="op lnk-gate" data-box="boxConvite"><span class="op__tit">Fui convidado</span><span class="op__txt">Alguém da minha empresa me adicionou. Informo meu e-mail e recebo o link para criar a senha.</span></button>
-        <button type="button" class="op lnk-gate" data-box="boxPrimeiro"><span class="op__tit">Minha empresa contratou agora</span><span class="op__txt">Fui eu que comprei. Informo o CPF ou CNPJ da compra e viro o administrador da empresa.</span></button>
+        <button type="button" class="op lnk-gate" data-box="boxPrimeiro"><span class="op__tit">Minha empresa contratou agora</span><span class="op__txt">Sou o responsável. Informo o CPF ou CNPJ cadastrado e viro o administrador da empresa.</span></button>
       </div>
     </div>
 
@@ -1232,17 +1232,17 @@ html.tema-lp .ev-card h4,html.tema-lp .ev-funil-et span,html.tema-lp .ev-funil-c
       </div>
     </div>
 
-    <!-- primeiro acesso: CPF/CNPJ da compra manda o link ao e-mail do comprador -->
+    <!-- primeiro acesso: CPF/CNPJ cadastrado manda o link ao e-mail do responsável -->
     <div id="boxPrimeiro" style="display:none">
       <button type="button" class="lnk-voltar lnk-gate" data-box="boxPrimeiroTipo">← Voltar</button>
-      <p class="sub">Informe o CPF ou CNPJ usado na compra. Mandamos um link de acesso para o e-mail de quem comprou, que vira o administrador da empresa e convida os demais.</p>
+      <p class="sub">Informe o CPF ou CNPJ cadastrado. Mandamos um link de acesso para o e-mail do responsável, que vira o administrador da empresa e convida os demais.</p>
       <div class="campos">
         <div><label for="documento">CPF ou CNPJ <span>*</span></label><input id="documento" inputmode="numeric" autocomplete="off" placeholder="Somente números"></div>
       </div>
       <p class="erro" id="ePrim"></p>
       <div class="acoes">
         <button class="btn btn--primary" id="btnPrimeiro">Enviar link de acesso →</button>
-        <a class="btn" id="btnComprar" href="https://checkout.profissionaissa.com.br/curadoria/checkout/4fbc7e0d-c39c-4241-9334-ef62c2326b55" style="display:none;background:#16a34a;color:#fff;box-shadow:0 0 40px #16a34a55">Adquirir Curadoria →</a>
+        <a class="btn" id="btnEquipe" href="/api/whats" target="_blank" rel="noopener" style="display:none;background:#16a34a;color:#fff;box-shadow:0 0 40px #16a34a55">Falar com a equipe →</a>
       </div>
     </div>
 
@@ -1881,8 +1881,6 @@ const linkNegocio = (id) => (Number(id) >= 90_000_000_000 || Date.now() >= FIM_D
 // HubSpot: liga a visita ao contato pelo e-mail (código de rastreamento do portal)
 function hsIdentifica(email) { try { if (email) { (window._hsq = window._hsq || []).push(['identify', { email }]); window._hsq.push(['trackPageView']); } } catch (e) {} }
 setTimeout(() => rastro('visita'), 0);
-// clique em qualquer botão de assinar (checkout)
-document.addEventListener('click', (ev) => { const a = ev.target.closest && ev.target.closest('a[href*="checkout.profissionaissa"]'); if (a) rastro('assinar', { d: a.textContent.trim().slice(0, 60) }); }, true);
 
 // ── navegação ──────────────────────────────────────────────
 function mostra(id, indice) {
@@ -2135,7 +2133,7 @@ $('#btnEsqueci').addEventListener('click', async () => {
 });
 comEnter('#esqEmail', '#btnEsqueci');
 
-// primeiro acesso da empresa (CPF/CNPJ da compra -> link no e-mail do comprador)
+// primeiro acesso da empresa (CPF/CNPJ cadastrado -> link no e-mail do responsável)
 $('#btnPrimeiro').addEventListener('click', async () => {
   const doc = $('#documento').value.replace(/\D/g, '');
   $('#ePrim').textContent = '';
@@ -2144,12 +2142,12 @@ $('#btnPrimeiro').addEventListener('click', async () => {
   try {
     const j = await postJSON('/api/conta', { acao: 'primeiro-acesso', documento: doc });
     $('#ePrim').textContent = j.ok ? j.msg : (j.erro || 'Não foi possível enviar.');
-    if (!j.ok && j.motivo === 'nao_encontrado') { $('#btnPrimeiro').style.display = 'none'; $('#btnComprar').style.display = ''; }
+    if (!j.ok && j.motivo === 'nao_encontrado') { $('#btnPrimeiro').style.display = 'none'; $('#btnEquipe').style.display = ''; }
   } catch (e) { $('#ePrim').textContent = 'Não conseguimos enviar agora. Tente de novo.'; }
   finally { $('#btnPrimeiro').disabled = false; $('#btnPrimeiro').textContent = 'Enviar link de acesso →'; }
 });
 $('#documento').addEventListener('input', () => {
-  $('#ePrim').textContent = ''; $('#btnComprar').style.display = 'none'; $('#btnPrimeiro').style.display = '';
+  $('#ePrim').textContent = ''; $('#btnEquipe').style.display = 'none'; $('#btnPrimeiro').style.display = '';
 });
 comEnter('#documento', '#btnPrimeiro');
 

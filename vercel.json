@@ -2,11 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "redirects": [
-    { "source": "/", "destination": "/auto-curadoria", "permanent": false }
+    { "source": "/", "destination": "/entrada", "permanent": false },
+    { "source": "/auto-curadoria", "destination": "/entrada", "permanent": false },
+    { "source": "/completa", "destination": "/entrada", "permanent": false }
   ],
   "rewrites": [
     { "source": "/auto-curadoria-briefing", "destination": "/ferramenta" },
-    { "source": "/auto-curadoria", "destination": "/completa" },
     { "source": "/auto-curadoria-essencial", "destination": "/essencial" },
     { "source": "/auto-curadoria-gratis", "destination": "/gratis" },
     { "source": "/termos-auto-curadoria", "destination": "/termos" },
