@@ -2322,12 +2322,16 @@ export async function listarCuradorias(bruto) {
     let owners = {};
     try { owners = await (await import('./_donos.js')).mapaOwners(); } catch (e) {}
     const donoDe = (d) => { const o = owners[String(d.properties?.hubspot_owner_id || '')]; return o ? { nome: String(o.nome || '').split(/\s+/).slice(0, 2).join(' '), email: o.email } : null; };
-    for (const d of (deals.results || [])) {
-      const uuid = await redis().get(chaveDeal(d.id));
-      if (!uuid || vistos.has(uuid)) continue;
-      const bruto2 = await redis().get(chave(uuid));
-      if (!bruto2) continue;
-      let reg; try { reg = JSON.parse(bruto2); } catch (e) { continue; }
+    // duas leituras no Redis para a lista toda: uma por curadoria levava 8 s numa conta com dezenas delas
+    const lidos = deals.results || [];
+    const uuids = lidos.length ? await redis().mget(lidos.map((d) => chaveDeal(d.id))) : [];
+    const comVinculo = [...new Set(uuids.filter(Boolean))];
+    const brutos = comVinculo.length ? await redis().mget(comVinculo.map((u) => chave(u))) : [];
+    const registros = new Map(comVinculo.map((u, i) => [u, brutos[i]]));
+    for (const [i, d] of lidos.entries()) {
+      const uuid = uuids[i];
+      if (!uuid || vistos.has(uuid) || !registros.get(uuid)) continue;
+      let reg; try { reg = JSON.parse(registros.get(uuid)); } catch (e) { continue; }
       vistos.add(uuid);
       const b = reg.briefing || {};
       // rótulo = empresa do evento + data do evento (a definir quando o briefing não teve data).

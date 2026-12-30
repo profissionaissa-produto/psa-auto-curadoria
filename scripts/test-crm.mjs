@@ -5,7 +5,15 @@ import assert from 'node:assert/strict';
 process.env.CRM_KEY = 'chave-do-crm';
 process.env.HUBSPOT_TOKEN = 'token-do-hubspot';
 process.env.N8N_WEBHOOK_CURADORIA = 'https://exemplo.com/curadoria';
-const { hs, nota, notaQueInicia, criarItensDeLinha, linkDoNegocio } = await import('../api/_lib.js');
+const { default: Redis } = await import('ioredis');
+let guardado = {}, idasAoRedis = 0;
+Object.assign(Redis.prototype, {
+  connect: async () => {},
+  get: async (k) => { idasAoRedis++; return guardado[k] ?? null; },
+  mget: async (...ks) => { idasAoRedis++; return ks.flat().map((k) => guardado[k] ?? null); },
+  set: async () => 'OK',
+});
+const { hs, nota, notaQueInicia, criarItensDeLinha, linkDoNegocio, listarCuradorias, chave, chaveDeal } = await import('../api/_lib.js');
 
 let pedidos = [], recusados = [], responder = () => ({});
 globalThis.fetch = async (url, opcoes = {}) => {
@@ -92,6 +100,31 @@ await t('o link do negócio segue o lugar onde ele mora', false, async () => {
 
 await t('com a chave ligada, o negócio importado também abre no CRM', true, async () => {
   assert.match(linkDoNegocio('69018072690'), /^https:\/\/crm\.profissionaissa\.com\.br\/#negocio\/69018072690$/);
+});
+
+await t('a lista de curadorias não vai ao Redis uma vez por curadoria', true, async () => {
+  const negocios = Array.from({ length: 40 }, (_, i) => ({ id: String(100 + i), properties: {} }));
+  guardado = { 'ac:owners': '{}' };
+  negocios.forEach((d, i) => {
+    guardado[chaveDeal(d.id)] = `uuid-${i}`;
+    guardado[chave(`uuid-${i}`)] = JSON.stringify({ briefing: { empresa: `Empresa Exemplo ${i}` } });
+  });
+  delete guardado[chaveDeal('101')];            // sem vínculo
+  delete guardado[chave('uuid-2')];             // venceu
+  guardado[chave('uuid-3')] = '{quebrado';
+  guardado[chaveDeal('104')] = 'uuid-0';        // repetida
+  responder = (p) => {
+    if (p.url.endsWith('/contacts/search')) return { results: [{ id: '1' }] };
+    if (p.url.endsWith('/companies/search')) return { results: [] };
+    if (p.url.includes('/pipelines/')) return { stages: [{ id: '9', label: 'Curadorias criadas' }] };
+    if (p.url.endsWith('/deals/search')) return { results: negocios };
+    return { results: [] };
+  };
+  idasAoRedis = 0;
+  const lista = await listarCuradorias('11222333000181');
+  assert.equal(lista.length, 36);
+  assert.deepEqual(lista.slice(0, 2).map((c) => c.id), ['uuid-0', 'uuid-5']);
+  assert.ok(idasAoRedis <= 6, `foram ${idasAoRedis} idas ao Redis`);
 });
 
 console.log(`CRM: ${ok} checagens passaram`);
