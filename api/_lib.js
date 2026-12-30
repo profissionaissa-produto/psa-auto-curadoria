@@ -189,7 +189,7 @@ export async function hs(caminho, metodo, corpo, token) {
   let r;
   const base = peloCrm() ? `${CRM}/api/v1/ponte` : HS;
   // o CRM tem uma chave só: os tokens do HubSpot, principal e de usuários, nunca vão para lá
-  const tok = peloCrm() ? process.env.CRM_KEY : token || await tokenPrincipal();
+  let tok = peloCrm() ? process.env.CRM_KEY : token || await tokenPrincipal();
   if (!tok) throw new Error(`HubSpot 401 ${caminho}: falta ${peloCrm() ? 'CRM_KEY' : 'HUBSPOT_TOKEN'}`);
   for (let tentativa = 0; tentativa < 4; tentativa++) {
     r = await fetch(`${base}${caminho}`, {
@@ -197,6 +197,9 @@ export async function hs(caminho, metodo, corpo, token) {
       headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
       body: corpo ? JSON.stringify(corpo) : undefined,
     });
+    // token guardado no Redis que foi trocado no HubSpot: vale o da Vercel
+    const daVercel = !peloCrm() && process.env.HUBSPOT_TOKEN;
+    if (r.status === 401 && daVercel && tok !== daVercel) { tok = daVercel; continue; }
     if (r.status !== 429 || tentativa === 3) break;
     const espera = Math.min(Number(r.headers.get('retry-after')) * 1000 || 0, 3000) || 700 * (tentativa + 1);
     await new Promise((ok) => setTimeout(ok, espera));
