@@ -7,15 +7,15 @@ process.env.HUBSPOT_TOKEN = 'token-do-hubspot';
 process.env.N8N_WEBHOOK_CURADORIA = 'https://exemplo.com/curadoria';
 const { hs, nota, notaQueInicia, criarItensDeLinha, linkDoNegocio } = await import('../api/_lib.js');
 
-let pedidos = [], responder = () => ({});
+let pedidos = [], recusados = [], responder = () => ({});
 globalThis.fetch = async (url, opcoes = {}) => {
   const p = { url: String(url), metodo: opcoes.method, chave: opcoes.headers?.Authorization, corpo: opcoes.body ? JSON.parse(opcoes.body) : undefined };
   pedidos.push(p);
-  return new Response(JSON.stringify(responder(p)), { status: 200 });
+  return new Response(JSON.stringify(responder(p)), { status: recusados.includes(p.chave) ? 401 : 200 });
 };
 let ok = 0;
 const t = async (nome, ligado, fn) => {
-  pedidos = []; responder = () => ({});
+  pedidos = []; recusados = []; responder = () => ({});
   if (ligado) process.env.AC_PELO_CRM = '1'; else delete process.env.AC_PELO_CRM;
   try { await fn(); ok++; } catch (e) { console.error('FALHOU:', nome, '\n ', e.message); process.exitCode = 1; }
 };
@@ -24,6 +24,24 @@ await t('desligada, tudo segue no HubSpot com o token de quem chamou', false, as
   await hs('/crm/v3/owners/', 'GET', undefined, 'token-extra');
   assert.equal(pedidos[0].url, 'https://api.hubapi.com/crm/v3/owners/');
   assert.equal(pedidos[0].chave, 'Bearer token-extra');
+});
+
+await t('o token guardado que foi recusado dá lugar ao da Vercel', false, async () => {
+  recusados = ['Bearer token-velho'];
+  await hs('/crm/v3/owners/', 'GET', undefined, 'token-velho');
+  assert.deepEqual(pedidos.map((p) => p.chave), ['Bearer token-velho', 'Bearer token-do-hubspot']);
+});
+
+await t('se o da Vercel também é recusado, o erro aparece sem insistir', false, async () => {
+  recusados = ['Bearer token-velho', 'Bearer token-do-hubspot'];
+  await assert.rejects(hs('/crm/v3/owners/', 'GET', undefined, 'token-velho'), /401/);
+  assert.equal(pedidos.length, 2);
+});
+
+await t('no CRM, uma recusa nunca leva o token do HubSpot', true, async () => {
+  recusados = ['Bearer chave-do-crm'];
+  await assert.rejects(hs('/crm/v3/owners/', 'GET'), /401/);
+  assert.equal(pedidos.length, 1);
 });
 
 await t('ligada, vai para o CRM e nenhum token do HubSpot sai daqui', true, async () => {
